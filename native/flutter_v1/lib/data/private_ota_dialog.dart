@@ -1,0 +1,107 @@
+import 'package:flutter/material.dart';
+import 'package:shorebird_code_push/shorebird_code_push.dart';
+
+import 'private_ota_service.dart';
+
+/// Explicit private QA update action. Does not terminate the process or sign out.
+Future<void> showPrivateOtaDialog(
+  BuildContext context, {
+  required PrivateOtaService service,
+  required bool Function() canUpdate,
+}) async {
+  if (!service.isAvailable || !canUpdate()) return;
+  final status = await service.check();
+  if (!context.mounted || !canUpdate()) return;
+  if (status != UpdateStatus.outdated &&
+      status != UpdateStatus.restartRequired) {
+    return;
+  }
+  await showDialog<void>(
+    context: context,
+    barrierDismissible: false,
+    builder: (_) => _PrivateOtaDialog(
+      service: service,
+      canUpdate: canUpdate,
+      restartRequired: status == UpdateStatus.restartRequired,
+    ),
+  );
+}
+
+class _PrivateOtaDialog extends StatefulWidget {
+  const _PrivateOtaDialog({
+    required this.service,
+    required this.canUpdate,
+    required this.restartRequired,
+  });
+
+  final PrivateOtaService service;
+  final bool Function() canUpdate;
+  final bool restartRequired;
+
+  @override
+  State<_PrivateOtaDialog> createState() => _PrivateOtaDialogState();
+}
+
+class _PrivateOtaDialogState extends State<_PrivateOtaDialog> {
+  bool _busy = false;
+  bool _ready = false;
+  String? _error;
+
+  Future<void> _download() async {
+    if (_busy || !widget.canUpdate()) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final status = await widget.service.download(
+        canUpdate: widget.canUpdate,
+      );
+      if (!mounted) return;
+      setState(() {
+        _ready = status == UpdateStatus.restartRequired;
+        if (!_ready) _error = 'Update not ready. Please try again.';
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(() => _error = 'Update failed. Please try again.');
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ready = _ready || widget.restartRequired;
+    return PopScope(
+      canPop: !_busy,
+      child: AlertDialog(
+        title: Text(ready ? 'Update ready' : 'Update available'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              ready
+                  ? 'Close and reopen Fameverse to activate the update.'
+                  : 'Download the private test update.',
+            ),
+            if (_busy) const LinearProgressIndicator(),
+            if (_error != null) Text(_error!),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: _busy ? null : () => Navigator.of(context).pop(),
+            child: Text(ready ? 'OK' : 'Later'),
+          ),
+          if (!ready)
+            TextButton(
+              onPressed: _busy ? null : _download,
+              child: const Text('Update'),
+            ),
+        ],
+      ),
+    );
+  }
+}
