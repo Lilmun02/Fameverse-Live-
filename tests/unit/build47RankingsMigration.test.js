@@ -33,6 +33,8 @@ describe('Build 47 UTC ranking backend regression contract', () => {
     expect(native).toContain("'supporters' => '${_compact(entry.score)} coins sent'")
     expect(native).toContain("'pulse' => '${_compact(entry.score)} Fame taps'")
     expect(native).toContain("'creators' => '${_compact(entry.score)} live taps'")
+    expect(native).toContain("'creators' => ''")
+    expect(native).not.toContain('followers')
     expect(native).toContain("'get_fameverse_rankings_v2'")
     expect(native).toContain("'p_window': _window")
     expect(native).toContain("'p_limit': 100")
