@@ -948,7 +948,9 @@ class SupabaseFameverseLiveBackend extends FvCohostGiftBackend {
   }
 
   void _rejectRetiredGift(String giftId) {
-    if (giftId == 'fame-burst') throw StateError('gift-retired');
+    if (giftId.trim().toLowerCase() == 'fame-burst') {
+      throw StateError('gift-retired');
+    }
   }
 
   FvGiftSendResult _giftResult(dynamic data) {
