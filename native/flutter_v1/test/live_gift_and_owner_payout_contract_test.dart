@@ -67,6 +67,27 @@ void main() {
       );
     });
 
+    test('retired gift variants are rejected before either RPC', () async {
+      final client = SupabaseClient('https://example.invalid', 'test-key');
+      addTearDown(client.dispose);
+      final backend = SupabaseFameverseLiveBackend(client);
+      final retired = throwsA(isA<StateError>().having(
+        (error) => error.message, 'message', 'gift-retired',
+      ));
+      for (final id in [' FAME-BURST ', 'Fame-Burst', 'fame-burst ']) {
+        await expectLater(
+          backend.recordGift(roomId: 'room', giftId: id, quantity: 1),
+          retired,
+        );
+        await expectLater(
+          backend.recordGiftToCohost(
+            roomId: 'room', giftId: id, quantity: 1, cohostUserId: 'cohost',
+          ),
+          retired,
+        );
+      }
+    });
+
     test('Abyssal Leviathan stays wired as the 5000 coin cinematic gift', () {
       final backend = File(
         'lib/data/fameverse_live_backend.dart',
