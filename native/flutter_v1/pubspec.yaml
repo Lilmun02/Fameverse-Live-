@@ -14,6 +14,7 @@ dependencies:
   image_picker: 1.2.3
   in_app_purchase: ^3.3.1
   shared_preferences: ^2.5.3
+  shorebird_code_push: ^2.0.4
   stream_video_flutter: 1.6.0
   supabase_flutter: ^2.17.2
   url_launcher: ^6.3.2
