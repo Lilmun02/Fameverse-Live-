@@ -62,4 +62,24 @@ describe('Shorebird iOS signed preflight (no release upload)', () => {
     expect(podStep).toContain('No Podfile in the generated iOS shell')
   })
 
+  it('fails closed on Dart formatting drift before analysis and tests', () => {
+    const formatGate = 'dart format --output=none --set-exit-if-changed lib test tool'
+    const hasStrictFormatGate = (source) => {
+      const lines = source.split('\n').map((line) => line.trim())
+      const format = lines.indexOf(formatGate)
+      const analyze = lines.indexOf('flutter analyze')
+      const test = lines.indexOf('flutter test')
+      return format >= 0 && analyze > format && test > analyze
+    }
+    expect(hasStrictFormatGate(workflow)).toBe(true)
+    // Challenge the guard against removed, weakened and masked checks.
+    for (const mutation of [
+      '',
+      'dart format lib test tool',
+      formatGate + ' || true',
+    ]) {
+      expect(hasStrictFormatGate(workflow.replace(formatGate, mutation))).toBe(false)
+    }
+  })
+
 })
