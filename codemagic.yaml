@@ -736,3 +736,140 @@ workflows:
 # The SQL source-file check does NOT prove the matching Supabase migration was applied.
 # The existing TestFlight signing and publishing path is unchanged; a run/upload needs separate CEO approval.
 # Any IPA is a candidate, never a product PASS without real Flutter/device/backend acceptance.
+
+  shorebird-ios-private-baseline:
+    name: Fameverse Shorebird iOS (Manual Private Baseline, No Store Upload)
+    instance_type: mac_mini_m2
+    max_build_duration: 120
+    working_directory: native/flutter_v1
+
+    # Manual baseline registration only; no automatic trigger or Apple publishing.
+    environment:
+      flutter: 3.47.9
+      xcode: 26.1
+      cocoapods: 1.16.2
+      groups:
+        - shorebird
+        - manual_signing
+      vars:
+        FAMEVERSE_OTA_STAGE: "ios-signed-dry-run"
+        FAMEVERSE_APP_NAME: "Fameverse"
+        BUNDLE_ID: "com.fameverse.live"
+
+    scripts:
+      - name: Guard manual source, signing and Shorebird credentials
+        script: |
+          set -euo pipefail
+          if [ "${CM_TRIGGER_SOURCE:-}" != "api" ]; then
+            echo "BLOCKED: signed Shorebird dry-run must be manually started."
+            exit 1
+          fi
+          if [ "${CM_BRANCH:-}" != "chore/build48-shorebird-ota-readiness-nov15" ]; then
+            echo "BLOCKED: source is not the isolated owner-reviewed OTA branch."
+            exit 1
+          fi
+          : "${FAMEVERSE_BASELINE_APPROVED_SHA:?BLOCKED: owner-approved baseline SHA required}"
+          : "${CM_COMMIT:?BLOCKED: exact source SHA is missing}"
+          test "$FAMEVERSE_BASELINE_APPROVED_SHA" = "$CM_COMMIT"
+          if [ "$(git rev-parse HEAD)" != "$CM_COMMIT" ]; then
+            echo "BLOCKED: source commit differs from triggering commit."
+            exit 1
+          fi
+          : "${BUILD_NUMBER:?BLOCKED: Codemagic build number is missing}"
+          if ! [[ "$BUILD_NUMBER" =~ ^[1-9][0-9]*$ ]]; then
+            echo "BLOCKED: Codemagic build number must be a positive integer."
+            exit 1
+          fi
+          if [ -z "${SHOREBIRD_TOKEN:-}" ]; then
+            echo "BLOCKED: secure Shorebird token missing."
+            exit 1
+          fi
+          for name in CM_CERTIFICATE CM_CERTIFICATE_PASSWORD CM_PROVISIONING_PROFILE; do
+            if [ -z "${!name:-}" ]; then
+              echo "BLOCKED: required Apple signing variable is missing: $name"
+              exit 1
+            fi
+          done
+          grep -Fxq 'name: fameverse_live' pubspec.yaml
+          grep -Fxq 'app_id: ea33cadb-6ccd-4491-af48-6a617223a462' shorebird.yaml
+          grep -Fxq '    - shorebird.yaml' pubspec.yaml
+          echo "Reviewed source and credential presence verified; secrets not logged."
+
+      - name: Generate iOS shell and verify existing Fameverse foundation laws
+        script: |
+          set -euo pipefail
+          bash tool/bootstrap_shorebird_ios.sh
+          flutter pub get
+          dart run tool/check_native_contract.dart
+          dart format --output=none --set-exit-if-changed lib test tool
+          flutter analyze
+          flutter test
+
+      - name: Resolve iOS CocoaPods if generated Podfile exists
+        script: |
+          set -euo pipefail
+          test -f ios/Runner.xcodeproj/project.pbxproj
+          if [ -f ios/Podfile ]; then
+            # Do not mask a genuine CocoaPods installation failure.
+            (cd ios && pod install)
+          else
+            # The Flutter-generated project may use Swift Package Manager.
+            # Shorebird compilation remains mandatory and must resolve plugins.
+            echo "No Podfile in the generated iOS shell; CocoaPods step not applicable."
+          fi
+
+      - name: Install and verify existing Fameverse Apple signing assets
+        script: |
+          set -euo pipefail
+          bash tool/prepare_shorebird_ios_signing.sh
+
+      - name: Install official Shorebird CLI on ephemeral builder
+        script: |
+          set -euo pipefail
+          curl -fsSL https://shorebird.dev/install.sh | bash
+          echo "PATH=$HOME/.shorebird/bin:$PATH" >> "$CM_ENV"
+
+      - name: Register signed Shorebird baseline and generate IPA
+        script: |
+          set -euo pipefail
+          shorebird --version
+          shorebird release ios \
+            --flutter-version=3.47.9 \
+            --build-number="$BUILD_NUMBER" \
+            --dart-define="FAMEVERSE_BUILD_FAMILY=47" \
+            --dart-define="FAMEVERSE_SOURCE_SHA=$CM_COMMIT" \
+            --dart-define=FAMEVERSE_PRIVATE_OTA=true \
+            --export-options-plist=/Users/builder/export_options.plist
+          echo "Shorebird release command completed; no TestFlight upload attempted."
+
+      - name: Audit generated IPA identity and emit CI provenance
+        script: |
+          set -euo pipefail
+          IPA="$(find build/ios/ipa -maxdepth 1 -type f -name '*.ipa' -print -quit)"
+          if [ -z "$IPA" ]; then
+            echo "BLOCKED: no signed Shorebird IPA was generated."
+            exit 1
+          fi
+          INFO_PLIST="$(mktemp /tmp/fameverse-ota-ipa-info.XXXXXX)"
+          trap 'rm -f "$INFO_PLIST"' EXIT
+          unzip -p "$IPA" "Payload/Runner.app/Info.plist" > "$INFO_PLIST"
+          test -s "$INFO_PLIST"
+          APP_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$INFO_PLIST")"
+          APP_BUILD="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$INFO_PLIST")"
+          if [ "$APP_ID" != "$BUNDLE_ID" ] || [ "$APP_BUILD" != "$BUILD_NUMBER" ]; then
+            echo "BLOCKED: IPA app identity/build number mismatch."
+            exit 1
+          fi
+          {
+            echo "stage=shorebird-ios-private-baseline"
+            echo "source_commit=$CM_COMMIT"
+            echo "bundle_id=$APP_ID"
+            echo "build_number=$APP_BUILD"
+            echo "shorebird_release_command_completed=true"
+            echo "testflight_uploaded=false"
+          } > shorebird_ios_baseline_identity.txt
+          echo "Signed baseline IPA identity verified; not a published TestFlight build."
+
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - shorebird_ios_baseline_identity.txt
