@@ -12,8 +12,7 @@ Future<void> showPrivateOtaDialog(
   if (!service.isAvailable || !canUpdate()) return;
   final status = await service.check();
   if (!context.mounted || !canUpdate()) return;
-  if (status != UpdateStatus.outdated &&
-      status != UpdateStatus.restartRequired) {
+  if (status != UpdateStatus.outdated && status != UpdateStatus.restartRequired) {
     return;
   }
   await showDialog<void>(
@@ -54,9 +53,7 @@ class _PrivateOtaDialogState extends State<_PrivateOtaDialog> {
       _error = null;
     });
     try {
-      final status = await widget.service.download(
-        canUpdate: widget.canUpdate,
-      );
+      final status = await widget.service.download(canUpdate: widget.canUpdate);
       if (!mounted) return;
       setState(() {
         _ready = status == UpdateStatus.restartRequired;
