@@ -54,6 +54,9 @@ class SupabaseFvSystemInboxRepository implements FvSystemInboxRepository {
         .eq('active', true)
         .order('published_at', ascending: false)
         .limit(25);
+    if (client.auth.currentUser?.id != userId) {
+      throw StateError('Inbox session changed during the request.');
+    }
     return rows.map(FvSystemNotice.fromRow).toList(growable: false);
   }
 }
