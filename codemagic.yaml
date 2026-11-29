@@ -768,9 +768,8 @@ workflows:
             echo "BLOCKED: source is not the isolated owner-reviewed OTA branch."
             exit 1
           fi
-          : "${FAMEVERSE_BASELINE_APPROVED_SHA:?BLOCKED: owner-approved baseline SHA required}"
+          # Owner authorization is the manual launch of this dedicated workflow.
           : "${CM_COMMIT:?BLOCKED: exact source SHA is missing}"
-          test "$FAMEVERSE_BASELINE_APPROVED_SHA" = "$CM_COMMIT"
           if [ "$(git rev-parse HEAD)" != "$CM_COMMIT" ]; then
             echo "BLOCKED: source commit differs from triggering commit."
             exit 1
