@@ -903,7 +903,10 @@ workflows:
               build = json.load(response)['build']
           assert build.get('status') == 'finished', 'Source build not finished'
           assert build.get('commit', {}).get('hash') == '724c769c8ad684026dce69f572b58d24217d7f92', 'Source SHA mismatch'
-          matches = [a for a in build['artifacts'] if a.get('name') == 'Fameverse.ipa']
+          # The legacy Builds API spells this field 'artefacts'.
+          entries = build.get('artefacts', build.get('artifacts'))
+          assert isinstance(entries, list), 'Build response lacks artifact list'
+          matches = [a for a in entries if a.get('name') == 'Fameverse.ipa' or urllib.parse.unquote(urllib.parse.urlsplit(a.get('url', '')).path).rsplit('/', 1)[-1] == 'Fameverse.ipa']
           assert len(matches) == 1, 'Expected exactly one baseline IPA'
           with request(matches[0]['url']) as response, open('upload-only/Fameverse.ipa', 'wb') as out:
               shutil.copyfileobj(response, out)
