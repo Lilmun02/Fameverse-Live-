@@ -307,6 +307,7 @@ workflows:
             --build-number="$BUILD_NUMBER" \
             --dart-define="FAMEVERSE_BUILD_FAMILY=47" \
             --dart-define="FAMEVERSE_SOURCE_SHA=$CM_COMMIT" \
+            --dart-define=FAMEVERSE_PRIVATE_OTA=true \
             --export-options-plist=/Users/builder/export_options.plist
           echo "No Shorebird release registered and no TestFlight upload attempted."
 
