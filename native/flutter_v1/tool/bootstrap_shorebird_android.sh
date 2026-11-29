@@ -42,4 +42,20 @@ fi
 
 bash tool/apply_android_branding.sh
 bash tool/verify_android_branding.sh
+# Shorebird and live streaming require network access in release builds.
+python3 - <<'PY'
+from pathlib import Path
+import xml.etree.ElementTree as ET
+p = Path("android/app/src/main/AndroidManifest.xml")
+ns = "http://schemas.android.com/apk/res/android"
+name = "{" + ns + "}name"
+root = ET.fromstring(p.read_text())
+if not any(e.get(name) == "android.permission.INTERNET" for e in root.findall("uses-permission")):
+    source = p.read_text()
+    assert source.count("<application") == 1
+    p.write_text(source.replace("<application", '<uses-permission android:name="android.permission.INTERNET" />\n    <application', 1))
+root = ET.parse(p).getroot()
+assert any(e.get(name) == "android.permission.INTERNET" for e in root.findall("uses-permission")), "Release INTERNET permission missing"
+PY
+
 echo "Android dry-run native shell verified: com.fameverse.live / minSdk 24."
