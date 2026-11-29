@@ -49,7 +49,9 @@ class _FameverseAppState extends State<FameverseApp>
   Timer? _policyRefreshTimer;
   FvIdentity? _identity;
   FvStartupUpdateNotice? _startupNotice;
-  static const _privateOtaEnabled = bool.fromEnvironment('FAMEVERSE_PRIVATE_OTA');
+  static const _privateOtaEnabled = bool.fromEnvironment(
+    'FAMEVERSE_PRIVATE_OTA',
+  );
   final _navigatorKey = GlobalKey<NavigatorState>();
   bool _otaStartupComplete = !_privateOtaEnabled;
   bool _splashComplete = false;
