@@ -12,7 +12,8 @@ Future<void> showPrivateOtaDialog(
   if (!service.isAvailable || !canUpdate()) return;
   final status = await service.check();
   if (!context.mounted || !canUpdate()) return;
-  if (status != UpdateStatus.outdated && status != UpdateStatus.restartRequired) {
+  if (status != UpdateStatus.outdated &&
+      status != UpdateStatus.restartRequired) {
     return;
   }
   await showDialog<void>(
