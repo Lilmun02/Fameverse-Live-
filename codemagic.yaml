@@ -872,3 +872,52 @@ workflows:
     artifacts:
       - build/ios/ipa/*.ipa
       - shorebird_ios_baseline_identity.txt
+
+  shorebird-ios-testflight-upload:
+    name: Build 48 - Shorebird TestFlight Upload Only
+    instance_type: mac_mini_m2
+    max_build_duration: 20
+    environment:
+      xcode: 26.1
+      groups:
+        - artifact_upload
+        - appstore_credentials
+    scripts:
+      - name: Retrieve and verify existing private baseline IPA
+        script: |
+          set -euo pipefail
+          test "${CM_TRIGGER_SOURCE:-}" = api
+          test "${CM_BRANCH:-}" = "chore/build48-shorebird-ota-readiness-nov15"
+          test "$(git rev-parse HEAD)" = "${CM_COMMIT:?}"
+          : "${CM_API_TOKEN:?Missing artifact_upload token}"
+          : "${APP_STORE_CONNECT_PRIVATE_KEY:?Missing Apple key}"
+          : "${APP_STORE_CONNECT_KEY_IDENTIFIER:?Missing Apple key ID}"
+          : "${APP_STORE_CONNECT_ISSUER_ID:?Missing Apple issuer}"
+          mkdir -p upload-only
+          python3 - <<'PY'
+          import json, os, urllib.request, urllib.parse, shutil, zipfile, plistlib
+          def request(url):
+              assert urllib.parse.urlsplit(url).netloc == 'api.codemagic.io'
+              return urllib.request.urlopen(urllib.request.Request(url, headers={'x-auth-token': os.environ['CM_API_TOKEN']}), timeout=120)
+          with request('https://api.codemagic.io/builds/6b0beb349491bc1049730b1b') as response:
+              build = json.load(response)['build']
+          assert build.get('status') == 'finished', 'Source build not finished'
+          assert build.get('commit', {}).get('hash') == '724c769c8ad684026dce69f572b58d24217d7f92', 'Source SHA mismatch'
+          matches = [a for a in build['artifacts'] if a.get('name') == 'Fameverse.ipa']
+          assert len(matches) == 1, 'Expected exactly one baseline IPA'
+          with request(matches[0]['url']) as response, open('upload-only/Fameverse.ipa', 'wb') as out:
+              shutil.copyfileobj(response, out)
+          with zipfile.ZipFile('upload-only/Fameverse.ipa') as ipa:
+              info = plistlib.loads(ipa.read('Payload/Runner.app/Info.plist'))
+              assert info['CFBundleIdentifier'] == 'com.fameverse.live'
+              print('Verified baseline bundle:', info['CFBundleIdentifier'], 'version:', info['CFBundleShortVersionString'], 'build:', info['CFBundleVersion'])
+          PY
+    artifacts:
+      - upload-only/Fameverse.ipa
+    publishing:
+      app_store_connect:
+        api_key: $APP_STORE_CONNECT_PRIVATE_KEY
+        key_id: $APP_STORE_CONNECT_KEY_IDENTIFIER
+        issuer_id: $APP_STORE_CONNECT_ISSUER_ID
+        submit_to_testflight: false
+        submit_to_app_store: false
