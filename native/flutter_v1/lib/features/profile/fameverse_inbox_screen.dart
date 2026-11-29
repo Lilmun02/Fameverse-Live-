@@ -129,7 +129,7 @@ class _FameverseInboxScreenState extends State<FameverseInboxScreen> {
           padding: const EdgeInsets.fromLTRB(18, 16, 18, 24),
           children: [
             const Text(
-              'SYSTEM ACTIVITY',
+              'SAFETY & POLICY',
               style: TextStyle(
                 color: Color(0xFFC792F8),
                 fontWeight: FontWeight.w900,
@@ -178,6 +178,23 @@ class _FameverseInboxScreenState extends State<FameverseInboxScreen> {
               ),
               const SizedBox(height: 10),
             ],
+            if (widget.onOpenPolicies != null)
+              TextButton.icon(
+                onPressed: widget.onOpenPolicies,
+                icon: const Icon(Icons.policy_outlined),
+                label: const Text('Read Fameverse policies'),
+              ),
+            const SizedBox(height: 20),
+            const Text(
+              'SYSTEM NOTIFICATIONS',
+              style: TextStyle(
+                color: Color(0xFFC792F8),
+                fontWeight: FontWeight.w900,
+                letterSpacing: 1.5,
+                fontSize: 12,
+              ),
+            ),
+            const SizedBox(height: 10),
             if (_loading)
               const LinearProgressIndicator(key: Key('inbox-loading-indicator'))
             else if (_error != null)
@@ -244,21 +261,6 @@ class _FameverseInboxScreenState extends State<FameverseInboxScreen> {
                     ),
                   ),
                 ),
-              ),
-            const SizedBox(height: 20),
-            const Divider(),
-            const ListTile(
-              title: Text('Messages'),
-              subtitle: Text(
-                'Direct messaging is not available in this version.',
-              ),
-              leading: Icon(Icons.chat_bubble_outline_rounded),
-            ),
-            if (widget.onOpenPolicies != null)
-              TextButton.icon(
-                onPressed: widget.onOpenPolicies,
-                icon: const Icon(Icons.policy_outlined),
-                label: const Text('Read Fameverse policies'),
               ),
           ],
         ),
