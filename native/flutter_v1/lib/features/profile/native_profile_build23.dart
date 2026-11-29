@@ -557,7 +557,7 @@ class _Build23SettingsScreenState extends State<_Build23SettingsScreen> {
       backgroundColor: const Color(0xFF100D16),
       appBar: AppBar(
         backgroundColor: const Color(0xFF100D16),
-        title: const Text('Settings'),
+        title: const Text('Settings · OTA Patch 001'),
         centerTitle: true,
       ),
       body: SafeArea(
