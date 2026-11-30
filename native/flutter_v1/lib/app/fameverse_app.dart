@@ -9,6 +9,8 @@ import '../data/fameverse_live_backend.dart';
 import '../data/fv_policy_access.dart';
 import '../data/fv_policy_acceptance_service.dart';
 import '../data/startup_update_service.dart';
+import '../data/private_ota_dialog.dart';
+import '../data/private_ota_service.dart';
 import '../features/auth/auth_screen.dart';
 import '../features/profile/fameverse_policy_consent_screen.dart';
 import '../features/shell/fameverse_shell_build23.dart';
@@ -47,6 +49,11 @@ class _FameverseAppState extends State<FameverseApp>
   Timer? _policyRefreshTimer;
   FvIdentity? _identity;
   FvStartupUpdateNotice? _startupNotice;
+  static const _privateOtaEnabled = bool.fromEnvironment(
+    'FAMEVERSE_PRIVATE_OTA',
+  );
+  final _navigatorKey = GlobalKey<NavigatorState>();
+  bool _otaStartupComplete = !_privateOtaEnabled;
   bool _splashComplete = false;
   bool _updateCheckComplete = false;
   bool _noticeAcknowledged = false;
@@ -75,10 +82,30 @@ class _FameverseAppState extends State<FameverseApp>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || _splashTimer != null) return;
       _splashTimer = Timer(const Duration(milliseconds: 2500), () {
-        if (mounted) setState(() => _splashComplete = true);
+        if (mounted) {
+          setState(() => _splashComplete = true);
+          if (_privateOtaEnabled) unawaited(_runPrivateOta());
+        }
       });
     });
     unawaited(_loadStartupNotice());
+  }
+
+  Future<void> _runPrivateOta() async {
+    try {
+      final context = _navigatorKey.currentState?.overlay?.context;
+      if (context != null && context.mounted) {
+        await showPrivateOtaDialog(
+          context,
+          service: PrivateOtaService(),
+          canUpdate: () => mounted && !_otaStartupComplete,
+        );
+      }
+    } catch (_) {
+      // OTA availability failures must never block normal startup.
+    } finally {
+      if (mounted) setState(() => _otaStartupComplete = true);
+    }
   }
 
   FvPolicyAccess _unavailablePolicy(String accountId) => FvPolicyAccess(
@@ -265,6 +292,7 @@ class _FameverseAppState extends State<FameverseApp>
     );
 
     return MaterialApp(
+      navigatorKey: _navigatorKey,
       debugShowCheckedModeBanner: false,
       title: 'Fameverse',
       theme: ThemeData(
@@ -304,7 +332,7 @@ class _FameverseAppState extends State<FameverseApp>
   }
 
   Widget _buildStartupRoute() {
-    if (!_splashComplete || !_updateCheckComplete) {
+    if (!_splashComplete || !_updateCheckComplete || !_otaStartupComplete) {
       return const _BrandSplash();
     }
 
