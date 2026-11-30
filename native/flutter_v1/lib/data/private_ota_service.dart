@@ -11,8 +11,9 @@ class PrivateOtaService {
   bool get isAvailable => _updater.isAvailable;
   bool get isBusy => _busy;
 
-  Future<UpdateStatus> check() =>
-      _updater.checkForUpdate(track: UpdateTrack.staging);
+  Future<UpdateStatus> check() => _updater
+      .checkForUpdate(track: UpdateTrack.staging)
+      .timeout(const Duration(seconds: 15));
 
   /// Called by the explicit Update action, outside active live sessions.
   /// A restart-required result must be presented without terminating the app.
