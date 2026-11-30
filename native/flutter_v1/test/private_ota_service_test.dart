@@ -30,7 +30,28 @@ class _Updater implements ShorebirdUpdater {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+class _StalledUpdater extends _Updater {
+  @override
+  Future<UpdateStatus> checkForUpdate({UpdateTrack? track}) {
+    expect(track, UpdateTrack.staging);
+    return Completer<UpdateStatus>().future;
+  }
+}
+
 void main() {
+  testWidgets('stalled status check times out and releases lock', (tester) async {
+    final updater = _StalledUpdater();
+    final service = PrivateOtaService(updater: updater);
+    final result = expectLater(
+      service.download(canUpdate: () => true),
+      throwsA(isA<TimeoutException>()),
+    );
+    await tester.pump(const Duration(seconds: 15));
+    await result;
+    expect(service.isBusy, isFalse);
+    expect(updater.downloads, 0);
+  });
+
   test('unsafe update never downloads a patch', () async {
     final updater = _Updater();
     final service = PrivateOtaService(updater: updater);
