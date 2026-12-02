@@ -1,7 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { randomUUID } from 'node:crypto'
 import { LIVE_PRESENCE_STALE_MS } from '../../src/services/live/livePresenceConfig.js'
-import { configuredOwnerGate, ownerIPAllowed, trustedRequestIP } from '../../src/server/ownerSecurity.mjs'
+import { configuredOwnerGate, ownerIdentityAllowed, ownerIPAllowed, trustedRequestIP } from '../../src/server/ownerSecurity.mjs'
 
 const SUPABASE_URL = 'https://lwasmvzsagowgmiqssph.supabase.co'
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_Zukw53JQ0R_rMuxxC1eeRg_28_QavNC'
@@ -241,7 +241,7 @@ async function prepareAction(client, body, actorId) {
 
 export default async function ownerConsole(req, res) {
   const gate = configuredOwnerGate()
-  if (!gate) return reply(res, 503,{error:'Owner IP restriction is not configured'})
+  if (!gate) return reply(res, 503,{error:'Owner access is not configured'})
   if (!ownerIPAllowed(gate,trustedRequestIP(req.headers))) {
     return reply(res,403,{error:'Owner network not approved',code:'NETWORK_DENIED'})
   }
@@ -270,6 +270,7 @@ export default async function ownerConsole(req, res) {
     if (authError || !auth?.user?.id || !auth.user.email || !auth.user.email_confirmed_at) {
       return reply(res,403,{error:'Verified Fameverse account required'})
     }
+    if (!ownerIdentityAllowed(gate,auth.user.id)) return reply(res,403,{error:'Owner account required'})
     const {data:role,error:roleError} = await client.from('account_roles').select('role').eq('user_id',auth.user.id).maybeSingle()
     if (roleError || role?.role !== 'owner') return reply(res,403,{error:'Owner account required'})
 

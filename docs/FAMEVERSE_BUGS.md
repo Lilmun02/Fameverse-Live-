@@ -34,9 +34,9 @@ This law exists to catch bug cousins while the responsible system is already und
 
 ## Live statistics
 
-- Total tracked: **17**
-- Open: **2**
-- Fix candidates: **8**
+- Total tracked: **21**
+- Open: **5**
+- Fix candidates: **9**
 - Locked: **6**
 - Reopened right now: **0**
 - Legacy recheck: **1**
@@ -63,6 +63,10 @@ This law exists to catch bug cousins while the responsible system is already und
 | FVB-015 | FIX_CANDIDATE | Medium | Owner Command Center / lock lifetime | In an isolated fixture, reloading a locked visible tab starts a new server check and reopens the dashboard without an explicit unlock. The in-memory lock is lost on remount; the server check still runs. | 2026-12-02 | Commit containing this record and regression test | `tests/owner-e2e/lock-persistence.spec.js` covers first mount without an old marker, reload, interrupted or denied retries, and unavailable storage; unlock still requires a fresh server check. | PENDING — Owner and COO review of the initial-unlock behavior and applicable real-browser acceptance. Browser discard/restart behavior has not been verified. | 0 |
 | FVB-016 | OPEN | Medium | Owner Command Center / unattended lock | In an isolated fixture, an automatic token refresh while ready restarts the five-minute lock interval, extending it without owner interaction. | 2026-12-02 | — | Regression and the intended maximum unattended interval await COO review. | PENDING — Owner and COO decision on expiry semantics and applicable browser acceptance. | 0 |
 | FVB-017 | FIX_CANDIDATE | Medium | Owner Command Center / identity lifecycle | In an isolated fixture, losing and restoring the owner session or profile could retain an unlocked state and automatically reopen after fresh server verification. | 2026-12-02 | Commit containing this record and regression test | `tests/owner-e2e/lock-persistence.spec.js` covers session loss, profile loss, and owner account switch without automatic access. | PENDING — Owner and COO review and applicable real-browser identity lifecycle acceptance. | 0 |
+| FVB-018 | FIX_CANDIDATE | Critical | Owner API / exact identity | Source previously authorized any verified owner-role account on the approved network rather than the one designated owner. | 2026-12-02 | Commit containing this record and regression tests | Both owner endpoints require a valid server-configured UUID, verified Auth identity, owner role and IP; mocked tests include another owner-role identity and missing configuration. | PENDING — COO approval of the exact identity, private configuration, live security review and Owner acceptance. | 0 |
+| FVB-019 | OPEN | High | Web Admin route / HTTP status | `/admin` is absent from the web route and server rewrites; the public SPA shell cannot provide an identity-conditional navigation HTTP 404. | 2026-12-02 | — | Server-readable existing-session integration and real status tests are required; a client-only 404 is not equivalent. | PENDING — COO-approved session and hosting design, isolated tests and release approval. | 0 |
+| FVB-020 | OPEN | High | Web account menu / Admin visibility | The old owner link depends on a client profile role and can be shown during a stale-profile account switch, without the complete server identity/IP gate. | 2026-12-02 | — | Current-session server-authorized visibility and auth-race regression coverage required. | PENDING — integrated route and real account/session acceptance. | 0 |
+| FVB-021 | OPEN | High | Owner actions / preview controls | Some existing action forms perform validation-only previews rather than the administrative operation requested by their labels. | 2026-12-02 | — | Disable unsupported controls and retain real execution only when its backend and audit are separately approved. | PENDING — COO backend contracts, isolated verification and Owner acceptance. | 0 |
 
 ## FVB-002 current trace
 

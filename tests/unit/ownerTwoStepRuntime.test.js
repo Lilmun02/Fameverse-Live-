@@ -26,7 +26,8 @@ function res() {return { code:null,body:null,headers:{},
 beforeEach(()=>{
   vi.resetAllMocks()
   vi.stubEnv('OWNER_ALLOWED_IPS','203.0.113.8')
-  mocks.getUser.mockResolvedValue({data:{user:{id:'owner-id',email:'owner@example.test',email_confirmed_at:'2026-11-01T00:00:00Z'}},error:null})
+  vi.stubEnv('OWNER_AUTH_USER_ID','11111111-1111-4111-8111-111111111111')
+  mocks.getUser.mockResolvedValue({data:{user:{id:'11111111-1111-4111-8111-111111111111',email:'owner@example.test',email_confirmed_at:'2026-11-01T00:00:00Z'}},error:null})
   mocks.role.mockResolvedValue({data:{role:'owner'},error:null})
   mocks.rpc.mockResolvedValue({data:{
     reward_reserve_cents:5000,cash_backed_coins_outstanding:2400,
@@ -57,6 +58,25 @@ describe('owner access: existing account AND approved IP',()=>{
     expect(r.code).toBe(503)
     expect(mocks.createClient).not.toHaveBeenCalled()
   })
+  it('blocks all calls when the owner identity is absent or malformed',async()=>{
+    for(const identity of ['', 'not-a-uuid', '11111111-1111-4111-8111-111111111111,22222222-2222-4222-8222-222222222222']){
+      vi.stubEnv('OWNER_AUTH_USER_ID',identity)
+      const r=res()
+      await ownerControl(request(),r)
+      expect(r.code).toBe(503)
+    }
+    expect(mocks.createClient).not.toHaveBeenCalled()
+  })
+  it('rejects a different confirmed account even if it would have owner role',async()=>{
+    mocks.getUser.mockResolvedValue({data:{user:{id:'22222222-2222-4222-8222-222222222222',email:'other@example.test',email_confirmed_at:'2026-11-01'}},error:null})
+    for(const action of ['access','summary']){
+      const r=res()
+      await ownerControl(request({},action),r)
+      expect(r.code).toBe(403)
+    }
+    expect(mocks.role).not.toHaveBeenCalled()
+    expect(mocks.rpc).not.toHaveBeenCalled()
+  })
   it('does not expose public GET readiness or owner data',async()=>{
     const r=res()
     await ownerControl({...request(),method:'GET'},r)
@@ -85,7 +105,7 @@ describe('owner access: existing account AND approved IP',()=>{
     expect(mocks.rpc).not.toHaveBeenCalled()
   })
   it('rejects unconfirmed email accounts',async()=>{
-    mocks.getUser.mockResolvedValue({data:{user:{id:'owner-id',email:'owner@example.test',email_confirmed_at:null}},error:null})
+    mocks.getUser.mockResolvedValue({data:{user:{id:'11111111-1111-4111-8111-111111111111',email:'owner@example.test',email_confirmed_at:null}},error:null})
     const r=res()
     await ownerControl(request(),r)
     expect(r.code).toBe(403)

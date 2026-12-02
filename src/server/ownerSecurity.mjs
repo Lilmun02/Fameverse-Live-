@@ -1,12 +1,14 @@
 import { isIP } from 'node:net'
 
-// Fail closed: exactly one valid, Vercel Preview branch-scoped public IP.
-// Neither request parameters nor the browser can add an allowed address.
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+// Fail closed without both one configured IP and one exact Auth user UUID.
+// Neither request parameters nor the browser can select either value.
 export function configuredOwnerGate(env = process.env) {
-  const allowedIPs = String(env.OWNER_ALLOWED_IPS || '')
-    .split(',').map(ip => ip.trim()).filter(Boolean)
-  if (allowedIPs.length !== 1 || isIP(allowedIPs[0]) === 0) return null
-  return { allowedIPs }
+  const allowedIP = String(env.OWNER_ALLOWED_IPS || '').trim()
+  const ownerUserId = String(env.OWNER_AUTH_USER_ID || '').trim().toLowerCase()
+  if (isIP(allowedIP) === 0 || !UUID.test(ownerUserId)) return null
+  return { allowedIPs: [allowedIP], ownerUserId }
 }
 
 export function trustedRequestIP(headers) {
@@ -20,4 +22,9 @@ export function trustedRequestIP(headers) {
 
 export function ownerIPAllowed(gate, requestIP) {
   return Boolean(gate && requestIP && gate.allowedIPs.includes(requestIP))
+}
+
+export function ownerIdentityAllowed(gate, userId) {
+  return Boolean(gate && typeof userId === 'string' && UUID.test(userId) &&
+    userId.toLowerCase() === gate.ownerUserId)
 }

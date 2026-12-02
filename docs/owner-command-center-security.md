@@ -1,19 +1,16 @@
-# Fameverse Owner Command Center — preview only
+# Fameverse Owner Command Center — security candidate
 
-**Owner-approved workflow:** sign in with the existing Fameverse account; the server then verifies the account's confirmed email, the authoritative owner role and **exactly one approved public IP**. No security code, extra email one-time code, separate login, manual hash or setup wizard.
+The existing Fameverse account is the only sign-in. The owner API candidate requires a remotely verified, confirmed Supabase account, the exact designated Auth user UUID, the authoritative `owner` role and one approved IP. It does not add a PIN, email code, password or separate login.
 
-## Server gate
-- Vercel project environment variable `OWNER_ALLOWED_IPS` is encrypted, scoped to Preview and `feature/web-owner-command-center-gate-20261107`; currently set privately to the one address expressly supplied and approved by the owner. Never commit an address to source.
-- POST `/api/owner/control` is the **only** supported API operation. It rejects all requests without a valid IP allowlist or when the Vercel-provided `x-vercel-forwarded-for` header doesn't match, including requests without authentication. Missing or ambiguous IPs fail closed. Off-IP requests get HTTP 403 and **no data**.
-- From the approved IP, POST requires same-origin HTTPS, a valid Supabase access-token JWT authenticated by `auth.getUser(token)`, a confirmed account email, and an existing `public.account_roles.role = 'owner'` row. The server ignores browser-provided roles and user-editable metadata. No service-role credential is used.
-- Only the existing read-only `get_owner_finance_control_summary` RPC is called; its output is limited to four whitelisted fields. The API sends no-store headers. The browser locks read-only figures after five minutes or when its tab is hidden.
-- The web route `/owner` may still serve a public HTML shell (because it is a SPA). **The owner API and its sensitive data are blocked** from any unapproved IP. This is not a global Supabase-login or project-wide IP policy; it is the scoped web Owner Command Center protection.
+## Server gate and rollout prerequisites
 
-## Verification
-- Unit-test rejected IPs, missing IPs, missing allowlist, guest/invalid token, unconfirmed email, non-owner account, and allowed IP with verified owner account.
-- Check Vercel Preview build on this exact branch and test blocked API requests outside approved network. Verify live account sign-in and owner summary **from an approved IP** as final acceptance; do not call it end-to-end verified from tests alone.
-- Don't change production fameverse.app, Supabase email templates, Auth settings, database schema, native or TestFlight setup.
-- If the owner's public IP changes, access is denied until the new address is explicitly approved and the Preview environment variable is updated. Never auto-approve a new IP or enable allow-all.
+- `OWNER_ALLOWED_IPS` must contain exactly one valid IP address, privately configured for the appropriate environment. `OWNER_AUTH_USER_ID` must contain exactly one approved Supabase Auth user UUID. Both settings are server-only; never commit their values. Missing or malformed settings cause both owner APIs to fail closed with HTTP 503. The owner is locked out if either setting is wrong.
+- The exact person and account UUID have **not** been inferred. COO and Owner must approve the account and configure it privately in each authorized environment, verify the approved network, and establish a recovery procedure before release. This document does not attest current deployed configuration.
+- Both POST `/api/owner/control` and `/api/owner/console` independently require the Vercel-provided, unambiguous `x-vercel-forwarded-for` IP to match, same-origin HTTPS, a bearer JWT remotely verified by `auth.getUser(token)`, a confirmed email, the configured exact UUID, and the `account_roles` owner role. Trust in the forwarded header depends on the deployment's trusted edge rejecting or overwriting client-supplied values; this remains to be verified. Responses use no-store headers.
+- The control endpoint provides an access decision and a limited finance summary. The console endpoint serves protected section reads and contains a separately gated execution path for a limited set of operations. Existing code conditionally uses a server-only service credential for that path; it must not be introduced, exposed or activated without separate COO/Owner approval. Configuration flags alone do not verify backend readiness.
+- `/owner` currently serves a public SPA shell, and `/admin` and a genuine identity-conditional navigation HTTP 404 are not yet implemented. A client-side 404 display would not change the HTTP response status. A COO-approved server-readable existing-session design is required; do not describe the current state as fulfilling this requirement.
+- These API checks do not create project-wide Supabase IP or identity restrictions. Existing and staged database grants, policies and RPCs require separate COO security review: direct requests may bypass this web gateway. Production policy state has not been inspected here.
 
-## Other owner credentials
-The database currently has multiple accounts carrying the owner role. This preview relies on that existing role table. Restricting the panel to just one user ID is a separate authorization decision and should not be guessed.
+## Verification and release
+
+Mocked unit tests cover the configured identity, another account, revoked owner role, IP restrictions, missing and malformed configuration, and both gateway endpoints. They do not verify real session lifecycle, Vercel header behavior, deployed configuration, database grants or production access. Test those in an explicitly approved isolated environment, then obtain COO security verification, release authorization and Owner acceptance before any production deployment or merge. Never auto-approve a changed IP or guess a replacement identity.

@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
-import { configuredOwnerGate, ownerIPAllowed, trustedRequestIP } from '../../src/server/ownerSecurity.mjs'
+import { configuredOwnerGate, ownerIdentityAllowed, ownerIPAllowed, trustedRequestIP } from '../../src/server/ownerSecurity.mjs'
 
 const BACKEND_URL = 'https://lwasmvzsagowgmiqssph.supabase.co'
 const BACKEND_PUBLISHABLE_KEY = 'sb_publishable_Zukw53JQ0R_rMuxxC1eeRg_28_QavNC'
@@ -21,7 +21,7 @@ function reply(res, status, data) {
 // No alternate access via a client-provided IP, email link, or security code.
 export default async function ownerControl(req, res) {
   const gate = configuredOwnerGate()
-  if (!gate) return reply(res, 503, { error: 'Owner IP restriction is not configured' })
+  if (!gate) return reply(res, 503, { error: 'Owner access is not configured' })
   if (!ownerIPAllowed(gate, trustedRequestIP(req.headers))) {
     return reply(res, 403, { error: 'Owner network not approved', code: 'NETWORK_DENIED' })
   }
@@ -55,6 +55,9 @@ export default async function ownerControl(req, res) {
     const { data: auth, error: authError } = await client.auth.getUser(token)
     if (authError || !auth?.user?.id || !auth.user.email || !auth.user.email_confirmed_at) {
       return reply(res, 403, { error: 'Verified Fameverse account required' })
+    }
+    if (!ownerIdentityAllowed(gate, auth.user.id)) {
+      return reply(res, 403, { error: 'Owner account required' })
     }
 
     // Existing authoritative roles table; the API never trusts client role text.

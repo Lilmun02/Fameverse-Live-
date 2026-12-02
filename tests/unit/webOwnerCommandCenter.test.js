@@ -1,19 +1,28 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { configuredOwnerGate, trustedRequestIP, ownerIPAllowed } from '../../src/server/ownerSecurity.mjs'
+import { configuredOwnerGate, trustedRequestIP, ownerIPAllowed, ownerIdentityAllowed } from '../../src/server/ownerSecurity.mjs'
 
 const read = path => readFileSync(new URL('../../' + path, import.meta.url), 'utf8')
 const api = read('api/owner/control.js')
 const page = read('src/components/web/WebOwnerCommandCenter.jsx')
 const routes = JSON.parse(read('vercel.json'))
 
-describe('Owner account + one-IP only preview security', () => {
-  it('fails closed without one valid configured public IP', () => {
+describe('Exact owner account + one-IP security', () => {
+  it('fails closed without one valid configured IP and exact owner UUID', () => {
+    const identity = '11111111-1111-4111-8111-111111111111'
     expect(configuredOwnerGate({})).toBeNull()
-    expect(configuredOwnerGate({OWNER_ALLOWED_IPS: '*'})).toBeNull()
-    expect(configuredOwnerGate({OWNER_ALLOWED_IPS: '203.0.113.6,203.0.113.7'})).toBeNull()
-    expect(configuredOwnerGate({OWNER_ALLOWED_IPS: '203.0.113.6'})).toEqual({allowedIPs:['203.0.113.6']})
-    expect(ownerIPAllowed(configuredOwnerGate({OWNER_ALLOWED_IPS:'203.0.113.6'}),'203.0.113.7')).toBe(false)
+    expect(configuredOwnerGate({OWNER_ALLOWED_IPS:'203.0.113.6'})).toBeNull()
+    expect(configuredOwnerGate({OWNER_ALLOWED_IPS:'203.0.113.6',OWNER_AUTH_USER_ID:'invalid'})).toBeNull()
+    expect(configuredOwnerGate({OWNER_ALLOWED_IPS:'*',OWNER_AUTH_USER_ID:identity})).toBeNull()
+    expect(configuredOwnerGate({OWNER_ALLOWED_IPS:'203.0.113.6,203.0.113.7',OWNER_AUTH_USER_ID:identity})).toBeNull()
+    for (const malformed of ['203.0.113.6,', ',203.0.113.6', '203.0.113.6,,']) {
+      expect(configuredOwnerGate({OWNER_ALLOWED_IPS:malformed,OWNER_AUTH_USER_ID:identity})).toBeNull()
+    }
+    const gate = configuredOwnerGate({OWNER_ALLOWED_IPS:'203.0.113.6',OWNER_AUTH_USER_ID:identity})
+    expect(gate).toEqual({allowedIPs:['203.0.113.6'],ownerUserId:identity})
+    expect(ownerIPAllowed(gate,'203.0.113.7')).toBe(false)
+    expect(ownerIdentityAllowed(gate,identity)).toBe(true)
+    expect(ownerIdentityAllowed(gate,'22222222-2222-4222-8222-222222222222')).toBe(false)
   })
   it('checks only the Vercel-injected IP and rejects malformed or chained values', () => {
     expect(trustedRequestIP({'x-vercel-forwarded-for':'203.0.113.6'})).toBe('203.0.113.6')

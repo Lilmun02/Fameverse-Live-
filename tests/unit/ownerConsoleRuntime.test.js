@@ -7,7 +7,7 @@ vi.mock('@supabase/supabase-js',()=>({
       auth:{getUser:mocks.getUser},
       from:(table)=>{
         mocks.from(table)
-        if(table==='account_roles')return {select:()=>({eq:()=>({maybeSingle:mocks.role})})}
+        if(table==='account_roles')return {select:()=>({eq:(field,value)=>{mocks.eq(table,field,value);return {maybeSingle:mocks.role}}})}
         const value=table==='profiles' ? mocks.members :
           table==='owner_cases' ? mocks.cases :
           table==='beta_feedback' ? mocks.support :
@@ -36,6 +36,7 @@ function response() {
 beforeEach(()=>{
   vi.resetAllMocks()
   vi.stubEnv('OWNER_ALLOWED_IPS','203.0.113.8')
+  vi.stubEnv('OWNER_AUTH_USER_ID','11111111-1111-4111-8111-111111111111')
   mocks.getUser.mockResolvedValue({data:{user:{id:'11111111-1111-4111-8111-111111111111',email:'owner@example.test',email_confirmed_at:'2026-11-01'}},error:null})
   mocks.role.mockResolvedValue({data:{role:'owner'},error:null})
   mocks.rpc.mockResolvedValue({data:[{reward_reserve_cents:1000}],error:null})
@@ -47,6 +48,32 @@ beforeEach(()=>{
 })
 afterEach(()=>vi.unstubAllEnvs())
 describe('Owner Command Center protected operations',()=>{
+  it('fails closed without the configured exact owner identity',async()=>{
+    for(const identity of ['', 'malformed']){
+      vi.stubEnv('OWNER_AUTH_USER_ID',identity)
+      const r=response()
+      await ownerConsole(request({action:'read',section:'users'}),r)
+      expect(r.code).toBe(503)
+    }
+    expect(mocks.createClient).not.toHaveBeenCalled()
+  })
+  it('rejects a different verified account even with owner role, for every section and command',async()=>{
+    vi.stubEnv('FAMEVERSE_OWNER_COMMANDS_ENABLED','verified-v1')
+    vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY','test-only-internal-key')
+    mocks.getUser.mockResolvedValue({data:{user:{id:'22222222-2222-4222-8222-222222222222',email:'other@example.test',email_confirmed_at:'2026-11-01'}},error:null})
+    const sections=['overview','users','live','moderation','gifts','finance','funding','reports','badges','support','policy','system','audit']
+    const command={operation:'approve_badge',targetId:'33333333-3333-4333-8333-333333333333',
+      reason:'Verified supporting creator evidence.',confirmed:true,idempotencyKey:'77777777-7777-4777-8777-777777777777'}
+    const bodies=[...sections.map(section=>({action:'read',section})),{action:'preview_action',...command},{action:'execute_action',...command}]
+    for(const body of bodies){
+      const r=response()
+      await ownerConsole(request(body),r)
+      expect(r.code,JSON.stringify(body)).toBe(403)
+    }
+    expect(mocks.from).not.toHaveBeenCalled()
+    expect(mocks.rpc).not.toHaveBeenCalled()
+    expect(mocks.createClient).toHaveBeenCalledTimes(bodies.length)
+  })
   it('rejects wrong IP before any user lookup',async()=>{
     const r=response()
     await ownerConsole(request({action:'read',section:'users'},{'x-vercel-forwarded-for':'203.0.113.9'}),r)
@@ -91,6 +118,7 @@ describe('Owner Command Center protected operations',()=>{
     const r=response()
     await ownerConsole(request({action:'read',section:'users',query:'creator'}),r)
     expect(r.code, JSON.stringify(r.body)).toBe(200)
+    expect(mocks.eq).toHaveBeenCalledWith('account_roles','user_id','11111111-1111-4111-8111-111111111111')
     expect(r.body.items[0].username).toBe('creator')
     expect(r.body.items[0]).not.toHaveProperty('email')
   })
