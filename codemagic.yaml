@@ -1243,7 +1243,7 @@ workflows:
           test "${CM_BRANCH:-}" = "ota/android-patch003-inbox-nov29"
           : "${CM_COMMIT:?Missing exact source SHA}"
           test "$(git rev-parse HEAD)" = "$CM_COMMIT"
-          git diff --exit-code bf7f33d2fda1d59c70e6a35c8eaf509b222ce219 HEAD -- . ':!codemagic.yaml'
+          git diff --exit-code 3d1713b942bc1b4a2c91754b9b38a583faa8c525 HEAD -- . ':!codemagic.yaml'
           grep -Fxq 'name: fameverse_live' pubspec.yaml
           grep -Fxq 'app_id: ea33cadb-6ccd-4491-af48-6a617223a462' shorebird.yaml
 
