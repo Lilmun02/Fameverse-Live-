@@ -16,13 +16,15 @@ void main() {
     expect(profile, contains("Key('profile-inbox-button')"));
   });
 
-  test('Inbox only reads published notices with account-verified session', () {
+  test('Inbox reads published notices and own verified First Verse status', () {
     final repo = File(
       'lib/data/fv_system_inbox_repository.dart',
     ).readAsStringSync();
     expect(repo, contains("client.auth.currentUser?.id != userId"));
     expect(repo, contains(".from('app_update_notices')"));
     expect(repo, contains(".eq('active', true)"));
+    expect(repo, contains("rpc('get_beta_program_status')"));
+    expect(repo, contains('_verifySession(userId, sessionToken)'));
     expect(repo, isNot(contains(".from('direct_messages')")));
     expect(repo, isNot(contains(".insert(")));
     expect(repo, isNot(contains(".update(")));
@@ -34,10 +36,8 @@ void main() {
     ).readAsStringSync();
     expect(screen, contains('generation != _generation'));
     expect(screen, contains('verifiedForAccount'));
-    expect(
-      screen,
-      contains('Direct messaging is not available in this version.'),
-    );
+    expect(screen, contains('SYSTEM NOTIFICATIONS'));
+    expect(screen, isNot(contains('Direct messaging is not available')));
     expect(screen, isNot(contains('fakeMessage')));
     expect(screen, isNot(contains('unreadCount')));
   });

@@ -6,8 +6,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../data/fv_policy_access.dart';
 import '../../data/fv_system_inbox_repository.dart';
 
-/// Build 47: system activity inbox, using existing published notices only.
-/// Direct messaging and personalized read receipts are separate backend work.
+/// System activity inbox for public updates and verified account milestones.
+/// Direct messaging and read receipts are outside this inbox.
 class FameverseInboxScreen extends StatefulWidget {
   const FameverseInboxScreen({
     required this.userId,

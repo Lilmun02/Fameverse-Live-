@@ -41,8 +41,31 @@ void main() {
     expect(find.text('A new policy is available.'), findsOneWidget);
     expect(
       find.text('Direct messaging is not available in this version.'),
-      findsOneWidget,
+      findsNothing,
     );
+  });
+
+  testWidgets('earned milestone is displayed once after inbox refresh', (
+    tester,
+  ) async {
+    final store = _StubNotices([
+      const FvSystemNotice(
+        id: 'first-verse-earned',
+        title: 'First Verse unlocked',
+        summary: 'Congratulations! You earned your First Verse badge.',
+      ),
+    ]);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: FameverseInboxScreen(userId: 'member-one', repository: store),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('First Verse unlocked'), findsOneWidget);
+    await tester.tap(find.byTooltip('Refresh inbox'));
+    await tester.pumpAndSettle();
+    expect(find.text('First Verse unlocked'), findsOneWidget);
+    expect(store.requestedAccounts, ['member-one', 'member-one']);
   });
 
   testWidgets('declined accounts can still see policy reminder', (
