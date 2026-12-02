@@ -1074,3 +1074,42 @@ workflows:
             --dart-define=FAMEVERSE_PRIVATE_OTA=true \
             --export-options-plist=/Users/builder/export_options.plist
           echo "Private staging patch command completed."
+
+  shorebird-ios-patch003:
+    name: Fameverse iOS - Private OTA Patch 003 Validation
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    working_directory: native/flutter_v1
+
+    # Validation only until the First Verse and notification backend is verified.
+    # No Shorebird publishing, store upload or database changes.
+    environment:
+      flutter: 3.47.9
+      xcode: 26.1
+      cocoapods: 1.16.2
+
+    scripts:
+      - name: Verify isolated OTA 003 source
+        script: |
+          set -euo pipefail
+          test "${CM_TRIGGER_SOURCE:-}" = api
+          test "${CM_BRANCH:-}" = "ota/ios-patch003-inbox-nov29"
+          : "${CM_COMMIT:?Missing exact source SHA}"
+          test "$(git rev-parse HEAD)" = "$CM_COMMIT"
+          git diff --exit-code 71379639e651bf151ff834342e1a1787a2ba4ac1 HEAD -- . ':!codemagic.yaml'
+          grep -Fxq 'name: fameverse_live' pubspec.yaml
+          grep -Fxq 'app_id: ea33cadb-6ccd-4491-af48-6a617223a462' shorebird.yaml
+
+      - name: Generate iOS shell and run native regression checks
+        script: |
+          set -euo pipefail
+          bash tool/bootstrap_shorebird_ios.sh
+          flutter pub get
+          dart run tool/check_native_contract.dart
+          dart format --output=none --set-exit-if-changed lib test tool
+          flutter analyze
+          flutter test
+
+      - name: Confirm validation-only completion
+        script: |
+          echo "OTA 003 native checks passed. No patch has been published."
