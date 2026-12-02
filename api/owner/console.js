@@ -304,7 +304,7 @@ export default async function ownerConsole(req, res) {
         p_target_id:body.targetId,
         p_reason:checked.reason,
       })
-      if (writeError || result?.applied !== true || result?.recorded !== true) {
+      if (writeError || result?.error != null || result?.applied !== true || result?.recorded !== true || !validId(result?.auditId)) {
         return reply(res,503,{error:'Owner command was not confirmed as applied and audited.',
           code:'OWNER_COMMAND_UNCONFIRMED'})
       }

@@ -12,7 +12,7 @@ describe('Owner Command Center revoked-access regression lock', () => {
   it('locks all protected state on auth or network denial, even for non-JSON replies', () => {
     expect(ui.match(/response\.status === 401 \|\| response\.status === 403/g)).toHaveLength(2)
     expect(ui).toContain('setData({key:null')
-    expect(ui).toContain('setPreviewHistory([])')
+    expect(ui).not.toContain('setPreviewHistory(')
     expect(ui).toContain('setActionResult(null)')
     expect(ui).toContain('setActionOpen(false)')
     expect(ui).toContain('onLock()')

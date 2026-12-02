@@ -187,6 +187,34 @@ describe('Owner Command Center protected operations',()=>{
     expect(r.code).toBe(503)
     expect(r.body.code).toBe('OWNER_COMMAND_UNCONFIRMED')
   })
+  it('does not report command success without a valid audit UUID',async()=>{
+    vi.stubEnv('FAMEVERSE_OWNER_COMMANDS_ENABLED','verified-v1')
+    vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY','test-only-internal-key')
+    for(const auditId of [undefined,'',' ',42,'not-a-uuid']){
+      mocks.rpc.mockResolvedValueOnce({data:{applied:true,recorded:true,auditId},error:null})
+      const r=response()
+      await ownerConsole(request({action:'execute_action',operation:'review_support',
+        targetId:'22222222-2222-4222-8222-222222222222',
+        reason:'Documented support case follow-up.',confirmed:true,
+        idempotencyKey:'77777777-7777-4777-8777-777777777777'}),r)
+      expect(r.code,String(auditId)).toBe(503)
+      expect(r.body.code).toBe('OWNER_COMMAND_UNCONFIRMED')
+      expect(r.body.applied).toBeUndefined()
+    }
+  })
+  it('does not report a contradictory RPC result as success',async()=>{
+    vi.stubEnv('FAMEVERSE_OWNER_COMMANDS_ENABLED','verified-v1')
+    vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY','test-only-internal-key')
+    mocks.rpc.mockResolvedValueOnce({data:{applied:true,recorded:true,
+      auditId:'99999999-9999-4999-8999-999999999999',error:'inconsistent'},error:null})
+    const r=response()
+    await ownerConsole(request({action:'execute_action',operation:'review_support',
+      targetId:'22222222-2222-4222-8222-222222222222',reason:'Documented support case follow-up.',
+      confirmed:true,idempotencyKey:'77777777-7777-4777-8777-777777777777'}),r)
+    expect(r.code).toBe(503)
+    expect(r.body.code).toBe('OWNER_COMMAND_UNCONFIRMED')
+    expect(r.body.applied).toBeUndefined()
+  })
   it('validates commands but does not mutate production',async()=>{
     const r=response()
     await ownerConsole(request({action:'preview_action',operation:'allocate_reserve',reason:'Review reserve coverage before approval.'}),r)

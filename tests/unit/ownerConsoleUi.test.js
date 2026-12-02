@@ -28,12 +28,12 @@ describe('Owner Command Center pages and controls',()=>{
     expect(routes.rewrites).toContainEqual({source:'/owner/:section',destination:'/index.html'})
     expect(store).toContain("window.location.pathname.startsWith('/owner/')")
   })
-  it('provides direct moderation, live and finance buttons wired to protected validation',()=>{
+  it('only offers server-advertised audited actions, never preview-only submissions',()=>{
     for(const label of ['Warn member','Suspend account','Permanent ban','Kick from live',
       'End broadcast','Hold payout for review','Prepare reserve allocation','Approve badge','Reject badge']){
       expect(page).toContain(label)
     }
-    expect(page).toContain('Validate in preview')
+    expect(page).not.toContain('Validate in preview')
     expect(page).toContain("window.history.pushState")
     expect(page).toContain("window.addEventListener('popstate'")
     expect(page).toContain("350)")
@@ -42,7 +42,6 @@ describe('Owner Command Center pages and controls',()=>{
     expect(page).not.toContain('cachedReads.current.set(requestKey')
     expect(page).toContain('response.status === 401 || response.status === 403')
     expect(page).toContain('lockWorkspace()')
-    expect(page).toContain('setPreviewHistory([])')
     expect(page).toContain('onLock()')
     expect(page).toContain("window.clearTimeout(timer)")
     expect(page).toContain("Review available {info[1].toLowerCase()} controls")
@@ -50,12 +49,15 @@ describe('Owner Command Center pages and controls',()=>{
 
     expect(page).toContain('role="dialog"')
     expect(page).not.toContain('scrollIntoView')
-    expect(page).toContain('No changes applied. No persistent audit event recorded.')
-    expect(page).toContain("action:canApply ? 'execute_action' : 'preview_action'")
+    expect(page).not.toContain("action:canApply ? 'execute_action' : 'preview_action'")
+    expect(page).toContain("action:'execute_action'")
+    expect(page).toContain('EXECUTABLE_ACTIONS.has(key)')
+    expect(page).toContain('if (!canApply) return')
     expect(page).toContain('Apply audited change')
     expect(page).toContain("window.confirm('Apply this change")
     expect(page).toContain('pendingCommandKey.current')
-    expect(page).toContain('result.applied && result.recorded')
+    expect(page).toContain('body.applied !== true || body.recorded !== true')
+    expect(page).toContain('!validAuditId(body.auditId)')
     expect(page).toContain('<option value="pulse">Pulse</option>')
     expect(page).toContain("fetch('/api/owner/console'")
     expect(page).toContain("v.summary?.creator_earnings_unpaid_cents")

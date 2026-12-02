@@ -58,3 +58,22 @@ test('moderation renders case identity and subject links, never a profile as a c
   await expect(page.getByRole('link',{name:'Audit for this case',exact:true})).toHaveAttribute('href','/owner/audit?caseId='+caseId)
   await expect(page.getByLabel('Search case summaries')).toBeVisible()
 })
+
+test('review buttons appear only on eligible linked support cases',async({page})=>{
+  await page.route('**/api/owner/console',route=>route.fulfill({json:{authorized:true,
+    controls:{mode:'restricted-execution',executable:['review_support']},items:[
+      {id:'a',message:'Open support',case:{id:caseId,case_type:'support',status:'open'}},
+      {id:'b',message:'Awaiting member',case:{id:caseId,case_type:'support',status:'awaiting_member'}},
+      {id:'c',message:'Already reviewed',case:{id:caseId,case_type:'support',status:'under_review'}},
+      {id:'d',message:'Open appeal',case:{id:caseId,case_type:'appeal',status:'open'}},
+    ]}}))
+  await page.goto('/tests/fixtures/owner.html?section=support')
+  await page.getByRole('button',{name:'Unlock secure access'}).click()
+  await expect(page.locator('.fv-oc-record')).toHaveCount(4)
+  for(const message of ['Open support','Awaiting member']){
+    await expect(page.locator('.fv-oc-record').filter({hasText:message}).getByRole('button',{name:'Review support case'})).toHaveCount(1)
+  }
+  for(const message of ['Already reviewed','Open appeal']){
+    await expect(page.locator('.fv-oc-record').filter({hasText:message}).getByRole('button',{name:'Review support case'})).toHaveCount(0)
+  }
+})

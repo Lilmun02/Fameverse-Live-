@@ -33,6 +33,11 @@ const ACTIONS = {
   system: [['system_maintenance','Prepare maintenance notice'],['staff_permission','Review staff permissions']],
 }
 const NEEDS_ID = new Set(['warn','suspend','ban','permanent_ban','unban','restrict','restore_access','review_activity','kick_live','end_live','mute_live','review_fraud','grant_test_coins','hold_payout','release_payout','approve_badge','reject_badge','review_support','staff_permission'])
+const EXECUTABLE_ACTIONS = new Set(['approve_badge','reject_badge','review_support'])
+
+function validAuditId(id) {
+  return typeof id === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
+}
 
 function money(v) {
   return v == null || !Number.isFinite(Number(v)) ? 'Unavailable' :
@@ -47,7 +52,7 @@ function Metric({ label, value, description }) {
 function Notice({ children, kind = 'neutral' }) {
   return <div className={'fv-oc-notice fv-oc-notice-' + kind} role="status">{children}</div>
 }
-function Row({ item, section, onChoose }) {
+function Row({ item, section, onChoose, executable }) {
   const label = item.display_name || item.username || item.title || item.label ||
     item.gift_id || item.update_type || item.id || item.user_id || 'Record'
   const id = item.id || item.user_id || item.payout_id || ''
@@ -57,7 +62,7 @@ function Row({ item, section, onChoose }) {
     item.cost_coins != null ? number(item.cost_coins) + ' coins' :
     item.coins_spent != null ? number(item.coins_spent) + ' coins' :
     item.score != null ? 'Rank score: ' + number(item.score) : null
-  const actions = ['gifts','policy'].includes(section) ? [] : (ACTIONS[section] || [])
+  const actions = ['gifts','policy'].includes(section) ? [] : (ACTIONS[section] || []).filter(([key]) => executable.includes(key))
   const targetFor = (operation) => section === 'live'
     ? (operation === 'end_live' ? item.id : item.host_user_id || '')
     : section === 'finance' ? (['hold_payout','release_payout'].includes(operation)
@@ -81,14 +86,21 @@ function Row({ item, section, onChoose }) {
   </article>
 }
 
-function ControlForm({ section, choice, setChoice, onSubmit, busy, result, canApply }) {
-  const commands = ACTIONS[section]
-  if (!commands?.length) return null
+function ControlForm({ commands, choice, setChoice, onSubmit, busy, result }) {
+  if (result?.applied === true && result?.recorded === true && validAuditId(result.auditId)) {
+    return <section className="fv-oc-action-panel" aria-label="Owner action result">
+      <Notice>{result.message}<p><strong>Applied and recorded. Audit ID: {result.auditId}</strong></p></Notice>
+    </section>
+  }
+  if (!commands?.some(([key]) => key === choice.operation)) return <section className="fv-oc-action-panel" aria-label="Owner action status">
+    <Notice kind="warning">{busy ? 'Action pending. Wait for the server response.' :
+      result?.error || 'This control is no longer available. Close this dialog and verify access again.'}</Notice>
+  </section>
   const mustTarget = NEEDS_ID.has(choice.operation)
   return <section className="fv-oc-action-panel" aria-label="Owner action review">
-    <div className="fv-oc-panel-heading"><div><span className="fv-oc-eyebrow">REVIEW & VALIDATE</span><h3>Owner controls</h3></div>
-      <span className="fv-oc-pill">{canApply ? 'AUDITED ACTION • LIVE' : 'PREVIEW • NO WRITES'}</span></div>
-    <p>{canApply ? 'This operation can update a real Fameverse record after explicit confirmation. The server must record an audit event in the same transaction. Only creator verification and existing support-case reviews are eligible in this first audited rollout.' : 'This control is NOT activated. The protected API can check input requirements, but no changes will be applied to Fameverse. Other operations require separate audited backend activation.'}</p>
+    <div className="fv-oc-panel-heading"><div><span className="fv-oc-eyebrow">REVIEW & APPLY</span><h3>Owner controls</h3></div>
+      <span className="fv-oc-pill">AUDITED ACTION</span></div>
+    <p>This operation can update a real Fameverse record after explicit confirmation. The server must confirm the change and record an audit event in the same transaction. Server availability is not proof that the backend is ready.</p>
     <form className="fv-oc-form" onSubmit={onSubmit}>
       <label htmlFor="fv-oc-operation">Control
         <select id="fv-oc-operation" value={choice.operation} disabled={busy}
@@ -105,14 +117,11 @@ function ControlForm({ section, choice, setChoice, onSubmit, busy, result, canAp
           minLength={12} maxLength={600} required rows={4} placeholder="Explain the evidence, notice and intended review…" />
       </label>
       <button className="fv-oc-primary" type="submit" disabled={busy || choice.reason.trim().length < 12 || (mustTarget && !choice.targetId)}>
-        {busy ? (canApply ? 'Applying…' : 'Validating…') : (canApply ? 'Apply audited change' : 'Validate in preview')}
+        {busy ? 'Applying…' : 'Apply audited change'}
       </button>
     </form>
     {result && <Notice kind={result.error ? 'error' : 'warning'}>
       {result.error || result.message}
-      {!result.error && (result.applied && result.recorded
-        ? <p><strong>Applied and recorded. Audit ID: {result.auditId}</strong></p>
-        : <p><strong>No changes applied. No persistent audit event recorded.</strong></p>)}
     </Notice>}
   </section>
 }
@@ -145,14 +154,16 @@ export default function OwnerConsoleWorkspace({ token, overview, onLock }) {
   const [actionBusy, setActionBusy] = useState(false)
   const [actionOpen, setActionOpen] = useState(false)
   const [actionResult, setActionResult] = useState(null)
-  const [previewHistory, setPreviewHistory] = useState([])
   const pendingAction = useRef(null)
   const pendingCommandKey = useRef(null)
   const currentLabel = useMemo(() => info?.[1] || 'Overview',[info])
   const requestKey = JSON.stringify([section,page,query,kind,windowName,version,filters.caseId,filters.targetId])
-  const currentControls = data.key === requestKey && data.state === 'ready' ? data.value?.controls : null
+  const currentControls = data.key === requestKey && data.state === 'ready' && !data.value?.availability ? data.value?.controls : null
+  const executable = currentControls?.mode === 'restricted-execution' && Array.isArray(currentControls.executable)
+    ? currentControls.executable.filter(key => EXECUTABLE_ACTIONS.has(key)) : []
+  const availableOptions = options.filter(([key]) => executable.includes(key))
   const canApply = currentControls?.mode === 'restricted-execution' &&
-    Array.isArray(currentControls.executable) && currentControls.executable.includes(choice.operation)
+    availableOptions.some(([key]) => key === choice.operation)
 
   const cancelAction = () => {
     pendingAction.current?.abort()
@@ -214,7 +225,6 @@ export default function OwnerConsoleWorkspace({ token, overview, onLock }) {
     cancelAction()
     setData({key:null,state:'loading',value:null,error:''})
     setActionResult(null)
-    setPreviewHistory([])
     setActionOpen(false)
     onLock()
   }
@@ -255,6 +265,7 @@ export default function OwnerConsoleWorkspace({ token, overview, onLock }) {
   }, [token,section,page,query,version,kind,windowName,requestKey])
 
   const selectAction = (operation, targetId = '', targetIds = {}) => {
+    if (!availableOptions.some(([key]) => key === operation)) return
     pendingCommandKey.current = null
     setChoice({ operation, targetId:targetId || '', targetIds, reason:'' })
     setActionResult(null)
@@ -263,8 +274,9 @@ export default function OwnerConsoleWorkspace({ token, overview, onLock }) {
   const submitAction = async (event) => {
     event.preventDefault()
     if (pendingAction.current) return
-    if (canApply && !window.confirm('Apply this change to the Fameverse backend and record an audit event?')) return
-    if (canApply && !pendingCommandKey.current) {
+    if (!canApply) return
+    if (!window.confirm('Apply this change to the Fameverse backend and record an audit event?')) return
+    if (!pendingCommandKey.current) {
       pendingCommandKey.current = window.crypto?.randomUUID?.() || null
       if (!pendingCommandKey.current) {
         setActionResult({error:'Secure command ID generation is not available in this browser.'})
@@ -280,9 +292,9 @@ export default function OwnerConsoleWorkspace({ token, overview, onLock }) {
         method:'POST',credentials:'same-origin',cache:'no-store',signal:controller.signal,
         headers:{'Content-Type':'application/json',Authorization:'Bearer ' + token},
         body:JSON.stringify({
-          action:canApply ? 'execute_action' : 'preview_action',
+          action:'execute_action',
           operation:choice.operation,targetId:choice.targetId,reason:choice.reason,
-          confirmed:canApply,idempotencyKey:canApply ? pendingCommandKey.current : undefined,
+          confirmed:true,idempotencyKey:pendingCommandKey.current,
         }),
       })
       if (pendingAction.current !== controller) return
@@ -292,20 +304,19 @@ export default function OwnerConsoleWorkspace({ token, overview, onLock }) {
       }
       const body = await response.json()
       if (pendingAction.current !== controller) return
-      if (!response.ok || !body.authorized) { setActionResult({error:body.error || 'Owner operation failed'});return }
-      if (canApply && (!body.applied || !body.recorded || !body.auditId)) {
-        setActionResult({error:'The backend did not confirm an applied and audited change.'})
+      if (!response.ok || body?.authorized !== true || body?.error != null) {
+        setActionResult({error:'The outcome could not be confirmed. Contact the COO before retrying; the server may have applied the action.'})
+        return
+      }
+      if (body.applied !== true || body.recorded !== true || !validAuditId(body.auditId)) {
+        setActionResult({error:'The outcome could not be confirmed. Contact the COO before retrying; the server may have applied the action.'})
         return
       }
       setActionResult(body)
-      if (canApply) {
-        pendingCommandKey.current = null
-        setVersion(n => n + 1)
-      } else {
-        setPreviewHistory(h => [{id:body.id,operation:body.operation,reason:body.reason,applied:false},...h].slice(0,12))
-      }
+      pendingCommandKey.current = null
+      setVersion(n => n + 1)
     } catch (error) {
-      if (pendingAction.current === controller && error.name !== 'AbortError') setActionResult({error:'Could not reach protected validation service.'})
+      if (pendingAction.current === controller && error.name !== 'AbortError') setActionResult({error:'The outcome could not be confirmed. Contact the COO before retrying; the server may have applied the action.'})
     } finally {
       if (pendingAction.current === controller) {pendingAction.current=null;setActionBusy(false)}
     }
@@ -351,7 +362,7 @@ export default function OwnerConsoleWorkspace({ token, overview, onLock }) {
     }
     const items=Array.isArray(v.items) ? v.items : []
     return <>
-      {section === 'finance' && <Notice kind="warning">Creator payouts remain paused. This panel is for viewing pending requests and validating review decisions; no payout can be issued or released here.</Notice>}
+      {section === 'finance' && <Notice kind="warning">Creator payouts remain paused. This panel can view pending requests; payout actions require a separately approved backend.</Notice>}
       {section === 'badges' && <Notice kind="warning">This is the existing creator verification queue. Imported badge requests and screenshot evidence require a separate case intake before approval is possible.</Notice>}
       {section === 'moderation' && <Notice>High-impact actions require case evidence, human review, notice and an appeal route. A refund or chargeback alone is not proof of fraud.</Notice>}
       {section === 'finance' && <div className="fv-oc-metrics">
@@ -362,14 +373,16 @@ export default function OwnerConsoleWorkspace({ token, overview, onLock }) {
       </div>}
       {v.warnings?.length > 0 && <Notice kind="warning">{v.warnings.join(' · ')}</Notice>}
       {section === 'policy' && <Notice kind="warning">Active release notices are shown below. Policy acceptance history and appeal enforcement need a separate audited backend; no acceptance counts are invented.</Notice>}
-      {section === 'gifts' && <Notice>Gift prices and activation are read from the existing catalog. Coin grants, cash-backed gifts and payout changes are disabled in preview.</Notice>}
+      {section === 'gifts' && <Notice>Gift prices and activation are read from the existing catalog. Coin grants, cash-backed gifts and payout changes require separately approved backend operations.</Notice>}
       {section === 'system' && <Notice>Live release state is read-only. No CodeMagic, TestFlight, Supabase, Stripe or Vercel settings can be changed from this preview.</Notice>}
-      {section === 'support' && <Notice>Protected support intake and linked cases are read-only. Case lifecycle changes require a separately approved backend.</Notice>}
-      {section === 'audit' && <Notice>These are durable records returned by protected audit storage. Preview validations do not create audit events.</Notice>}
+      {section === 'support' && <Notice>{executable.includes('review_support')
+        ? 'Eligible support cases may be reviewed only after server confirmation. Other case lifecycle changes require a separately approved backend.'
+        : 'Protected support intake and linked cases are read-only. Case lifecycle changes require a separately approved backend.'}</Notice>}
+      {section === 'audit' && <Notice>These are durable records returned by protected audit storage.</Notice>}
       {items.length === 0 ? <Notice>No records are available to your current authorized view. This is not proof that there are no records elsewhere.</Notice> :
         <div className="fv-oc-records">{items.map((item,i)=>['support','audit','moderation'].includes(section) ?
-          <OwnerCaseRecord key={item.id} item={item} section={section} onNavigate={navigate} onChoose={selectAction}/> :
-          <Row key={item.id || item.user_id || item.payout_id || i} item={item} section={section} onChoose={selectAction}/>)}</div>}
+          <OwnerCaseRecord key={item.id} item={item} section={section} onNavigate={navigate} onChoose={selectAction} executable={executable}/> :
+          <Row key={item.id || item.user_id || item.payout_id || i} item={item} section={section} onChoose={selectAction} executable={executable}/>)}</div>}
       {v.total != null && <div className="fv-oc-pagination">
         <span>Page {page+1} · {number(v.total)} total records</span>
         <button type="button" disabled={page===0} onClick={()=>setPage(n=>Math.max(0,n-1))}>Previous</button>
@@ -395,9 +408,9 @@ export default function OwnerConsoleWorkspace({ token, overview, onLock }) {
           <button type="button" onClick={()=>setVersion(n=>n+1)}><WebIcon name="refresh" size={16}/>Refresh</button>
           <button type="button" onClick={onLock}>Lock</button></div>
       </div>
-      {section !== 'overview' && <Notice kind="warning">{currentControls?.mode === 'restricted-execution'
-        ? 'Audited execution is active for creator-verification and existing support-case reviews only. All other controls remain preview-only. Payouts, bans, gifts, live moderation, system operations and checkout are NOT enabled.'
-        : 'Controlled preview. Live owner commands are NOT activated. Actions validate requirements only and never modify accounts or funds.'}</Notice>}
+      {section !== 'overview' && <Notice kind="warning">{availableOptions.length
+        ? 'Only the controls listed below are advertised by the server. Each action still requires confirmation and a verified, audited backend result.'
+        : 'Administrative actions in this section are unavailable until their audited backend integration is approved and activated.'}</Notice>}
       {(section==='users'||section==='moderation')&&<form className="fv-oc-search" onSubmit={(e)=>{e.preventDefault();setPage(0);setQuery(searchDraft.trim())}}>
         <label htmlFor="fv-oc-user-search">{section==='moderation' ? 'Search case summaries' : 'Search member usernames'}</label>
         <input id="fv-oc-user-search" value={searchDraft} onChange={(e)=>setSearchDraft(e.target.value)} placeholder={section==='moderation' ? 'Case summary...' : 'Username...'} />
@@ -409,24 +422,20 @@ export default function OwnerConsoleWorkspace({ token, overview, onLock }) {
       </div>}
       <div className="fv-oc-section-content">{renderContent()}</div>
       {(filters.caseId || filters.targetId) && <Notice>Filtered by {filters.caseId ? 'case ' + filters.caseId : 'target ' + filters.targetId}. <a href={'/owner/'+section} onClick={event=>navigate(event,section)}>Clear filter</a></Notice>}
-      {options.length>0&&!actionOpen&&<div className="fv-oc-toolbar">
-        <button className="fv-oc-primary" type="button" onClick={()=>selectAction(options[0][0])}>
+      {availableOptions.length>0&&!actionOpen&&<div className="fv-oc-toolbar">
+        <button className="fv-oc-primary" type="button" onClick={()=>selectAction(availableOptions[0][0])}>
           Review available {info[1].toLowerCase()} controls
         </button>
-        <span>{currentControls?.mode === 'restricted-execution' ? 'Only approved verification and support reviews can apply; all other operations are dry-run.' : 'Preview validation only — no account or financial changes'}</span>
+        <span>Other operations require COO-approved backend integration.</span>
       </div>}
       {actionOpen && <div className="fv-oc-modal-backdrop" onMouseDown={(event) => {if(event.target===event.currentTarget&&!actionBusy) setActionOpen(false)}}>
         <div className="fv-oc-modal" role="dialog" aria-modal="true" aria-label="Review owner control"
           onKeyDown={(event) => {if(event.key==='Escape'&&!actionBusy) setActionOpen(false)}}>
           <div className="fv-oc-modal-close"><button type="button" disabled={actionBusy} onClick={() => setActionOpen(false)}>Close</button></div>
-          <ControlForm section={section} choice={choice} setChoice={value=>{pendingCommandKey.current=null;setChoice(value);setActionResult(null)}}
-            onSubmit={submitAction} busy={actionBusy} result={actionResult} canApply={canApply}/>
+          <ControlForm commands={availableOptions} choice={choice} setChoice={value=>{pendingCommandKey.current=null;setChoice(value);setActionResult(null)}}
+            onSubmit={submitAction} busy={actionBusy} result={actionResult}/>
         </div>
       </div>}
-      {section==='audit'&& <section className="fv-oc-action-panel"><h3>Current-page validation history</h3>
-        <p>These are temporary validation responses, not a permanent audit log. No database history is created in preview.</p>
-        {previewHistory.length?previewHistory.map(x=><div key={x.id} className="fv-oc-history">{x.operation}: not applied</div>):
-          <Notice>No persistent audit records are accessible yet. An audited backend is required before enforcement can be activated.</Notice>}</section>}
     </div>
   </div>
 }

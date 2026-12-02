@@ -9,7 +9,7 @@ function Link({ section, filter, id, children, onNavigate }) {
     onClick={event => onNavigate(event, section)}>{children}</a>
 }
 
-export default function OwnerCaseRecord({ item, section, onNavigate, onChoose }) {
+export default function OwnerCaseRecord({ item, section, onNavigate, onChoose, executable }) {
   const related = Array.isArray(item.case) ? item.case[0] : item.case
   if (section === 'moderation') return <article className="fv-oc-record">
     <div className="fv-oc-record-copy">
@@ -36,7 +36,8 @@ export default function OwnerCaseRecord({ item, section, onNavigate, onChoose })
       </> : <span>No linked case. Case creation requires the approved isolated backend.</span>}
       <span>Assignment, notes, attachments and responses are not available in this staged read contract.</span>
     </div>
-    {related && <button type="button" onClick={() => onChoose('review_support', related.id)}>Review support case</button>}
+    {related?.case_type === 'support' && ['open','awaiting_member'].includes(related.status) && executable.includes('review_support') &&
+      <button type="button" onClick={() => onChoose('review_support', related.id)}>Review support case</button>}
   </article>
 
   return <article className="fv-oc-record"><div className="fv-oc-record-copy">

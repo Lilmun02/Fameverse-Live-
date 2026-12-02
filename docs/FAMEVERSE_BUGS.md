@@ -34,9 +34,9 @@ This law exists to catch bug cousins while the responsible system is already und
 
 ## Live statistics
 
-- Total tracked: **21**
+- Total tracked: **23**
 - Open: **5**
-- Fix candidates: **9**
+- Fix candidates: **11**
 - Locked: **6**
 - Reopened right now: **0**
 - Legacy recheck: **1**
@@ -66,7 +66,9 @@ This law exists to catch bug cousins while the responsible system is already und
 | FVB-018 | FIX_CANDIDATE | Critical | Owner API / exact identity | Source previously authorized any verified owner-role account on the approved network rather than the one designated owner. | 2026-12-02 | Commit containing this record and regression tests | Both owner endpoints require a valid server-configured UUID, verified Auth identity, owner role and IP; mocked tests include another owner-role identity and missing configuration. | PENDING — COO approval of the exact identity, private configuration, live security review and Owner acceptance. | 0 |
 | FVB-019 | OPEN | High | Web Admin route / HTTP status | `/admin` is absent from the web route and server rewrites; the public SPA shell cannot provide an identity-conditional navigation HTTP 404. | 2026-12-02 | — | Server-readable existing-session integration and real status tests are required; a client-only 404 is not equivalent. | PENDING — COO-approved session and hosting design, isolated tests and release approval. | 0 |
 | FVB-020 | OPEN | High | Web account menu / Admin visibility | The old owner link depends on a client profile role and can be shown during a stale-profile account switch, without the complete server identity/IP gate. | 2026-12-02 | — | Current-session server-authorized visibility and auth-race regression coverage required. | PENDING — integrated route and real account/session acceptance. | 0 |
-| FVB-021 | OPEN | High | Owner actions / preview controls | Some existing action forms perform validation-only previews rather than the administrative operation requested by their labels. | 2026-12-02 | — | Disable unsupported controls and retain real execution only when its backend and audit are separately approved. | PENDING — COO backend contracts, isolated verification and Owner acceptance. | 0 |
+| FVB-021 | FIX_CANDIDATE | High | Owner actions / preview controls | Some existing action forms perform validation-only previews rather than the administrative operation requested by their labels. | 2026-12-02 | Commit containing this record and regression tests | Unsupported operations are unavailable; the existing three conditional actions require server advertisement, explicit confirmation and strict applied/recorded/audit-ID response checks. | PENDING — COO backend contracts, real execution/reconciliation verification and Owner acceptance. | 0 |
+| FVB-022 | FIX_CANDIDATE | Medium | Support case / review eligibility | A review button was offered for linked cases already under review or of a non-support type, although the staged RPC only accepts open or awaiting-member support cases. | 2026-12-02 | Commit containing this record and regression tests | Isolated fixtures cover eligible support cases and ineligible statuses/types; server remains authoritative. | PENDING — COO confirmation of the deployed case contract and Owner acceptance. | 0 |
+| FVB-023 | OPEN | Critical | Owner commands / uncertain outcomes | Navigating away or losing a response can abort the browser request and discard its idempotency key even if the server commits the operation. | 2026-12-02 | — | COO must provide durable command status lookup, same-key replay and reconciliation across navigation/reload before real writes are approved. | PENDING — isolated backend concurrency, response-loss and Owner/COO acceptance; no real writes authorized. | 0 |
 
 ## FVB-002 current trace
 
