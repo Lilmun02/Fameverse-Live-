@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import '../../styles/web/platform-owner.css'
 import OwnerConsoleWorkspace from './OwnerConsoleWorkspace.jsx'
 
@@ -9,6 +9,7 @@ export default function WebOwnerCommandCenter({ account }) {
   const sessionKey = userId && token ? `${userId}:${token}` : null
   const [attempt, setAttempt] = useState(0)
   const [result, setResult] = useState({ key: null, state: 'checking', summary: null, message: '' })
+  const lockRequired = useRef(false)
 
   // Account sign-in and IP verification run automatically. No new code or
   // Vercel setup form is ever shown to an authenticated owner.
@@ -16,57 +17,74 @@ export default function WebOwnerCommandCenter({ account }) {
     if (!owner || !token || !sessionKey) return undefined
     const controller = new AbortController()
     let active = true
-    setResult({ key: sessionKey, state: 'checking', summary: null, message: '' })
+    let start, deadline
+    const whenHidden = () => {
+      if (!active || document.visibilityState === 'visible') return false
+      lockRequired.current = true
+      window.clearTimeout(start)
+      window.clearTimeout(deadline)
+      controller.abort()
+      setResult({ key: sessionKey, state: 'locked', summary: null, message: '' })
+      return true
+    }
+    document.addEventListener('visibilitychange', whenHidden)
+    if (lockRequired.current) {
+      setResult({ key: sessionKey, state: 'locked', summary: null, message: '' })
+    } else if (!whenHidden()) {
+      setResult({ key: sessionKey, state: 'checking', summary: null, message: '' })
 
-    let deadline
-    // Coalesce StrictMode setup/cleanup without caching an authorization result.
-    const start = window.setTimeout(() => {
-      deadline = window.setTimeout(() => {
-        if (!active) return
-        controller.abort()
-        setResult({key:sessionKey,state:'unavailable',summary:null,message:'The secure owner check timed out. Retry to verify access again.'})
-      }, 10000)
-      fetch('/api/owner/control', {
-        method: 'POST',
-        credentials: 'same-origin',
-        cache: 'no-store',
-        signal: controller.signal,
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ action: 'access' }),
-      }).then(async (response) => {
-        const type = String(response.headers.get('content-type') || '')
-        if (!type.includes('application/json')) throw new Error('The protected preview session could not be verified.')
-        const data = await response.json()
-        if (!active || controller.signal.aborted) return
-        if (response.status === 403 && data?.code === 'NETWORK_DENIED') {
-          setResult({ key: sessionKey, state: 'network', summary: null, message: '' })
-        } else if (!response.ok || !data?.authorized || data?.mode !== 'owner-access') {
-          setResult({ key: sessionKey, state: 'denied', summary: null, message: data?.error || 'Owner access was denied.' })
-        } else {
-          setResult({ key: sessionKey, state: 'ready', summary: null, message: '' })
-        }
-      }).catch((error) => {
-        if (active && error.name !== 'AbortError') {
-          setResult({ key: sessionKey, state: 'unavailable', summary: null, message: 'The secure owner check could not be completed.' })
-        }
-      }).finally(() => window.clearTimeout(deadline))
-    }, 80)
+      // Coalesce StrictMode setup/cleanup without caching an authorization result.
+      start = window.setTimeout(() => {
+        deadline = window.setTimeout(() => {
+          if (!active) return
+          controller.abort()
+          setResult({key:sessionKey,state:'unavailable',summary:null,message:'The secure owner check timed out. Retry to verify access again.'})
+        }, 10000)
+        fetch('/api/owner/control', {
+          method: 'POST',
+          credentials: 'same-origin',
+          cache: 'no-store',
+          signal: controller.signal,
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ action: 'access' }),
+        }).then(async (response) => {
+          const type = String(response.headers.get('content-type') || '')
+          if (!type.includes('application/json')) throw new Error('The protected preview session could not be verified.')
+          const data = await response.json()
+          if (!active || controller.signal.aborted || whenHidden()) return
+          if (response.status === 403 && data?.code === 'NETWORK_DENIED') {
+            setResult({ key: sessionKey, state: 'network', summary: null, message: '' })
+          } else if (!response.ok || !data?.authorized || data?.mode !== 'owner-access') {
+            setResult({ key: sessionKey, state: 'denied', summary: null, message: data?.error || 'Owner access was denied.' })
+          } else {
+            setResult({ key: sessionKey, state: 'ready', summary: null, message: '' })
+          }
+        }).catch(() => {
+          if (active && !controller.signal.aborted && !whenHidden()) {
+            setResult({ key: sessionKey, state: 'unavailable', summary: null, message: 'The secure owner check could not be completed.' })
+          }
+        }).finally(() => window.clearTimeout(deadline))
+      }, 80)
+    }
 
-    return () => { active = false; window.clearTimeout(start); window.clearTimeout(deadline); controller.abort() }
+    return () => {
+      active = false
+      document.removeEventListener('visibilitychange', whenHidden)
+      window.clearTimeout(start)
+      window.clearTimeout(deadline)
+      controller.abort()
+    }
   }, [owner, token, sessionKey, attempt])
 
   // Prevent sensitive figures remaining on screen unattended. A retry requires
   // fresh authentication and IP checks on the server.
   useEffect(() => {
     if (result.state !== 'ready') return undefined
-    const expiry = window.setTimeout(() => setResult(prev => ({ ...prev, state: 'locked', summary: null })), 5 * 60 * 1000)
-    const whenHidden = () => {
-      if (document.visibilityState === 'hidden') {
-        setResult(prev => ({ ...prev, state: 'locked', summary: null }))
-      }
-    }
-    document.addEventListener('visibilitychange', whenHidden)
-    return () => { window.clearTimeout(expiry); document.removeEventListener('visibilitychange', whenHidden) }
+    const expiry = window.setTimeout(() => {
+      lockRequired.current = true
+      setResult(prev => ({ ...prev, state: 'locked', summary: null }))
+    }, 5 * 60 * 1000)
+    return () => window.clearTimeout(expiry)
   }, [result.state])
 
   if (!userId) return <section className="fv-owner-denied">
@@ -94,7 +112,7 @@ export default function WebOwnerCommandCenter({ account }) {
     </header>}
     {current.state === 'ready' ?
       <OwnerConsoleWorkspace token={token} overview={current.summary}
-        onLock={() => setResult(prev => ({...prev,state:'locked',summary:null}))} />
+        onLock={() => { lockRequired.current = true; setResult(prev => ({...prev,state:'locked',summary:null})) }} />
      : <div className="fv-owner-lock" role="status">
       <h2>{current.state === 'checking' ? 'Checking account and IP…' :
         current.state === 'network' ? 'Network blocked' :
@@ -104,7 +122,11 @@ export default function WebOwnerCommandCenter({ account }) {
         current.state === 'network' ? 'This IP address is not approved for the Owner Command Center. No owner data was loaded.' :
         current.state === 'locked' ? 'Your private overview is locked. Reopen it with fresh account and network checks.' :
         current.message || 'Your owner information remains protected.'}</p>
-      {current.state !== 'checking' && <button type="button" onClick={() => setAttempt(n => n + 1)}>Retry secure access</button>}
+      {current.state !== 'checking' && <button type="button" onClick={() => {
+        if (document.visibilityState !== 'visible') return
+        lockRequired.current = false
+        setAttempt(n => n + 1)
+      }}>Retry secure access</button>}
     </div>}
   </section>
 }

@@ -34,9 +34,9 @@ This law exists to catch bug cousins while the responsible system is already und
 
 ## Live statistics
 
-- Total tracked: **13**
-- Open: **1**
-- Fix candidates: **5**
+- Total tracked: **16**
+- Open: **3**
+- Fix candidates: **6**
 - Locked: **6**
 - Reopened right now: **0**
 - Legacy recheck: **1**
@@ -58,7 +58,10 @@ This law exists to catch bug cousins while the responsible system is already und
 | FVB-010 | FIX_CANDIDATE | Critical | Co-host / audio | Co-host Live can produce an audible whistle/feedback path during the handoff from the normal host relay to the direct co-host return. | 2026-09-20 | `fcbbc014040e0b14f4258802f8c59bb9cda4bcfd` | `check-cohost-physical-contract.mjs` requires complete direct A/V readiness, mutually-exclusive relay/direct host audio, acoustic echo controls, and muted local self-preview. | PENDING — two-device physical co-host test must confirm no whistle, echo, doubled host audio, scratch/chop, or audio loss through join/leave/rejoin. | 0 |
 | FVB-011 | FIX_CANDIDATE | High | Host Live V2 / profile interaction | Tapping a user identity in the Host Live V2 comment/gift feed did nothing even though the activity payload already carried the sender user ID. | 2026-09-20 | `9e105ae13b6cf4543720f22dcf476e67ad477bda` | `check-live-v2-profile.mjs` requires activity user IDs to survive, the V2 chat identity to call `profileSheet.open(item.userId)`, and the tappable control to preserve the approved transparent chat styling. | PENDING — physical iPhone/native test must tap multiple commenter/gifter identities and confirm the correct in-Live profile opens and closes without moving/breaking the Live layout. | 0 |
 | FVB-012 | FIX_CANDIDATE | High | Owner Command Center / funding | A backend-reported reserve was labeled “Available reserve” without a verified bank or payment-provider balance, implying funds were available for payout. | 2026-12-02 | `35a86b6cb3fccf8273e885dd84d42794cbe25b36` | `tests/owner-e2e/funding-disclosure.spec.js` checks reported amounts and the unverified-funds notice on Overview and Funding using isolated fixture responses. | PENDING — Owner and COO review of actual provider reconciliation and production display. | 0 |
-| FVB-013 | FIX_CANDIDATE | Medium | Web regression gate | Two browser smoke expectations still targeted the old home/coin layout and a new-password form without a recovery session. | 2026-12-02 | Commit containing this record and regression test | `tests/e2e/smoke.spec.js` checks home, sign-in before checkout on `/coins`, unauthenticated recovery request, and a simulated authorized recovery form. | PENDING — GitHub engineering gate, COO/Owner review, and live website acceptance; no purchase or password change tested. | 0 |
+| FVB-013 | FIX_CANDIDATE | Medium | Web regression gate | Two browser smoke expectations still targeted the old home/coin layout and a new-password form without a recovery session. | 2026-12-02 | `eb2c5feec7f65e29a440221a85e4f72c20a2d520` | `tests/e2e/smoke.spec.js` checks home, sign-in before checkout on `/coins`, unauthenticated recovery request, and a simulated authorized recovery form. GitHub run `46969987815` passed. | PENDING — COO/Owner review and live website acceptance; no purchase or password change tested. | 0 |
+| FVB-014 | FIX_CANDIDATE | High | Owner Command Center / privacy lock | A tab hidden before or during the access check could load the owner workspace without locking. | 2026-12-02 | Commit containing this record and regression test | `tests/owner-e2e/visibility-lock.spec.js` uses simulated visibility and owner API responses to cover initial hiding, in-flight hiding, late responses, retries, denial, token refresh, manual lock, and expiry. | PENDING — Owner and COO acceptance, including applicable real-browser verification. | 0 |
+| FVB-015 | OPEN | Medium | Owner Command Center / lock lifetime | In an isolated fixture, reloading a locked visible tab starts a new server check and reopens the dashboard without an explicit Retry. The in-memory lock is lost on remount; the server check still runs. | 2026-12-02 | — | Regression and the required persistence contract await COO review. | PENDING — Owner and COO decision on lock persistence through reload/discard and applicable browser acceptance. | 0 |
+| FVB-016 | OPEN | Medium | Owner Command Center / unattended lock | In an isolated fixture, an automatic token refresh while ready restarts the five-minute lock interval, extending it without owner interaction. | 2026-12-02 | — | Regression and the intended maximum unattended interval await COO review. | PENDING — Owner and COO decision on expiry semantics and applicable browser acceptance. | 0 |
 
 ## FVB-002 current trace
 
@@ -143,6 +146,24 @@ Host Live V2 now wraps the existing avatar/name/message presentation in a transp
 
 **LOCK**  
 `check-live-v2-profile.mjs` is part of `check:laws`. Static/lint/unit/build passed at candidate `bad1929c474669428b7f129789c56951e1285495`; the engineering gate remains intentionally red only at the physical acceptance lock. FVB-011 remains `FIX_CANDIDATE` until a real device confirms the correct profile opens from multiple live identities.
+
+## FVB-014 trace
+
+**VERIFY**
+
+With only isolated mocked owner responses, the old gate mounted Overview when the page was initially hidden, and failed to lock when visibility changed during a pending access check. The pre-fix browser run failed those two cases; hiding after the workspace was ready passed.
+
+**TRACE**
+
+The visibility listener was installed only after the access check returned `ready`, so it could not observe an earlier hide event. This is a privacy-lock defect, not evidence that server authorization was bypassed.
+
+**SPRAY**
+
+Observe visibility for the full access-check lifecycle, abort a hidden pending check, keep the lock across token refresh, and require an explicit retry in a visible tab. The server must still recheck account and network access; no server security or database policy changed.
+
+**LOCK**
+
+Automated isolated browser coverage exists; FVB-014 is not `LOCKED` until applicable real-browser verification and Owner/COO acceptance are documented. FVB-015 and FVB-016 remain separate open lock-lifetime concerns.
 
 ## Reporting rule
 

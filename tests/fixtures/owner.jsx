@@ -8,6 +8,9 @@ const account = {
   session: { user: { id: '11111111-1111-4111-8111-111111111111' }, access_token: 'fixture.owner.token' },
   profile: { account_role: 'owner' },
 }
-createRoot(document.getElementById('root')).render(
+const root = createRoot(document.getElementById('root'))
+const render = () => root.render(
   <React.StrictMode><WebOwnerCommandCenter account={account}/></React.StrictMode>,
 )
+window.setOwnerTestToken = token => { account.session = { ...account.session, access_token: token }; render() }
+render()
