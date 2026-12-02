@@ -14,6 +14,7 @@ test('reserve figures are reported without claiming verified provider funds', as
   })
 
   await page.goto('/tests/fixtures/owner.html')
+  await page.getByRole('button', { name: 'Unlock secure access' }).click()
   await expect(page.getByText('Reported reward reserve', { exact: true })).toBeVisible()
   await expect(page.getByText('$125.00', { exact: true })).toBeVisible()
   await expect(page.getByText(/Bank or payment-provider funds have not been verified/)).toBeVisible()

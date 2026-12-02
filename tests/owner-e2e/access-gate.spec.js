@@ -13,6 +13,7 @@ test('StrictMode checks access once; section changes refetch data without remoun
     return route.fulfill({json:{authorized:true,items:[],users:1,live:0}})
   })
   await page.goto('/tests/fixtures/owner.html')
+  await page.getByRole('button', { name: 'Unlock secure access' }).click()
   await expect(page.getByText('Public profiles',{exact:true})).toBeVisible()
   for(const section of ['users','live','moderation','gifts','finance','funding','reports','badges','support','policy','system','audit']){
     await page.locator('.fv-oc-sidebar a[href="/owner/'+section+'"]').click()
@@ -29,6 +30,7 @@ test('a stalled secure access check ends with a retryable unavailable state', as
   let attempts=0
   await page.route('**/api/owner/control',()=>{attempts++})
   await page.goto('/tests/fixtures/owner.html')
+  await page.getByRole('button', { name: 'Unlock secure access' }).click()
   await page.clock.fastForward(100)
   await expect.poll(()=>attempts).toBe(1)
   await page.clock.fastForward(10000)

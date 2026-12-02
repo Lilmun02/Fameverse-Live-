@@ -12,6 +12,7 @@ import WebProfilePage from './WebProfilePage.jsx'
 import WebSettingsPage from './WebSettingsPage.jsx'
 import WebSupportMessenger from './WebSupportMessenger.jsx'
 import WebOwnerCommandCenter from './WebOwnerCommandCenter.jsx'
+import useOwnerAuthEpoch from './useOwnerAuthEpoch.js'
 
 const FALLBACK_PACKS = [
   { id: 'stripe-100', coins: 100, label: '100 Fame Coins' },
@@ -97,6 +98,7 @@ export default function WebStore() {
   const isDiscoverPage = window.location.pathname === '/discover'
   const isCoinsPage = window.location.pathname === '/coins'
   const ownerRequested = window.location.pathname === '/owner' || window.location.pathname.startsWith('/owner/')
+  const ownerAuth = useOwnerAuthEpoch(supabase.auth, ownerRequested)
   const isHomePage = !settingsRequested && !profileId && !isDiscoverPage && !isCoinsPage && !ownerRequested
 
   useEffect(() => {
@@ -230,7 +232,7 @@ export default function WebStore() {
       <div className="fv-platform-layout">
         <div className="fv-platform-content">
           {ownerRequested ? (
-            <WebOwnerCommandCenter account={account} />
+            <WebOwnerCommandCenter key={ownerAuth.epoch} account={account} authGeneration={ownerAuth.generation} />
           ) : settingsOpen ? (
             <WebSettingsPage account={account} />
           ) : profileId ? (

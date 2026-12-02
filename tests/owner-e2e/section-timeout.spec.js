@@ -9,6 +9,7 @@ test('stalled private read ends with an empty retryable error and Retry makes a 
   if(reads>1)return r.fulfill({json:{authorized:true,items:[{id:'22222222-2222-4222-8222-222222222222',username:'verified-member'}]}})
  })
  await page.goto('/tests/fixtures/owner.html?section=users')
+ await page.getByRole('button', { name: 'Unlock secure access' }).click()
  await page.clock.fastForward(200)
  await expect.poll(()=>reads).toBe(1)
  await page.clock.fastForward(10000)

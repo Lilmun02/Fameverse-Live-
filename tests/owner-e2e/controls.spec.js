@@ -16,6 +16,7 @@ test('switching live controls uses the room for end and the member for mute', as
     return route.fulfill({json:{authorized:true,items:[{id:room,host_user_id:user,title:'Live fixture'}]}})
   })
   await page.goto('/tests/fixtures/owner.html?section=live')
+  await page.getByRole('button', { name: 'Unlock secure access' }).click()
   await page.getByRole('button',{name:'Kick from live',exact:true}).click()
   const target=page.getByLabel('Target user / room / request ID')
   await expect(target).toHaveValue(user)
@@ -31,6 +32,7 @@ test('switching live controls uses the room for end and the member for mute', as
 test('finance fraud review does not treat the payout request as a member', async ({ page })=>{
   await page.route('**/api/owner/console',route=>route.fulfill({json:{authorized:true,items:[{payout_id:room,user_id:user}]}}))
   await page.goto('/tests/fixtures/owner.html?section=finance')
+  await page.getByRole('button', { name: 'Unlock secure access' }).click()
   await page.getByRole('button',{name:'Hold payout for review',exact:true}).click()
   const target=page.getByLabel('Target user / room / request ID')
   await expect(target).toHaveValue(room)

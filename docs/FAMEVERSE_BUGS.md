@@ -34,9 +34,9 @@ This law exists to catch bug cousins while the responsible system is already und
 
 ## Live statistics
 
-- Total tracked: **16**
-- Open: **3**
-- Fix candidates: **6**
+- Total tracked: **17**
+- Open: **2**
+- Fix candidates: **8**
 - Locked: **6**
 - Reopened right now: **0**
 - Legacy recheck: **1**
@@ -59,9 +59,10 @@ This law exists to catch bug cousins while the responsible system is already und
 | FVB-011 | FIX_CANDIDATE | High | Host Live V2 / profile interaction | Tapping a user identity in the Host Live V2 comment/gift feed did nothing even though the activity payload already carried the sender user ID. | 2026-09-20 | `9e105ae13b6cf4543720f22dcf476e67ad477bda` | `check-live-v2-profile.mjs` requires activity user IDs to survive, the V2 chat identity to call `profileSheet.open(item.userId)`, and the tappable control to preserve the approved transparent chat styling. | PENDING — physical iPhone/native test must tap multiple commenter/gifter identities and confirm the correct in-Live profile opens and closes without moving/breaking the Live layout. | 0 |
 | FVB-012 | FIX_CANDIDATE | High | Owner Command Center / funding | A backend-reported reserve was labeled “Available reserve” without a verified bank or payment-provider balance, implying funds were available for payout. | 2026-12-02 | `35a86b6cb3fccf8273e885dd84d42794cbe25b36` | `tests/owner-e2e/funding-disclosure.spec.js` checks reported amounts and the unverified-funds notice on Overview and Funding using isolated fixture responses. | PENDING — Owner and COO review of actual provider reconciliation and production display. | 0 |
 | FVB-013 | FIX_CANDIDATE | Medium | Web regression gate | Two browser smoke expectations still targeted the old home/coin layout and a new-password form without a recovery session. | 2026-12-02 | `eb2c5feec7f65e29a440221a85e4f72c20a2d520` | `tests/e2e/smoke.spec.js` checks home, sign-in before checkout on `/coins`, unauthenticated recovery request, and a simulated authorized recovery form. GitHub run `46969987815` passed. | PENDING — COO/Owner review and live website acceptance; no purchase or password change tested. | 0 |
-| FVB-014 | FIX_CANDIDATE | High | Owner Command Center / privacy lock | A tab hidden before or during the access check could load the owner workspace without locking. | 2026-12-02 | Commit containing this record and regression test | `tests/owner-e2e/visibility-lock.spec.js` uses simulated visibility and owner API responses to cover initial hiding, in-flight hiding, late responses, retries, denial, token refresh, manual lock, and expiry. | PENDING — Owner and COO acceptance, including applicable real-browser verification. | 0 |
-| FVB-015 | OPEN | Medium | Owner Command Center / lock lifetime | In an isolated fixture, reloading a locked visible tab starts a new server check and reopens the dashboard without an explicit Retry. The in-memory lock is lost on remount; the server check still runs. | 2026-12-02 | — | Regression and the required persistence contract await COO review. | PENDING — Owner and COO decision on lock persistence through reload/discard and applicable browser acceptance. | 0 |
+| FVB-014 | FIX_CANDIDATE | High | Owner Command Center / privacy lock | A tab hidden before or during the access check could load the owner workspace without locking. | 2026-12-02 | `ee027b2efc84e881b4a2cb3e0393f0d3ba2ff913` | `tests/owner-e2e/visibility-lock.spec.js` uses simulated visibility and owner API responses to cover initial hiding, in-flight hiding, late responses, retries, denial, token refresh, manual lock, and expiry. GitHub run `46970751499` passed. | PENDING — Owner and COO acceptance, including applicable real-browser verification. | 0 |
+| FVB-015 | FIX_CANDIDATE | Medium | Owner Command Center / lock lifetime | In an isolated fixture, reloading a locked visible tab starts a new server check and reopens the dashboard without an explicit unlock. The in-memory lock is lost on remount; the server check still runs. | 2026-12-02 | Commit containing this record and regression test | `tests/owner-e2e/lock-persistence.spec.js` covers first mount without an old marker, reload, interrupted or denied retries, and unavailable storage; unlock still requires a fresh server check. | PENDING — Owner and COO review of the initial-unlock behavior and applicable real-browser acceptance. Browser discard/restart behavior has not been verified. | 0 |
 | FVB-016 | OPEN | Medium | Owner Command Center / unattended lock | In an isolated fixture, an automatic token refresh while ready restarts the five-minute lock interval, extending it without owner interaction. | 2026-12-02 | — | Regression and the intended maximum unattended interval await COO review. | PENDING — Owner and COO decision on expiry semantics and applicable browser acceptance. | 0 |
+| FVB-017 | FIX_CANDIDATE | Medium | Owner Command Center / identity lifecycle | In an isolated fixture, losing and restoring the owner session or profile could retain an unlocked state and automatically reopen after fresh server verification. | 2026-12-02 | Commit containing this record and regression test | `tests/owner-e2e/lock-persistence.spec.js` covers session loss, profile loss, and owner account switch without automatic access. | PENDING — Owner and COO review and applicable real-browser identity lifecycle acceptance. | 0 |
 
 ## FVB-002 current trace
 
@@ -163,7 +164,35 @@ Observe visibility for the full access-check lifecycle, abort a hidden pending c
 
 **LOCK**
 
-Automated isolated browser coverage exists; FVB-014 is not `LOCKED` until applicable real-browser verification and Owner/COO acceptance are documented. FVB-015 and FVB-016 remain separate open lock-lifetime concerns.
+Automated isolated browser coverage exists; FVB-014 is not `LOCKED` until applicable real-browser verification and Owner/COO acceptance are documented. FVB-015 is a separate fix candidate and FVB-016 remains open.
+
+## FVB-015 trace
+
+**VERIFY**
+
+Using the corrected local fixture with simulated owner responses, manual and visibility locks were lost after same-tab reload and the workspace reopened. The prior server check still ran; no server-authorization bypass was demonstrated.
+
+**TRACE**
+
+The lock marker existed only in a React ref, which is reset when the component remounts.
+
+**SPRAY**
+
+Every owner-console mount starts locked, including a first visit and an upgrade from a version that saved no lock state. A visible-tab unlock permits one fresh server account and network check; the lock remains required until it succeeds. A web-only auth-event generation rejects responses overtaken by token refresh, including before React renders the new token; a token change while verification is pending, denial, an error, or a timeout requires another explicit unlock. This does not use storage or add a password, account, or authentication factor, but it intentionally adds an unlock click on first entry.
+
+**LOCK**
+
+The isolated browser regression covers first entry with no previous marker, reload, unavailable storage, interrupted and denied retries, a delayed denial, a same-task refresh and old response, and repeated refreshes before dispatch. This only takes effect when the candidate code is loaded; an already-running old client is not upgraded until it loads new code. FVB-015 remains `FIX_CANDIDATE` pending Owner/COO review of the changed first-entry flow and applicable browser acceptance; discarded or restarted browser sessions are not claimed verified.
+
+## FVB-017 trace
+
+**VERIFY / TRACE**
+
+An independent isolated owner fixture reproduced automatic reopening after simulated sign-out, profile clearing, and restoration. The mounted gate retained its unlock ref while the authenticated owner identity disappeared; server verification still ran and no authorization bypass was demonstrated.
+
+**SPRAY / LOCK**
+
+Re-lock when the owner identity or session is absent and when the user ID changes, but preserve the same-user token-refresh path. The web-only owner route also listens to existing `SIGNED_OUT` events and remounts the gate locked, retaining the event even if sign-out and restoration are batched. Isolated fixture tests cover session loss, profile loss, account switching, and a batched simulated `SIGNED_OUT` event; actual Supabase event ordering and real authentication remain unverified. An unobserved profile loss and restoration with no auth event cannot be detected if React never renders the intermediate state; COO must confirm the real account-event contract before acceptance. FVB-017 remains `FIX_CANDIDATE` pending review and applicable real-browser acceptance.
 
 ## Reporting rule
 

@@ -22,6 +22,7 @@ test('support shows actual intake and preserves the case across audit navigation
     return route.fulfill({json:{authorized:true,items,total:1}})
   })
   await page.goto('/tests/fixtures/owner.html?section=support')
+  await page.getByRole('button', { name: 'Unlock secure access' }).click()
   await expect(page.getByText('Please investigate my account. <script>bad()</script>',{exact:true})).toBeVisible()
   await page.getByRole('link',{name:'Audit for this case',exact:true}).click()
   await expect(page).toHaveURL(new RegExp('/owner/audit\\?caseId='+caseId))
@@ -39,6 +40,7 @@ for (const section of ['support','audit','moderation']) {
     await page.route('**/api/owner/console', route => route.fulfill({json:{authorized:true,
       availability:'requires_isolated_backend',message:'Protected storage is not deployed.'}}))
     await page.goto('/tests/fixtures/owner.html?section='+section)
+    await page.getByRole('button', { name: 'Unlock secure access' }).click()
     await expect(page.getByText('Protected storage is not deployed.',{exact:true})).toBeVisible()
     await expect(page.locator('.fv-oc-record')).toHaveCount(0)
   })
@@ -49,6 +51,7 @@ test('moderation renders case identity and subject links, never a profile as a c
     items:[{id:caseId,subject_user_id:subject,source_feedback_id:'22222222-2222-4222-8222-222222222222',
       case_type:'appeal',status:'under_review',summary:'Review the account appeal',created_at:'2026-11-10T12:00:00Z'}]}}))
   await page.goto('/tests/fixtures/owner.html?section=moderation')
+  await page.getByRole('button', { name: 'Unlock secure access' }).click()
   await expect(page.getByText('Review the account appeal',{exact:true})).toBeVisible()
   await expect(page.getByText('appeal · under_review',{exact:true})).toBeVisible()
   await expect(page.getByRole('link',{name:'Subject profile · '+subject})).toHaveAttribute('href','/profile/'+subject)

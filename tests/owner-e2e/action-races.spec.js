@@ -18,6 +18,7 @@ test('duplicate submits coalesce and a late result cannot cross section navigati
       [{id:'22222222-2222-4222-8222-222222222222',username:'reported-member'}] : [],users:1,live:0}})
   })
   await page.goto('/tests/fixtures/owner.html')
+  await page.getByRole('button', { name: 'Unlock secure access' }).click()
   await page.locator('a[href="/owner/users"]').first().click()
   await page.getByRole('button',{name:'Warn member',exact:true}).click()
   await page.getByLabel('Reason and supporting context').fill('Review the submitted incident evidence.')
