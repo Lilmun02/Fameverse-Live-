@@ -1250,7 +1250,7 @@ workflows:
       - name: Generate Android shell and run native regression checks
         script: |
           set -euo pipefail
-          bash tool/bootstrap_shorebird_android.sh
+          FAMEVERSE_OTA_STAGE=android-dry-run bash tool/bootstrap_shorebird_android.sh
           flutter pub get
           dart run tool/check_native_contract.dart
           dart format --output=none --set-exit-if-changed lib test tool
