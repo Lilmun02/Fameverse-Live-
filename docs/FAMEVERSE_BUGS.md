@@ -34,9 +34,9 @@ This law exists to catch bug cousins while the responsible system is already und
 
 ## Live statistics
 
-- Total tracked: **11**
+- Total tracked: **12**
 - Open: **1**
-- Fix candidates: **3**
+- Fix candidates: **4**
 - Locked: **6**
 - Reopened right now: **0**
 - Legacy recheck: **1**
@@ -57,6 +57,7 @@ This law exists to catch bug cousins while the responsible system is already und
 | FVB-009 | FIX_CANDIDATE | Medium | Co-host / mobile layout | Preview-approved Live Layout V1 refinement introduced a 5px rendered gap between the two co-host squares, violating the existing ≤2px side-by-side geometry lock. | 2026-09-07 | pending follow-up SHA | `tests/e2e/cohost-layout.spec.js` requires equal 1:1 panes and ≤2px horizontal separation for host and viewer layouts. | Automated browser recheck pending; physical co-host geometry still required. | 0 |
 | FVB-010 | FIX_CANDIDATE | Critical | Co-host / audio | Co-host Live can produce an audible whistle/feedback path during the handoff from the normal host relay to the direct co-host return. | 2026-09-20 | `fcbbc014040e0b14f4258802f8c59bb9cda4bcfd` | `check-cohost-physical-contract.mjs` requires complete direct A/V readiness, mutually-exclusive relay/direct host audio, acoustic echo controls, and muted local self-preview. | PENDING — two-device physical co-host test must confirm no whistle, echo, doubled host audio, scratch/chop, or audio loss through join/leave/rejoin. | 0 |
 | FVB-011 | FIX_CANDIDATE | High | Host Live V2 / profile interaction | Tapping a user identity in the Host Live V2 comment/gift feed did nothing even though the activity payload already carried the sender user ID. | 2026-09-20 | `9e105ae13b6cf4543720f22dcf476e67ad477bda` | `check-live-v2-profile.mjs` requires activity user IDs to survive, the V2 chat identity to call `profileSheet.open(item.userId)`, and the tappable control to preserve the approved transparent chat styling. | PENDING — physical iPhone/native test must tap multiple commenter/gifter identities and confirm the correct in-Live profile opens and closes without moving/breaking the Live layout. | 0 |
+| FVB-012 | FIX_CANDIDATE | High | Owner Command Center / funding | A backend-reported reserve was labeled “Available reserve” without a verified bank or payment-provider balance, implying funds were available for payout. | 2026-12-02 | Commit containing this record and regression test | `tests/owner-e2e/funding-disclosure.spec.js` checks reported amounts and the unverified-funds notice on Overview and Funding using isolated fixture responses. | PENDING — Owner and COO review of actual provider reconciliation and production display. | 0 |
 
 ## FVB-002 current trace
 

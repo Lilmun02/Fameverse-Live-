@@ -323,13 +323,14 @@ export default function OwnerConsoleWorkspace({ token, overview, onLock }) {
         <div className="fv-oc-metrics">
           <Metric label="Public profiles" value={number(v.users)} />
           <Metric label="Live right now" value={number(v.live)} />
-          <Metric label="Reward reserve" value={money(o.reward_reserve_cents)} />
+          <Metric label="Reported reward reserve" value={money(o.reward_reserve_cents)} />
           <Metric label="Unpaid creator earnings" value={money(o.creator_earnings_unpaid_cents)} />
           <Metric label="Outstanding cash-backed coins" value={number(o.cash_backed_coins_outstanding)} />
           <Metric label="Platform share earned" value={money(o.platform_share_earned_cents)} />
           <Metric label="Payouts in review" value={money(o.creator_payouts_in_review_cents)} />
           <Metric label="Lifetime reserve allocated" value={money(o.reward_reserve_lifetime_cents)} />
         </div>
+        <Notice>Bank or payment-provider funds have not been verified by this dashboard. The reserve figure is reported by the backend and is not proof of available payout funds.</Notice>
         {v.warnings?.length > 0 && <Notice kind="warning">{v.warnings.join(' · ')}</Notice>}
         <div className="fv-oc-quick"><h3>Operate your platform</h3><div>
           {['users','live','moderation','finance','support','policy'].map(key => {
@@ -342,11 +343,11 @@ export default function OwnerConsoleWorkspace({ token, overview, onLock }) {
     if (section === 'funding') {
       const v2=v.summary || {}
       return <><div className="fv-oc-metrics">
-        <Metric label="Available reserve" value={money(v2.reserve_gross_cents)} />
+        <Metric label="Reported reserve" value={money(v2.reserve_gross_cents)} />
         <Metric label="Lifetime allocations" value={money(v2.lifetime_allocated_gross_cents)} />
         <Metric label="Coins per USD" value={number(v2.coins_per_usd)} />
         <Metric label="Creator share" value={v2.creator_share_bps == null ? 'Unavailable' : (v2.creator_share_bps/100) + '%'} />
-      </div><Notice>Funding and payouts are separate controls. No allocation is performed in this production-connected preview.</Notice></>
+      </div><Notice>Bank or payment-provider funds have not been verified by this dashboard. The reserve figure is reported by the backend and is not proof of available payout funds. No allocation is performed here.</Notice></>
     }
     const items=Array.isArray(v.items) ? v.items : []
     return <>
