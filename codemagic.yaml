@@ -1103,7 +1103,7 @@ workflows:
       - name: Generate iOS shell and run native regression checks
         script: |
           set -euo pipefail
-          bash tool/bootstrap_shorebird_ios.sh
+          FAMEVERSE_OTA_STAGE=ios-dry-run bash tool/bootstrap_shorebird_ios.sh
           flutter pub get
           dart run tool/check_native_contract.dart
           dart format --output=none --set-exit-if-changed lib test tool
