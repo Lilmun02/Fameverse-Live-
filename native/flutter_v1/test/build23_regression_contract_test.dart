@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'profile_source.dart';
+
 String _source(String path) => File(path).readAsStringSync();
 
 void main() {
@@ -28,9 +30,7 @@ void main() {
     });
 
     test('First Verse lives in Settings with real progress', () {
-      final profile = _source(
-        'lib/features/profile/native_profile_build23.dart',
-      );
+      final profile = readProfileSource();
       final shell = _source('lib/features/shell/fameverse_shell_build23.dart');
 
       expect(profile, contains("Key('settings-first-verse-entry')"));
@@ -41,9 +41,7 @@ void main() {
     });
 
     test('owner premium surface is not blurred or fake locked', () {
-      final profile = _source(
-        'lib/features/profile/native_profile_build23.dart',
-      );
+      final profile = readProfileSource();
       final studio = _source(
         'lib/features/profile/creator_studio_build23.dart',
       );
@@ -68,9 +66,7 @@ void main() {
     });
 
     test('customer coin purchases never live inside Creator Studio', () {
-      final profile = _source(
-        'lib/features/profile/native_profile_build23.dart',
-      );
+      final profile = readProfileSource();
       final studio = _source(
         'lib/features/profile/creator_studio_build23.dart',
       );
