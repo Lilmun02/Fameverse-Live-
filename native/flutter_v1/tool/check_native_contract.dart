@@ -41,9 +41,11 @@ void main() {
   final shell = read('lib/features/shell/fameverse_shell.dart');
   final build23Shell = read('lib/features/shell/fameverse_shell_build23.dart');
   final build23Home = read('lib/features/shell/fameverse_home_build23.dart');
-  final build23Profile = read(
-    'lib/features/profile/native_profile_build23.dart',
-  );
+  final build23Profile = [
+    'native_profile_build23.dart',
+    'native_profile_settings_part.dart',
+    'native_profile_widgets_part.dart',
+  ].map((name) => read('lib/features/profile/$name')).join('\n');
   final build23Studio = read(
     'lib/features/profile/creator_studio_build23.dart',
   );
