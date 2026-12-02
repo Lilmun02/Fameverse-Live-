@@ -12,7 +12,6 @@ void main() {
   const restricted = [
     FvPolicyFeature.goLive,
     FvPolicyFeature.purchaseCoins,
-    FvPolicyFeature.betaBadges,
   ];
 
   for (final decision in FvPolicyDecision.values) {
@@ -28,6 +27,27 @@ void main() {
       }
     });
   }
+
+  test('First Verse access requires verified policy acceptance', () {
+    for (final decision in FvPolicyDecision.values) {
+      for (final verified in [false, true]) {
+        for (final grace in [false, true]) {
+          final access = FvPolicyAccess(
+            accountId: 'account-1',
+            policyVersion: '2026-10',
+            decision: decision,
+            verifiedForAccount: verified,
+            withinNoticeWindow: true,
+            isGracePeriod: grace,
+          );
+          expect(
+            access.permits(FvPolicyFeature.betaBadges),
+            decision == FvPolicyDecision.accepted && verified,
+          );
+        }
+      }
+    }
+  });
 
   test('badge transfers are disabled for every policy state', () {
     for (final decision in FvPolicyDecision.values) {
@@ -129,6 +149,7 @@ void main() {
       for (final feature in restricted) {
         expect(access.permits(feature), isFalse);
       }
+      expect(access.permits(FvPolicyFeature.betaBadges), isFalse);
     }
   });
 }
