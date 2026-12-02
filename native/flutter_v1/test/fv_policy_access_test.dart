@@ -40,10 +40,8 @@ void main() {
             withinNoticeWindow: true,
             isGracePeriod: grace,
           );
-          expect(
-            access.permits(FvPolicyFeature.betaBadges),
-            decision == FvPolicyDecision.accepted && verified,
-          );
+          final expected = decision == FvPolicyDecision.accepted && verified;
+          expect(access.permits(FvPolicyFeature.betaBadges), expected);
         }
       }
     }
