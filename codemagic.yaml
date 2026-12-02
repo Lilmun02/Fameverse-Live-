@@ -1223,3 +1223,40 @@ workflows:
             --dart-define=FAMEVERSE_BUILD_FAMILY=48 \
             --dart-define=FAMEVERSE_SOURCE_SHA=326bce72fe3c0ed165784be757775c81ddb8f915 \
             --dart-define=FAMEVERSE_PRIVATE_OTA=true
+
+  shorebird-android-patch003:
+    name: Fameverse Android - Private OTA Patch 003 Validation
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    working_directory: native/flutter_v1
+
+    # Validation only until the First Verse and notification backend is verified.
+    # No Shorebird publishing, store upload or database changes.
+    environment:
+      flutter: 3.47.9
+
+    scripts:
+      - name: Verify isolated OTA 003 source
+        script: |
+          set -euo pipefail
+          test "${CM_TRIGGER_SOURCE:-}" = api
+          test "${CM_BRANCH:-}" = "ota/android-patch003-inbox-nov29"
+          : "${CM_COMMIT:?Missing exact source SHA}"
+          test "$(git rev-parse HEAD)" = "$CM_COMMIT"
+          git diff --exit-code bf7f33d2fda1d59c70e6a35c8eaf509b222ce219 HEAD -- . ':!codemagic.yaml'
+          grep -Fxq 'name: fameverse_live' pubspec.yaml
+          grep -Fxq 'app_id: ea33cadb-6ccd-4491-af48-6a617223a462' shorebird.yaml
+
+      - name: Generate Android shell and run native regression checks
+        script: |
+          set -euo pipefail
+          bash tool/bootstrap_shorebird_android.sh
+          flutter pub get
+          dart run tool/check_native_contract.dart
+          dart format --output=none --set-exit-if-changed lib test tool
+          flutter analyze
+          flutter test
+
+      - name: Confirm validation-only completion
+        script: |
+          echo "OTA 003 native checks passed. No patch has been published."
