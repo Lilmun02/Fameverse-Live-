@@ -68,8 +68,9 @@ class FvPolicyAccess {
         return true;
       case FvPolicyFeature.goLive:
       case FvPolicyFeature.purchaseCoins:
-      case FvPolicyFeature.betaBadges:
         return canUseRestrictedFeatures;
+      case FvPolicyFeature.betaBadges:
+        return hasAccepted;
       case FvPolicyFeature.bringYourBadge:
         return false;
     }
