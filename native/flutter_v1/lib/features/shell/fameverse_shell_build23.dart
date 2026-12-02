@@ -562,6 +562,9 @@ class _FameverseBuild23ShellState extends State<FameverseBuild23Shell>
           createdAt: null,
         );
 
+    final canOpenFirstVerse =
+        _canUseBetaBadges && !_firstVerseExempt && _betaStatus.enrolled;
+
     return Scaffold(
       body: IndexedStack(
         index: _tab,
@@ -658,11 +661,7 @@ class _FameverseBuild23ShellState extends State<FameverseBuild23Shell>
             onChangePhoto: _pickProfilePhoto,
             onEdit: () => _openEdit(profile),
             onCreatorStudio: () => unawaited(_openCreatorStudio(profile)),
-            onFirstVerse: _canUseBetaBadges &&
-                    !_firstVerseExempt &&
-                    _betaStatus.enrolled
-                ? _openFirstVerse
-                : null,
+            onFirstVerse: canOpenFirstVerse ? _openFirstVerse : null,
             onPolicies: _openPolicies,
             onOpenInbox: _openInbox,
             onSignOut: widget.backend.signOut,

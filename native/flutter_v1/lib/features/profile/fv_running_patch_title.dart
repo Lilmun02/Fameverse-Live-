@@ -33,11 +33,12 @@ class _FvRunningPatchTitleState extends State<FvRunningPatchTitle> {
   Widget build(BuildContext context) {
     return FutureBuilder<String>(
       future: _title,
-      builder: (context, snapshot) => Text(
-        snapshot.hasError
-            ? 'Settings · OTA unavailable'
-            : snapshot.data ?? 'Settings',
-      ),
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return const Text('Settings · OTA unavailable');
+        }
+        return Text(snapshot.data ?? 'Settings');
+      },
     );
   }
 }
