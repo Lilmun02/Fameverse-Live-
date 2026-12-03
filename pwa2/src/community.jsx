@@ -109,6 +109,10 @@ function Home({data,userId,onOpen,onWatch,onDiscover,onProfile}) {
   const [feed,setFeed]=useState('Live Feed'),[lane,setLane]=useState('For You'),[story,setStory]=useState(null);
   const [composer,setComposer]=useState(false),[storyRevision,setStoryRevision]=useState(0);
   const [canPost,setCanPost]=useState(false);
+  const [homeRevision,setHomeRevision]=useState(0);
+  const touchStart=React.useRef(null);
+  function startPull(event){const point=event.touches[0];touchStart.current=window.scrollY<=0&&point?{x:point.clientX,y:point.clientY}:null;}
+  function endPull(event){const start=touchStart.current,point=event.changedTouches[0];touchStart.current=null;if(start&&point&&point.clientY-start.y>90&&Math.abs(point.clientX-start.x)<45){setStoryRevision(n=>n+1);setHomeRevision(n=>n+1);}}
   useEffect(()=>{const controller=new AbortController();data.policy(controller.signal).then(value=>{if(!controller.signal.aborted)setCanPost(value==='accepted');},()=>{});return()=>controller.abort();},[data]);
   const load=useMemo(()=>async signal=>{
     const [rooms,creators,following]=await Promise.all([data.rooms(signal),data.discoverCreators('',signal),data.followingIds(signal)]);
@@ -118,7 +122,7 @@ function Home({data,userId,onOpen,onWatch,onDiscover,onProfile}) {
     setStory(value);
     if(!value.mine)void data.viewStory(value.id,new AbortController().signal).catch(()=>{});
   }
-  return <><HomeTopBar data={data} userId={userId} onProfile={onProfile}/>
+  return <div onTouchStart={startPull} onTouchEnd={endPull} onTouchCancel={()=>{touchStart.current=null;}}><HomeTopBar data={data} userId={userId} onProfile={onProfile}/>
     <div className="fv-home-switch" role="group" aria-label="Feed">{['Live Feed','Story Feed'].map(label=><button type="button" key={label} aria-pressed={feed===label} onClick={()=>setFeed(label)}>{label==='Live Feed'?'▣':'▤'} {label}</button>)}</div>
     <DataPanel key={storyRevision} load={data.stories} showRefresh={false}>{stories=>{
       const newest=new Map();
@@ -129,7 +133,7 @@ function Home({data,userId,onOpen,onWatch,onDiscover,onProfile}) {
         {groups.length?groups.map(item=><button key={item.id} type="button" className="fv-story-card" onClick={()=>openStory(item)}>{item.type==='photo'&&<img src={item.media} alt=""/>}<strong>{item.name}</strong><p>{item.caption}</p></button>):<div className="community-message">No active Stories yet</div>}
       </>;
     }}</DataPanel>
-    {feed==='Live Feed'&&<DataPanel load={load} showRefresh={false}>{({rooms,creators,following})=>{
+    {feed==='Live Feed'&&<DataPanel key={homeRevision} load={load} showRefresh={false}>{({rooms,creators,following})=>{
       const counts=new Map(creators.map(p=>[p.id,p.followerCount]));
       const ranked=rooms.filter(room=>lane!=='Following'||following.has(room.host.id)).sort((a,b)=>{
         const score=r=>lane==='Rising'?(r.taps??0)+(counts.has(r.host.id)&&counts.get(r.host.id)<1000?60:0):Math.min(r.taps??0,120)+(following.has(r.host.id)?90:0)+(counts.has(r.host.id)&&counts.get(r.host.id)<1000?18:0);
@@ -146,7 +150,7 @@ function Home({data,userId,onOpen,onWatch,onDiscover,onProfile}) {
     }}</DataPanel>}
     {composer&&<StoryComposer data={data} onClose={()=>setComposer(false)} onPublished={()=>{setComposer(false);setFeed("Story Feed");setStoryRevision(n=>n+1);}}/>}
     {story&&<div className="fv-story-view" role="dialog" aria-modal="true" aria-label="Story"><button type="button" aria-label="Close story" onClick={()=>setStory(null)}>×</button>{story.type==='video'?<video src={story.media} controls autoPlay playsInline/>:<img src={story.media} alt="Story"/>}<p>{story.name} {story.caption}</p></div>}
-  </>;
+  </div>;
 }
 function Inbox({ data }) {
   return <><h1>Inbox</h1><h2>System notifications</h2><DataPanel load={data.notices}>{notices =>
