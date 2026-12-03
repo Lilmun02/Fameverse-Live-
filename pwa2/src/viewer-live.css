@@ -10,7 +10,7 @@
 .fv-live-wait {position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;}
 .fv-live-wait button {width:auto;min-width:100px;}
 
-.fv-live-tap-stage {position:absolute;inset:0;z-index:1;background:transparent;border:0;border-radius:0;padding:0;touch-action:manipulation;}
+.fv-live-tap-stage {position:absolute;inset:0;z-index:1;background:transparent;border:0;border-radius:0;padding:0;touch-action:none;}
 .fv-live-follow {width:auto;flex-shrink:0;background:#7939b8;border-radius:999px;min-height:28px;padding:4px 8px;font-size:11px;text-decoration:none;}
 .fv-live-hearts {position:absolute;z-index:2;top:calc(max(12px,env(safe-area-inset-top)) + 47px);left:14px;color:#c98bff;font-size:14px;font-weight:800;text-shadow:0 1px 4px black;pointer-events:none;}
 .fv-live-feedback {position:absolute;bottom:100px;left:12px;right:12px;z-index:4;background:#291729;border-radius:8px;padding:8px;}
