@@ -88,3 +88,6 @@ body:has(.community-app) { padding: 0; }
 .native-discover-grid .creator-row {padding:7px;gap:5px;}
 .native-discover-grid .community-avatar {width:28px;height:28px;font-size:12px;}
 .native-discover-grid .creator-row strong {font-size:11px;}
+
+.live-room-open {text-align:left;padding:0;width:100%;min-height:0;background:transparent;color:inherit;}
+.live-room-open h3 {text-decoration:none;}
