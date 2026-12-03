@@ -96,6 +96,29 @@ test('isolated mobile Live components preserve responsive header, stage and call
       }
     }
   }
+  await page.setViewportSize({width:390,height:844});
+  for(const view of ['host','viewer','cohost']){
+    await open(view);
+    await page.getByLabel('Comment',{exact:true}).focus();
+    const stageBefore=await page.locator('.fv-live-canvas').boundingBox();
+    await page.evaluate(()=>{
+      Object.defineProperty(window.visualViewport,'height',{configurable:true,value:500});
+      Object.defineProperty(window.visualViewport,'offsetTop',{configurable:true,value:0});
+      window.visualViewport.dispatchEvent(new Event('resize'));
+    });
+    await page.waitForFunction(()=>document.querySelector('.fv-live-canvas').style.getPropertyValue('--fv-live-keyboard-offset')==='344px');
+    assert.deepEqual(await page.locator('.fv-live-canvas').boundingBox(),stageBefore,'keyboard occlusion never resizes the stage');
+    const comment=await page.getByLabel('Comment',{exact:true}).boundingBox();
+    assert.ok(comment.y+comment.height<=500,'comment input is above the simulated keyboard');
+    const keyboardMenu=await page.getByLabel('Live controls').boundingBox();
+    assert.ok(keyboardMenu.y+keyboardMenu.height<=500,'F menu is above the simulated keyboard');
+    if(view==='viewer')await page.screenshot({path:output+'/simulated-keyboard-occlusion.png'});
+    await page.evaluate(()=>{
+      delete window.visualViewport.height;delete window.visualViewport.offsetTop;
+      window.visualViewport.dispatchEvent(new Event('resize'));
+    });
+    await page.waitForFunction(()=>document.querySelector('.fv-live-canvas').style.getPropertyValue('--fv-live-keyboard-offset')==='0px');
+  }
   await page.setViewportSize({width:390,height:500});
   await open('viewer');
   await page.getByLabel('Comment',{exact:true}).focus();

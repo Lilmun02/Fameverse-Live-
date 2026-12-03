@@ -12,9 +12,11 @@ import {ViewerCohostMenu} from './cohost-menu.jsx';
 import './host-live.css';
 import {swipeDirection} from './live-feed.mjs';
 import {LiveHeader} from './live-header.jsx';
+import {useLiveKeyboard} from './use-live-keyboard.jsx';
 
 export function LiveVideo({room,data,client,user,call,onExit,onSwipe}){
   const {useParticipants,useCallSession,useCameraState,useMicrophoneState}=useCallStateHooks();
+  const stage=useLiveKeyboard();
   const participants=useParticipants();
   const cohost=useCohost({call,client,room,user,data,participants});
   const camera=useCameraState(),mic=useMicrophoneState();
@@ -42,7 +44,7 @@ export function LiveVideo({room,data,client,user,call,onExit,onSwipe}){
   const count=session?.participants_count_by_role?.user;
   const ended=Boolean(session?.live_ended_at||session?.ended_at);
   useEffect(()=>{if(ended)onExit();},[ended,onExit]);
-  return <div className="fv-live-canvas">
+  return <div className="fv-live-canvas" ref={stage}>
     <CohostStage activeId={cohost.activeId} hostId={room.host.id} participants={participants} hostProfile={room.host} guestTransitioning={cohost.ownActive&&(flipping||camera.status!=='enabled')} guestCoins={cohost.coins}>{host?<ParticipantView participant={host} trackType="videoTrack" ParticipantViewUI={null}/>:<div className="fv-live-wait" role="status">Connecting to creator…</div>}</CohostStage>
     <button type="button" className="fv-live-tap-stage" aria-label="Send a heart" onTouchStart={startGesture} onTouchEnd={endGesture} onTouchCancel={()=>{gesture.current=null;suppressTap.current=true;}} onClick={tapStage}/>
     <LiveHeader host={room.host} count={count} taps={total} follow={follow} onExit={leave} exitLabel="Leave live"/>

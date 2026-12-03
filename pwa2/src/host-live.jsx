@@ -13,6 +13,7 @@ import {CohostStage} from './cohost-stage.jsx';
 import {HostCohostMenu} from './cohost-menu.jsx';
 import {assertLiveCapture,hasLiveTrack,startupLabels,startupFailure} from './host-capture.mjs';
 import {LiveHeader} from './live-header.jsx';
+import {useLiveKeyboard} from './use-live-keyboard.jsx';
 
 function SoloCamera({stream,profile,show}){
   const video=useRef(null),[playing,setPlaying]=useState(false),[error,setError]=useState(false);
@@ -31,6 +32,7 @@ function SoloCamera({stream,profile,show}){
 
 export function HostStage({room,call,data,client,user,onEnd,ending,error}){
   const {useCallSession,useCameraState,useMicrophoneState,useParticipants}=useCallStateHooks();
+  const stage=useLiveKeyboard();
   const participants=useParticipants();
   const cohost=useCohost({call,client,room,user,data,participants});
   const {total}=useLiveTaps(data,room,false);
@@ -47,7 +49,7 @@ export function HostStage({room,call,data,client,user,onEnd,ending,error}){
     finally{if(isFlip)setFlipping(false);lock.current=false;}
   }
   const count=session?.participants_count_by_role?.user;
-  return <div className="fv-live-canvas">
+  return <div className="fv-live-canvas" ref={stage}>
     <CohostStage activeId={cohost.activeId} hostId={user.id} participants={participants} hostProfile={room.host} hostTransitioning={flipping||!cameraOn} guestCoins={cohost.coins}><SoloCamera stream={camera.mediaStream} profile={room.host} show={cameraOn&&!flipping}/></CohostStage>
     <LiveHeader host={room.host} count={count} taps={total} onExit={()=>setConfirm(true)} exitLabel="End live" exitDisabled={ending}/>
     <LiveComments client={client} data={data} room={room} user={user}/>

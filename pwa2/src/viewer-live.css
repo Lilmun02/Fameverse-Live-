@@ -20,4 +20,4 @@
 .fv-live-tap-stage {position:absolute;inset:0;z-index:1;background:transparent;border:0;border-radius:0;padding:0;touch-action:none;}
 .fv-live-follow {width:auto;flex-shrink:0;background:#7939b8;border-radius:999px;min-height:28px;padding:4px 8px;font-size:11px;text-decoration:none;}
 .fv-live-hearts {max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#c98bff;font-size:12px;font-weight:800;line-height:1.2;text-shadow:0 1px 4px black;pointer-events:none;}
-.fv-live-feedback {position:absolute;bottom:100px;left:12px;right:12px;z-index:4;background:#291729;border-radius:8px;padding:8px;}
+.fv-live-feedback {position:absolute;bottom:calc(100px + var(--fv-live-keyboard-offset,0px));left:12px;right:12px;z-index:4;background:#291729;border-radius:8px;padding:8px;}
