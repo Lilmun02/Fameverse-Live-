@@ -1,0 +1,7 @@
+.fv-cohost-stage {position:absolute;inset:0;background:#09070b;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:2px;padding:calc(max(12px,env(safe-area-inset-top)) + 70px) 8px 0;}
+.fv-cohost-square {aspect-ratio:1;position:relative;min-width:0;overflow:hidden;border-radius:16px;background:#21132d;display:grid;place-items:center;}
+.fv-live-canvas .fv-cohost-square .str-video__participant-view {position:absolute;inset:0;width:100%;height:100%;border-radius:0;}
+.fv-cohost-avatar {width:55%;height:55%;border-radius:50%;object-fit:cover;}
+.fv-cohost-fallback {font-size:28px;font-weight:900;color:#d9c4ff;}
+.fv-cohost-coins {position:absolute;right:8px;bottom:8px;display:flex;gap:3px;align-items:center;color:#d9c4ff;font-size:12px;font-weight:900;text-shadow:0 1px 3px #000;pointer-events:none;}
+.fv-cohost-coins svg {width:16px;height:16px;}
