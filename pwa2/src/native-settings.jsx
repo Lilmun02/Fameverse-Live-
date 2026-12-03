@@ -65,6 +65,12 @@ function NotificationSettings({client,user}){
     {error&&<p role="alert">{error}</p>}
   </section>;
 }
+function LivePreferences(){
+  return <section aria-label="Live preferences">
+    <p className="fv-settings-description">Camera, microphone and co-host controls are in the F menu during your Live.</p>
+    <p className="fv-settings-description">Set your Live title and goal in Go Live setup.</p>
+  </section>;
+}
 function SettingsIdentity({data,user}){
   const [profile,setProfile]=useState(null);
   useEffect(()=>{const controller=new AbortController();data.profile(user.id,controller.signal).then(value=>{if(!controller.signal.aborted&&value?.id===user.id)setProfile(value);},()=>{});return()=>controller.abort();},[data,user.id]);
@@ -73,6 +79,7 @@ function SettingsIdentity({data,user}){
 const settingsRows=[
   {key:'account',label:'Account & security',description:'Signed-in email and sign out',icon:'lock',section:'ACCOUNT'},
   {key:'notifications',label:'Notifications',description:'Optional system alerts',icon:'bell',section:'PREFERENCES'},
+  {key:'live',label:'Live preferences',description:'Live controls and setup',icon:'tune',section:'PREFERENCES'},
   {key:'legal',label:'Safety & legal',description:'Terms, privacy, community and creator rules',icon:'shield',section:'SAFETY & ACCOUNT'}
 ];
 function SettingsIcon({name}){
@@ -86,7 +93,7 @@ export function NativeSettings({ data, client, user, onBack }) {
   return <>
     <button className="community-back" onClick={()=>page?setPage(''):onBack()}>‹ {page?'Settings':'Profile'}</button>
     <h1>{entries.find(row=>row.key===page)?.label||'Settings'}</h1>
-    {page==='account'?<AccountSecurity client={client} user={user}/>:page==='legal'?<SafetyLegal data={data}/>:page==='notifications'?<NotificationSettings client={client} user={user}/>:<>
+    {page==='account'?<AccountSecurity client={client} user={user}/>:page==='legal'?<SafetyLegal data={data}/>:page==='notifications'?<NotificationSettings client={client} user={user}/>:page==='live'?<LivePreferences/>:<>
       <label className="fv-settings-search"><input aria-label="Search settings" type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search settings"/></label>
       <SettingsIdentity data={data} user={user}/>
       {['ACCOUNT','PREFERENCES','SAFETY & ACCOUNT'].map(section=>{
