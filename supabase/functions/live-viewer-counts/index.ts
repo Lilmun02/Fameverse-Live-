@@ -35,7 +35,8 @@ Deno.serve(async (req: Request) => {
   const anon = Deno.env.get("SUPABASE_ANON_KEY");
   const key = Deno.env.get("STREAM_API_KEY");
   const secret = Deno.env.get("STREAM_API_SECRET");
-  if (!url || !anon || !key || !secret) return json(503, { error: "not-configured" });
+  const serviceRole = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!url || !anon || !key || !secret || !serviceRole) return json(503, { error: "not-configured" });
 
   try {
     const client = createClient(url, anon, {
@@ -61,6 +62,27 @@ Deno.serve(async (req: Request) => {
       });
     }
     if (!allowed.size) return json(200, { counts: {} });
+    // Co-host permissions do not change Stream's participant role. Read only
+    // the authorized discovery rooms' current leases; never expose identities.
+    const privileged = createClient(url, serviceRole, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data: cohosts, error: cohostError } = await privileged
+      .from("live_room_cohosts")
+      .select("room_id,cohost_user_id")
+      .in("room_id", [...allowed.values()].map((room) => room.roomId))
+      .not("activated_at", "is", null)
+      .gt("updated_at", new Date(Date.now() - 60000).toISOString());
+    if (cohostError || !Array.isArray(cohosts)) {
+      return json(503, { error: "cohost-count-unavailable" });
+    }
+    const activeCohosts = new Map<string, string>();
+    for (const row of cohosts) {
+      if (typeof row.room_id !== "string" || typeof row.cohost_user_id !== "string") {
+        return json(503, { error: "invalid-cohost-record" });
+      }
+      activeCohosts.set(row.room_id, row.cohost_user_id);
+    }
     const token = await serverToken(secret);
     const cids = [...allowed.keys()];
     const counts: Record<string, number> = {};
@@ -85,7 +107,7 @@ Deno.serve(async (req: Request) => {
           if (!batch.includes(call?.cid)) continue;
           const room = allowed.get(call.cid);
           if (!room) continue;
-          const count = viewerCount(call, room.hostId);
+          const count = viewerCount(call, room.hostId, activeCohosts.get(room.roomId));
           if (count !== null) counts[room.roomId] = count;
         }
       } catch {
