@@ -11,8 +11,11 @@ test('native shell does not insert a website masthead over individual screens',(
 test('home uses actual creator and room data with native labels',()=>{
   assert.match(shell,/data\.profile\(userId,controller\.signal\)/);
   assert.match(shell,/value\?\.id===userId/);
-  assert.match(shell,/<DataPanel load=\{data\.rooms\}/);
-  assert.match(shell,/<DataPanel load=\{data\.creators\}/);
+  assert.match(shell,/data\.rooms\(signal\)/);
+  assert.match(shell,/data\.discoverCreators\('',signal\)/);
+  assert.match(shell,/<DataPanel load=\{data\.stories\}/);
+  assert.match(shell,/\['Live Feed','Story Feed'\]/);
+  assert.match(shell,/\['For You','Following','Rising'\]/);
   assert.match(shell,/Happening right now/);
   assert.match(shell,/Creators to know/);
 });
