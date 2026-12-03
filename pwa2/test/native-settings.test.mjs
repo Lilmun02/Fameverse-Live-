@@ -60,7 +60,7 @@ test('owner correction retains Live Preferences but excludes duplicated controls
   const read=name=>readFileSync(new URL('../src/'+name,import.meta.url),'utf8');
   const settings=read('native-settings.jsx');
   assert.match(settings,/key:'live',label:'Live preferences'/);
-  assert.match(settings,/page==='live'\?<LivePreferences\/>/);
+  assert.match(settings,/page==='live'&&policy.value==='accepted'\?<LivePreferences\/>/);
   assert.doesNotMatch(settings,/LiveDraftEditor|saveLiveDraft|<label>Live title|<label>Live goal/);
   const section=settings.slice(settings.indexOf('function LivePreferences()'),settings.indexOf('function SettingsIdentity'));
   assert.match(section,/F menu/);
