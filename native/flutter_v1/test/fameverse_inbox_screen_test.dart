@@ -39,6 +39,12 @@ void main() {
     expect(find.text('Inbox'), findsOneWidget);
     expect(find.text('Policy update'), findsOneWidget);
     expect(find.text('A new policy is available.'), findsOneWidget);
+    // The baseline glyph remains bundled, but no chat icon or DM UI is shown.
+    expect(find.byIcon(Icons.chat_bubble_outline_rounded), findsNothing);
+    expect(
+      find.byIcon(Icons.chat_bubble_outline_rounded, skipOffstage: false),
+      findsOneWidget,
+    );
     expect(
       find.text('Direct messaging is not available in this version.'),
       findsNothing,

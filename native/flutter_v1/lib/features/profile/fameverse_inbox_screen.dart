@@ -128,6 +128,9 @@ class _FameverseInboxScreenState extends State<FameverseInboxScreen> {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(18, 16, 18, 24),
           children: [
+            // Retain the release's tree-shaken glyph until the next binary.
+            // Offstage keeps it out of layout, painting and accessibility.
+            const Offstage(child: Icon(Icons.chat_bubble_outline_rounded)),
             const Text(
               'SAFETY & POLICY',
               style: TextStyle(
