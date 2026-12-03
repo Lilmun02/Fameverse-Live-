@@ -164,6 +164,16 @@ export function createCommunityData(client, userId) {
       if (row?.id !== userId || row.display_name !== changes.display_name || row.username !== changes.username || (row.bio || '') !== changes.bio) throw Error('Profile save not verified');
       return profileFromRow(row);
     },
+    async profileRecognition(id,signal){
+      const [role,verification,awards]=await Promise.allSettled([
+        read(()=>client.from('account_roles').select('role').eq('user_id',id).maybeSingle(),signal),
+        read(()=>client.from('creator_verification_requests').select('status').eq('user_id',id).maybeSingle(),signal),
+        read(()=>client.from('profile_recognition_awards').select('award_code').eq('user_id',id),signal)
+      ]);
+      if(signal.aborted)throw Error('Cancelled');
+      const codes=awards.status==='fulfilled'&&Array.isArray(awards.value)?awards.value.map(row=>row.award_code):[];
+      return {owner:role.status==='fulfilled'&&role.value?.role==='owner',verified:verification.status==='fulfilled'&&verification.value?.status==='verified',appreciation:codes.includes('appreciation'),pioneer:codes.includes('verse_pioneer')};
+    },
     async profile(id, signal) {
       const row = await read(() => client.from('profiles').select(profileFields).eq('id', id).maybeSingle(), signal);
       return profileFromRow(row);
