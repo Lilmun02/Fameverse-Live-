@@ -2,8 +2,10 @@
 export function createViewerTransport({getCredentials,makeClient,room,user,onJoined,onError}){
   let cancelled=false,client=null,call=null,started=null,disposed=null;
   async function release(){
-    if(call){try{await call.leave();}catch{}call=null;}
-    if(client){try{await client.disconnectUser();}catch{}client=null;}
+    let error;
+    if(call){try{await call.leave();}catch(e){error=e;}call=null;}
+    if(client){try{await client.disconnectUser();}catch(e){error??=e;}client=null;}
+    if(error)throw error;
   }
   const controller=new AbortController();
   return {
@@ -23,7 +25,7 @@ export function createViewerTransport({getCredentials,makeClient,room,user,onJoi
           await call.join({create:false});
           if(!cancelled)onJoined({client,call});
         }catch(error){
-          await release();
+          try{await release();}catch(cleanupError){if(!cancelled)onError(cleanupError);return;}
           if(!cancelled)onError(error);
         }
       })();
