@@ -25,7 +25,7 @@ function Avatar({ profile, large = false }) {
     {profile.avatar && !failed ? <img src={profile.avatar} alt="" onError={() => setFailed(true)}/> : profile.name.slice(0,1).toUpperCase()}
   </span>;
 }
-function DataPanel({ load, children }) {
+function DataPanel({ load, children, showRefresh=true }) {
   const [revision, setRevision] = useState(0);
   const [state, setState] = useState({ loading: true });
   useEffect(() => {
@@ -40,7 +40,7 @@ function DataPanel({ load, children }) {
   }, [load, revision]);
   if (state.loading) return <p role="status" className="community-message">Loading…</p>;
   if (state.error) return <div className="community-message" role="alert">Could not load this section.<button onClick={() => setRevision(n => n+1)}>Retry</button></div>;
-  return <><button className="community-refresh" onClick={() => setRevision(n => n+1)}>Refresh</button>{children(state.data)}</>;
+  return <>{showRefresh&&<button className="community-refresh" onClick={() => setRevision(n => n+1)}>Refresh</button>}{children(state.data)}</>;
 }
 function CreatorRow({ profile, onOpen }) {
   return <button type="button" className="creator-row" onClick={() => onOpen(profile)}>
@@ -120,7 +120,7 @@ function Home({data,userId,onOpen,onWatch,onDiscover,onProfile}) {
   }
   return <><HomeTopBar data={data} userId={userId} onProfile={onProfile}/>
     <div className="fv-home-switch" role="group" aria-label="Feed">{['Live Feed','Story Feed'].map(label=><button type="button" key={label} aria-pressed={feed===label} onClick={()=>setFeed(label)}>{label==='Live Feed'?'▣':'▤'} {label}</button>)}</div>
-    <DataPanel key={storyRevision} load={data.stories}>{stories=>{
+    <DataPanel key={storyRevision} load={data.stories} showRefresh={false}>{stories=>{
       const newest=new Map();
       for(const item of [...stories].sort((a,b)=>Date.parse(b.created)-Date.parse(a.created)))if(!newest.has(item.owner))newest.set(item.owner,item);
       const groups=[...newest.values()].sort((a,b)=>Number(b.mine)-Number(a.mine)||Number(a.viewed)-Number(b.viewed));
@@ -129,7 +129,7 @@ function Home({data,userId,onOpen,onWatch,onDiscover,onProfile}) {
         {groups.length?groups.map(item=><button key={item.id} type="button" className="fv-story-card" onClick={()=>openStory(item)}>{item.type==='photo'&&<img src={item.media} alt=""/>}<strong>{item.name}</strong><p>{item.caption}</p></button>):<div className="community-message">No active Stories yet</div>}
       </>;
     }}</DataPanel>
-    {feed==='Live Feed'&&<DataPanel load={load}>{({rooms,creators,following})=>{
+    {feed==='Live Feed'&&<DataPanel load={load} showRefresh={false}>{({rooms,creators,following})=>{
       const counts=new Map(creators.map(p=>[p.id,p.followerCount]));
       const ranked=rooms.filter(room=>lane!=='Following'||following.has(room.host.id)).sort((a,b)=>{
         const score=r=>lane==='Rising'?(r.taps??0)+(counts.has(r.host.id)&&counts.get(r.host.id)<1000?60:0):Math.min(r.taps??0,120)+(following.has(r.host.id)?90:0)+(counts.has(r.host.id)&&counts.get(r.host.id)<1000?18:0);
