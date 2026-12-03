@@ -6,3 +6,9 @@
 .fv-host-confirm {position:absolute;z-index:5;top:50%;left:50%;transform:translate(-50%,-50%);width:min(300px,90%);background:#201629;border:1px solid #5a3976;border-radius:18px;padding:18px;text-align:center;box-shadow:0 0 0 100vmax #0008;}
 .fv-host-confirm button+button {margin-top:8px;background:#35283f;}
 .fv-host-error {position:absolute;bottom:75px;left:12px;right:12px;background:#291729;padding:10px;border-radius:8px;z-index:4;}
+
+.fv-host-options {max-height:min(55dvh,420px);overflow:auto;}
+.fv-cohost-actions {border-top:1px solid #493052;padding:8px 4px;}
+.fv-cohost-actions>strong,.fv-cohost-actions>div>strong {display:block;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.fv-cohost-actions p,.fv-host-options p {font-size:12px;color:#d6c6e0;padding:0 6px;}
+.fv-cohost-actions>div {border-top:1px solid #493052;padding:8px 0;}
