@@ -1,7 +1,9 @@
 // Native broadcaster lifecycle, dependency-injected for isolated regression tests.
-export function createHostTransport({roomData,getCredentials,makeClient,user,draft,profile,probeMedia,onJoined,onError,onEnded,scheduler=globalThis}){
+export function createHostTransport({roomData,getCredentials,makeClient,user,draft,profile,probeMedia,verifyCapture=()=>{},onPhase=()=>{},onJoined,onError,onEnded,scheduler=globalThis}){
   let room=null,client=null,call=null,live=false,attemptedLive=false,timer=null,started=null,stopping=null,cancelled=false,heartbeat=null;
   const controller=new AbortController();
+  let phase='permission';
+  const progress=value=>{phase=value;onPhase(value);};
   const assertActive=()=>{if(cancelled)throw Error('Broadcast cancelled');};
   async function release(){
     if(timer!==null){scheduler.clearInterval(timer);timer=null;}
@@ -25,16 +27,17 @@ export function createHostTransport({roomData,getCredentials,makeClient,user,dra
       started=(async()=>{
         try{
           assertActive();
-          await probeMedia();assertActive();
-          room=await roomData.open({...draft,profile},controller.signal);assertActive();
-          const credentials=await getCredentials(room.id,controller.signal);assertActive();
+          progress('permission');await probeMedia();assertActive();
+          progress('room');room=await roomData.open({...draft,profile},controller.signal);assertActive();
+          progress('credentials');const credentials=await getCredentials(room.id,controller.signal);assertActive();
           if(credentials.userId!==user.id||credentials.callId!=='fv_'+room.id)throw Error('Wrong host credentials');
           client=makeClient(credentials,user);
           call=client.call('livestream',credentials.callId);
-          await call.getOrCreate({data:{members:[{user_id:user.id,role:'host'}]}});assertActive();
-          await call.camera.enable();await call.microphone.enable();assertActive();
-          await call.join({create:false});assertActive();
-          attemptedLive=true;await call.goLive();live=true;assertActive();
+          progress('create');await call.getOrCreate({data:{members:[{user_id:user.id,role:'host'}]}});assertActive();
+          progress('media');await call.camera.enable();await call.microphone.enable();assertActive();
+          progress('join');await call.join({create:false});assertActive();
+          progress('capture');await verifyCapture(call);assertActive();
+          progress('publish');attemptedLive=true;await call.goLive();live=true;assertActive();
           timer=scheduler.setInterval(()=>{
             if(cancelled||!live||heartbeat)return;
             heartbeat=roomData.heartbeat(room,controller.signal).catch(error=>{
@@ -44,7 +47,7 @@ export function createHostTransport({roomData,getCredentials,makeClient,user,dra
           onJoined({room,client,call});
         }catch(error){
           try{await release();}catch(cleanupError){if(!cancelled)onError(cleanupError);}
-          if(!cancelled)onError(error);
+          if(!cancelled)onError(error,phase);
         }
       })();
       return started;
