@@ -1,4 +1,4 @@
-import React,{useEffect,useState} from 'react';
+import React,{useEffect,useRef,useState} from 'react';
 import {StreamVideoClient,StreamVideo,StreamCall,ParticipantView,useCallStateHooks} from '@stream-io/video-react-sdk';
 import '@stream-io/video-react-sdk/dist/css/styles.css';
 import {issueStreamCredentials} from './stream-credentials.mjs';
@@ -6,10 +6,20 @@ import {createViewerTransport} from './viewer-transport.mjs';
 import './viewer-live.css';
 import {useLiveTaps,useLiveFollow} from './live-interactions.jsx';
 import {LiveComments} from './live-comments.jsx';
+import {useCohost} from './use-cohost.jsx';
+import {CohostStage} from './cohost-stage.jsx';
+import {ViewerCohostMenu} from './cohost-menu.jsx';
+import './host-live.css';
 
-function LiveVideo({room,data,client,user,onExit}){
-  const {useParticipants,useCallSession}=useCallStateHooks();
+function LiveVideo({room,data,client,user,call,onExit}){
+  const {useParticipants,useCallSession,useCameraState,useMicrophoneState}=useCallStateHooks();
   const participants=useParticipants();
+  const cohost=useCohost({call,client,room,user,data,participants});
+  const camera=useCameraState(),mic=useMicrophoneState();
+  const [menu,setMenu]=useState(false),[flipping,setFlipping]=useState(false),[deviceError,setDeviceError]=useState('');
+  const lock=useRef(false);
+  async function device(action,flip=false){if(lock.current||!cohost.ownActive)return;lock.current=true;setDeviceError('');if(flip)setFlipping(true);try{await action();}catch{setDeviceError('Could not change device setting.');}finally{lock.current=false;if(flip)setFlipping(false);}}
+  const leave=async()=>{await cohost.dispose();onExit();};
   const {total,tap}=useLiveTaps(data,room,true);
   const follow=useLiveFollow(data,room,user);
   const session=useCallSession();
@@ -18,16 +28,18 @@ function LiveVideo({room,data,client,user,onExit}){
   const ended=Boolean(session?.live_ended_at||session?.ended_at);
   useEffect(()=>{if(ended)onExit();},[ended,onExit]);
   return <div className="fv-live-canvas">
-    {host?<ParticipantView participant={host} trackType="videoTrack" ParticipantViewUI={null}/>:<div className="fv-live-wait" role="status">Connecting to creator…</div>}
+    <CohostStage activeId={cohost.activeId} hostId={room.host.id} participants={participants} hostProfile={room.host} guestTransitioning={cohost.ownActive&&(flipping||camera.status!=='enabled')} guestCoins={cohost.coins}>{host?<ParticipantView participant={host} trackType="videoTrack" ParticipantViewUI={null}/>:<div className="fv-live-wait" role="status">Connecting to creator…</div>}</CohostStage>
     <button type="button" className="fv-live-tap-stage" aria-label="Send a heart" onClick={tap}/>
     <header className="fv-live-header">
       <div className="fv-live-identity">{room.host.avatar&&<img src={room.host.avatar} alt=""/>}<strong>{room.host.name}</strong>{follow.following!==null&&<button type="button" className="fv-live-follow" disabled={follow.busy} onClick={follow.toggle}>{follow.following?'Following':'Follow'}</button>}</div>
       <span className="fv-live-count" aria-label="Viewers">{Number.isSafeInteger(count)?count:'—'}</span>
-      <button className="fv-live-exit" type="button" aria-label="Leave live" onClick={onExit}>×</button>
+      <button className="fv-live-exit" type="button" aria-label="Leave live" onClick={leave}>×</button>
     </header>
     <div className="fv-live-hearts" aria-label="Hearts">♥ {total??'—'}</div>
     <LiveComments client={client} data={data} room={room} user={user}/>
-    {follow.error&&<p className="fv-live-feedback" role="alert">{follow.error}</p>}
+    {(menu||cohost.invite)&&<div className="fv-host-options">{cohost.ownActive&&<><button onClick={()=>device(()=>call.camera.toggle())}>{camera.status==='enabled'?'Turn camera off':'Turn camera on'}</button><button onClick={()=>device(()=>call.microphone.toggle())}>{mic.status==='enabled'?'Mute microphone':'Unmute microphone'}</button><button disabled={flipping} onClick={()=>device(()=>call.camera.flip(),true)}>Flip camera</button></>}<ViewerCohostMenu cohost={cohost} call={call}/></div>}
+    {(cohost.allowed||cohost.ownActive||cohost.invite)&&<div className="fv-host-toolbar"><button type="button" aria-label="Live controls" className="fv-host-menu" onClick={()=>setMenu(v=>!v)}>F</button></div>}
+    {(follow.error||cohost.error||deviceError)&&<p className="fv-live-feedback" role="alert">{follow.error||cohost.error||deviceError}</p>}
   </div>;
 }
 export function ViewerLive({room,client,user,data,onExit}){
@@ -44,5 +56,5 @@ export function ViewerLive({room,client,user,data,onExit}){
     return ()=>{void transport.dispose();};
   },[room.id,user.id,client,attempt]);
   if(!state.call)return <div className="fv-live-canvas"><div className="fv-live-wait">{state.error?<><p role="alert">Could not join this live.</p><button onClick={()=>setAttempt(n=>n+1)}>Retry</button></>:<p role="status">Connecting…</p>}<button onClick={onExit}>Back</button></div></div>;
-  return <StreamVideo client={state.client}><StreamCall call={state.call}><LiveVideo room={room} data={data} client={client} user={user} onExit={onExit}/></StreamCall></StreamVideo>;
+  return <StreamVideo client={state.client}><StreamCall call={state.call}><LiveVideo room={room} data={data} client={client} user={user} call={state.call} onExit={onExit}/></StreamCall></StreamVideo>;
 }
