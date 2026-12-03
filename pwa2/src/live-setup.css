@@ -13,3 +13,6 @@
 .fv-setup-identity strong,.fv-setup-identity small {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .fv-setup-identity small {color:#aea2b8;font-size:12px;}
 .fv-live-setup form {margin-top:20px;}
+
+.fv-go-live {background:#ff315f;min-height:54px;font-weight:800;}
+.fv-live-setup .native-edit button+button {margin-top:8px;background:#35283f;}
