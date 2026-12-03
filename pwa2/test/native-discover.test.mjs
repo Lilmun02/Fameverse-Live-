@@ -29,3 +29,11 @@ test('native Discover surface contains real filtering and live title search',()=
   assert.match(source,/following\.has\(profile\.id\)/);
   assert.match(source,/native-discover-grid/);
 });
+
+test('Discover has a native profile entry and account-gated direct follow action',()=>{
+  assert.match(source,/className="fv-discover-profile" aria-label="Open profile"/);
+  assert.match(source,/data\.toggleFollow\(profile\.id,!following,controller\.signal\)/);
+  assert.match(source,/allowed=\{accepted\}/);
+  assert.match(source,/if\(!allowed\|\|pending\.current\)return/);
+  assert.match(source,/following=\{overrides\[p\.id\]\?\?result\.following\.has\(p\.id\)\}/);
+});
