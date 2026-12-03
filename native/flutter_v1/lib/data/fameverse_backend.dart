@@ -2,6 +2,8 @@ import 'dart:typed_data';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'fv_discover_viewer_counts.dart';
+
 class FvIdentity {
   const FvIdentity({required this.id, required this.email});
 
@@ -73,6 +75,7 @@ class FvLiveRoom {
     required this.title,
     required this.fameTaps,
     required this.host,
+    this.viewerCount,
     this.goal = '',
     this.wishlistGiftIds = const [],
   });
@@ -82,6 +85,7 @@ class FvLiveRoom {
   final String title;
   final int fameTaps;
   final FvProfile host;
+  final int? viewerCount;
   final String goal;
   final List<String> wishlistGiftIds;
 
@@ -428,7 +432,11 @@ class SupabaseFameverseBackend implements FameverseBackend {
       },
     );
 
-    return (data as List? ?? const []).map((raw) {
+    final rows = data as List? ?? const [];
+    final counts = rows.isEmpty
+        ? <String, int>{}
+        : await fvLoadDiscoverViewerCounts(_client, excludeUserId);
+    return rows.map((raw) {
       final room = Map<String, dynamic>.from(raw as Map);
       final hostUserId = room['host_user_id'] as String;
       final rawWishlist = room['wishlist_gift_ids'];
@@ -443,6 +451,7 @@ class SupabaseFameverseBackend implements FameverseBackend {
             ? rawWishlist.map((item) => item.toString()).toList()
             : const [],
         fameTaps: (room['fame_taps'] as num?)?.toInt() ?? 0,
+        viewerCount: counts[room['room_id']],
         host: _profileFromRpcMap(room, prefix: 'host_'),
       );
     }).toList();
