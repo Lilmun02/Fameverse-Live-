@@ -149,3 +149,16 @@ body:has(.community-app) { padding: 0; }
 .fv-settings-section .native-settings-group .fv-settings-row-text {flex:1;min-width:0;display:grid;gap:4px;font-size:14px;color:#fff;}
 .fv-settings-row-text small {color:#afa0ba;font-size:11px;font-weight:400;}
 .fv-settings-description {color:#bfb3c8;font-size:13px;line-height:1.5;}
+
+.native-discover-top>div {flex:1;min-width:0;}
+.native-discover-top .fv-discover-profile {width:42px;height:42px;min-height:42px;border-radius:50%;padding:0;display:grid;place-items:center;flex-shrink:0;}
+.fv-discover-profile .community-avatar {width:40px;height:40px;}
+.fv-discover-profile svg {width:22px;height:22px;}
+.fv-discover-creator {display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px;border:1px solid #33263f;border-radius:18px;background:#1c1524;}
+.fv-discover-identity {display:flex;flex:1;min-width:0;gap:10px;align-items:center;text-align:left;background:transparent;padding:0;}
+.fv-discover-identity>span:last-child {display:grid;min-width:0;gap:4px;}
+.fv-discover-identity strong,.fv-discover-identity small {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.fv-discover-identity small {color:#bfb3c8;font-size:11px;}
+.fv-discover-follow {width:auto;min-height:34px;padding:6px 12px;background:#7939b8;border-radius:999px;font-size:12px;flex-shrink:0;}
+.fv-discover-follow[aria-pressed=true] {background:#34253e;}
+.fv-discover-creator [role=alert] {width:100%;color:#ffcfdf;font-size:12px;margin:0;}
