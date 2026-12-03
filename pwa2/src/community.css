@@ -31,3 +31,27 @@ body:has(.community-app) { padding: 0; }
 .community-nav button { display: grid; place-items: center; gap: 5px; min-width: 0; padding: 8px 4px; background: transparent; color: #baafc6; }
 .community-nav button[aria-current="page"] { color: #d4a1ff; background: #2b1b39; }
 .community-nav svg { width: 23px; height: 23px; }
+
+.native-profile-heading {display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;}
+.native-profile-heading small {color:#c982ff;font-size:10px;font-weight:900;letter-spacing:2px;}
+.native-profile-heading h1 {margin:2px 0 0;font-weight:900;}
+.native-profile-actions {display:flex;gap:4px;}
+.native-profile-actions button {width:44px;min-height:44px;padding:9px;background:transparent;display:grid;place-items:center;}
+.native-hero {position:relative;height:182px;display:flex;align-items:flex-end;justify-content:center;margin-bottom:18px;}
+.native-banner {position:absolute;inset:0 0 54px;border:1px solid #6e348a;border-radius:26px;background:linear-gradient(135deg,#321342,#1a0d22,#0b080e);}
+.native-avatar {position:relative;width:112px;height:112px;border:2px solid #a84eff;border-radius:50%;padding:3px;background:#291934;box-shadow:0 0 24px #5d1d8e66;display:grid;place-items:center;font-weight:900;font-size:28px;overflow:hidden;}
+.native-avatar img {width:100%;height:100%;border-radius:50%;object-fit:cover;}
+.native-hero.public {height:112px;}
+.native-hero.public .native-banner {display:none;}
+.native-identity {text-align:center;}
+.native-identity h2 {font-size:29px;font-weight:900;line-height:1.15;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.native-identity p {margin:4px 0 13px;line-height:1.4;}
+.native-stats {display:grid;grid-template-columns:repeat(3,1fr);margin:22px 0 14px;border:1px solid #33243c;border-radius:20px;background:#141016;padding:16px 0;text-align:center;}
+.native-stats div {display:grid;gap:3px;min-width:0;border-right:1px solid #32263a;}
+.native-stats div:last-child {border:0;}
+.native-stats strong {font-size:18px;font-weight:900;}
+.native-stats small {font-size:11px;color:#9e92a2;}
+.native-primary {min-height:50px;border:1px solid #b56cff;border-radius:16px;background:#7b3bc3;font-weight:900;}
+.native-primary.following {background:#211827;border-color:#4a3655;}
+.native-edit {background:#171019;border:1px solid #3d2a48;border-radius:16px;padding:16px;}
+.native-edit textarea {font:inherit;resize:vertical;background:#170d20;border:1px solid #64506f;color:white;border-radius:12px;padding:12px;width:100%;}

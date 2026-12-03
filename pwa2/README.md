@@ -8,10 +8,10 @@ React PWA with Stream Video SDK, shared Supabase authentication and existing wal
 
 ## Payout integration gate
 
-Reuse verified existing server-side payout contracts; do not create a second wallet or trust client-calculated balances. Existing repository contains PayPal payout processing and synchronization functions; Manus handoff and actual sandbox acceptance remain unverified. Audit creator request RPC, ledger reservation, ownership, policy eligibility, idempotency, refund holds and terminal reconciliation before enabling requests. Keep payout execution disabled until sandbox and owner acceptance. Do not change existing payout provider or historical ledger entries. Verify the server-side 70/30 calculation and rounding basis before enabling gifts; never apply a second split to already credited earnings.
+Reuse verified existing server-side payout contracts; do not create a second wallet or trust client-calculated balances. Stripe is the approved provider for web coin purchases and creator payouts. Do not include alternate payout providers or native in-app purchase flows. Provider contracts and sandbox acceptance must be verified before exposing payments. Audit creator request RPC, ledger reservation, ownership, policy eligibility, idempotency, refund holds and terminal reconciliation before enabling requests. Keep payout execution disabled until sandbox and owner acceptance. Do not modify production payment contracts or historical ledger entries without approval. Verify the server-side 70/30 calculation and rounding basis before enabling gifts; never apply a second split to already credited earnings.
 
 ## Continuous hardening
 
 For each repair: reproduce, identify root cause, fix, add regression test, challenge the test with controlled negative cases, verify CI, then obtain physical Android/iPhone and owner acceptance before LOCKED. Separate Codemagic workflow and Vercel deployment are proposed; no automatic production publishing. Require website isolation, payment invariants and browser/device acceptance.
 
-Status: OPEN. This document establishes scope only; no runtime implementation or payout readiness is claimed.
+Status: OPEN — private development, not release-ready. Match native UI and behavior; hide unfinished features from release. No public deployment until the complete required experience is verified.

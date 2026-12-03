@@ -32,6 +32,14 @@ async function verifyAccount(client, userId) {
   return session.access_token;
 }
 
+export function normalizeProfileEdit(fields) {
+  const display_name = String(fields.display_name ?? '').trim();
+  const username = String(fields.username ?? '').trim().toLowerCase();
+  const bio = String(fields.bio ?? '').trim();
+  if (!display_name || display_name.length > 40 || bio.length > 160 || (username && !/^[a-z0-9_]{3,24}$/.test(username))) throw Error('Invalid profile fields');
+  return { display_name, username: username || null, bio };
+}
+
 export function createCommunityData(client, userId) {
   async function read(query, signal) {
     const token = await verifyAccount(client, userId);
@@ -41,7 +49,54 @@ export function createCommunityData(client, userId) {
     if (result.error) throw result.error;
     return result.data;
   }
+  async function requireAccepted(signal) {
+    const raw = await read(() => client.rpc('get_my_fameverse_policy_status', { p_policy_version: '2026-10' }), signal);
+    const row = Array.isArray(raw) ? raw[0] : raw;
+    if (row?.user_id !== userId || row.policy_version !== '2026-10' || row.decision !== 'accepted') throw Error('Current policy acceptance required');
+  }
+  async function connections(id, signal) {
+    // Page explicitly; PostgREST's default row cap must not undercount large profiles.
+    async function collect(column, filter) {
+      const ids = new Set();
+      for (let offset = 0; offset < 100000; offset += 500) {
+        const rows = await read(() => client.from('follows').select(column).eq(filter, id).order(column).range(offset, offset + 499), signal);
+        if (!Array.isArray(rows)) throw Error('Connections unavailable');
+        for (const row of rows) {
+          if (typeof row[column] !== 'string') throw Error('Invalid connection');
+          ids.add(row[column]);
+        }
+        if (rows.length < 500) return ids;
+      }
+      throw Error('Connection count exceeds safe limit');
+    }
+    const [followers, following] = await Promise.all([collect('follower_id','following_id'), collect('following_id','follower_id')]);
+    return { followers: followers.size, following: following.size, friends: [...followers].filter(id => following.has(id)).length };
+  }
+  async function relationship(id, signal) {
+    if (id === userId) return false;
+    const row = await read(() => client.from('follows').select('following_id').eq('follower_id',userId).eq('following_id',id).maybeSingle(),signal);
+    return row?.following_id === id;
+  }
   return {
+    connections,
+    relationship,
+    async toggleFollow(id, following, signal) {
+      if (!id || id === userId || typeof following !== 'boolean') throw Error('Invalid follow target');
+      await requireAccepted(signal);
+      if (following) {
+        await read(() => client.from('follows').upsert({follower_id:userId,following_id:id},{onConflict:'follower_id,following_id',ignoreDuplicates:true}),signal);
+      } else {
+        await read(() => client.from('follows').delete().eq('follower_id',userId).eq('following_id',id),signal);
+      }
+      if (await relationship(id,signal) !== following) throw Error('Follow change not verified');
+    },
+    async saveProfile(fields, signal) {
+      const changes = normalizeProfileEdit(fields);
+      await requireAccepted(signal);
+      const row = await read(() => client.from('profiles').update(changes).eq('id',userId).select(profileFields).single(),signal);
+      if (row?.id !== userId || row.display_name !== changes.display_name || row.username !== changes.username || (row.bio || '') !== changes.bio) throw Error('Profile save not verified');
+      return profileFromRow(row);
+    },
     async profile(id, signal) {
       const row = await read(() => client.from('profiles').select(profileFields).eq('id', id).maybeSingle(), signal);
       return profileFromRow(row);

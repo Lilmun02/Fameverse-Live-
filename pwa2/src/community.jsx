@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { createCommunityData, filterCreators } from './community-data.mjs';
 import './community.css';
+import { NativeProfile } from './native-profile.jsx';
 
 const nav = [['home','Home'],['discover','Discover'],['live','Live'],['profile','Profile']];
 const icons = {
@@ -57,11 +58,7 @@ function Discover({ data, onOpen }) {
     }}</DataPanel>
   </>;
 }
-function ProfileCard({ profile }) {
-  if (!profile) return <p className="community-message">Profile unavailable.</p>;
-  return <div className="profile-card"><Avatar profile={profile} large/><h2>{profile.name}</h2>{profile.username && <p className="muted">@{profile.username}</p>}{profile.bio && <p>{profile.bio}</p>}</div>;
-}
-function AccountSettings({ data, client }) {
+function AccountSettings({ data, client, user }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   async function signOut() {
@@ -79,7 +76,7 @@ function AccountSettings({ data, client }) {
       accepted:'Current agreement accepted.', declined:'Current agreement declined. Feature access is restricted.',
       unsigned:'Current agreement needs a response in the native app.', unavailable:'Policy status unavailable.',
     })[status]}</p>}</DataPanel>
-    <h2>Account & security</h2><button disabled={busy} onClick={signOut}>{busy ? 'Signing out…' : 'Sign out'}</button>
+    <h2>Account & security</h2><p className="community-message">{user.email || 'Signed in'}</p><button disabled={busy} onClick={signOut}>{busy ? 'Signing out…' : 'Sign out'}</button>
     {error && <p role="alert">{error}</p>}</>;
 }
 function Inbox({ data }) {
@@ -89,20 +86,19 @@ function Inbox({ data }) {
 }
 export function CommunityApp({ client, user }) {
   const data = useMemo(() => createCommunityData(client, user.id), [client, user.id]);
-  const loadOwnProfile = useMemo(() => signal => data.profile(user.id, signal), [data, user.id]);
   const [tab, setTab] = useState('home');
   const [selected, setSelected] = useState(null);
   const openCreator = profile => setSelected(profile);
   const navigate = page => { setSelected(null); setTab(page); };
   return <div className="community-app">
-    <header className="community-header"><button className="community-brand" onClick={() => navigate('home')}><img src="/icon.svg" alt="" width="30" height="30"/>FAMEVERSE <span>LIVE</span></button><button className="community-inbox" onClick={() => navigate('inbox')}>Inbox</button></header>
+    <header className="community-header"><button className="community-brand" onClick={() => navigate('home')}><img src="/icon.svg" alt="" width="30" height="30"/>FAMEVERSE <span>LIVE</span></button></header>
     <main className="community-main">
-      {selected ? <><button className="community-back" onClick={() => setSelected(null)}>‹ Back</button><ProfileCard key={selected.id} profile={selected}/></> :
+      {selected ? <><button className="community-back" onClick={() => setSelected(null)}>‹ Back</button><NativeProfile key={selected.id} id={selected.id} data={data} own={selected.id===user.id} onInbox={()=>navigate('inbox')} onSettings={()=>navigate('settings')}/></> :
         tab === 'home' ? <><h1>For You</h1><p className="muted">Explore who's live on Fameverse.</p><DataPanel load={data.rooms}>{rooms => <RoomList rooms={rooms} onOpen={openCreator}/>}</DataPanel><button className="community-link" onClick={() => navigate('discover')}>Discover creators</button></> :
         tab === 'discover' ? <Discover data={data} onOpen={openCreator}/> :
         tab === 'live' ? <><h1>Live</h1><p className="muted">Active livestreams</p><DataPanel load={data.rooms}>{rooms => <RoomList rooms={rooms} onOpen={openCreator}/>}</DataPanel><p className="community-message">Video playback and hosting are not enabled in this development build.</p></> :
-        tab === 'profile' ? <><h1>Profile</h1><DataPanel load={loadOwnProfile}>{profile => <ProfileCard profile={profile}/>}</DataPanel><button className="community-link" onClick={() => navigate('settings')}>Settings</button><button className="community-link" onClick={() => navigate('inbox')}>Inbox</button></> :
-        tab === 'settings' ? <><button className="community-back" onClick={() => navigate('profile')}>‹ Profile</button><AccountSettings data={data} client={client}/></> : <Inbox data={data}/>}
+        tab === 'profile' ? <NativeProfile key={user.id} data={data} id={user.id} own onInbox={()=>navigate('inbox')} onSettings={()=>navigate('settings')}/> :
+        tab === 'settings' ? <><button className="community-back" onClick={() => navigate('profile')}>‹ Profile</button><AccountSettings data={data} client={client} user={user}/></> : <><button className="community-back" onClick={()=>navigate('profile')}>‹ Profile</button><Inbox data={data}/></>}
     </main>
     <nav className="community-nav" aria-label="Primary">{nav.map(([key,label]) => <button key={key} aria-current={tab === key && !selected ? 'page' : undefined} onClick={() => navigate(key)}><NavIcon name={key}/><small>{label}</small></button>)}</nav>
   </div>;
