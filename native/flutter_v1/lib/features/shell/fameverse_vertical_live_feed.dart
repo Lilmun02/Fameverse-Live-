@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../data/fameverse_backend.dart';
 import '../../data/fameverse_live_backend.dart';
 import '../live/stream_viewer_live_screen.dart';
+import 'fv_live_feed_order.dart';
 
 /// Home Live Feed: one actual full-screen Stream Video room at a time.
 ///
@@ -42,7 +43,10 @@ class FameverseVerticalLiveFeed extends StatefulWidget {
 enum _LiveFeedLane { forYou, following, rising }
 
 class _FameverseVerticalLiveFeedState extends State<FameverseVerticalLiveFeed> {
-  final PageController _pages = PageController();
+  final PageController _pages = PageController(keepPage: false);
+  List<String> _orderedRoomIds = const [];
+  int _pageSyncGeneration = 0;
+  bool _pageSyncPending = false;
   _LiveFeedLane _lane = _LiveFeedLane.forYou;
   int _activeIndex = 0;
   String? _activeRoomId;
@@ -67,16 +71,39 @@ class _FameverseVerticalLiveFeedState extends State<FameverseVerticalLiveFeed> {
           : 0;
       return (right.fameTaps + rightBoost).compareTo(left.fameTaps + leftBoost);
     });
-    return rooms;
+    final byId = {for (final room in rooms) room.id: room};
+    return fvRetainLiveFeedOrder(
+      _orderedRoomIds,
+      rooms.map((room) => room.id),
+    ).map((id) => byId[id]!).toList();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _orderedRoomIds = _rooms.map((room) => room.id).toList();
+  }
+
+  void _syncPage() {
+    final generation = ++_pageSyncGeneration;
+    _pageSyncPending = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || generation != _pageSyncGeneration) return;
+      if (_pages.hasClients) _pages.jumpToPage(_activeIndex);
+      _pageSyncPending = false;
+    });
   }
 
   @override
   void didUpdateWidget(covariant FameverseVerticalLiveFeed oldWidget) {
     super.didUpdateWidget(oldWidget);
     final rooms = _rooms;
+    _orderedRoomIds = rooms.map((room) => room.id).toList();
     if (rooms.isEmpty) {
       _activeRoomId = null;
       _activeIndex = 0;
+      _pageSyncGeneration++;
+      _pageSyncPending = false;
       return;
     }
     final selected = rooms.indexWhere((room) => room.id == _activeRoomId);
@@ -85,9 +112,7 @@ class _FameverseVerticalLiveFeedState extends State<FameverseVerticalLiveFeed> {
         : _activeIndex.clamp(0, rooms.length - 1).toInt();
     if (next != _activeIndex) {
       _activeIndex = next;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && _pages.hasClients) _pages.jumpToPage(_activeIndex);
-      });
+      _syncPage();
     }
     _activeRoomId = rooms[_activeIndex].id;
   }
@@ -97,15 +122,16 @@ class _FameverseVerticalLiveFeedState extends State<FameverseVerticalLiveFeed> {
     setState(() {
       _lane = lane;
       _activeIndex = 0;
+      _orderedRoomIds = const [];
       final nextRooms = _rooms;
+      _orderedRoomIds = nextRooms.map((room) => room.id).toList();
       _activeRoomId = nextRooms.isEmpty ? null : nextRooms.first.id;
     });
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && _pages.hasClients) _pages.jumpToPage(0);
-    });
+    _syncPage();
   }
 
   void _onPageChanged(int index) {
+    if (_pageSyncPending) return;
     final rooms = _rooms;
     if (index < 0 || index >= rooms.length) return;
     setState(() {
