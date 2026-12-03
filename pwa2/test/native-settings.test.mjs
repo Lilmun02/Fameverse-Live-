@@ -54,3 +54,12 @@ test('wrong-account save receipt is not accepted',async()=>{
   const f=fixture({mismatch:true});
   await assert.rejects(f.data.saveLiveDraft({title:'New',goal:''},signal()),/not verified/);
 });
+
+test('owner correction removes Live preferences from Settings but preserves Live setup',async()=>{
+  const {readFileSync}=await import('node:fs');
+  const read=name=>readFileSync(new URL('../src/'+name,import.meta.url),'utf8');
+  const settings=read('native-settings.jsx');
+  assert.doesNotMatch(settings,/Live preferences|LivePreferences|LiveDraftEditor|saveLiveDraft|key:'live'|page==='live'/);
+  assert.match(read('community.jsx'),/tab === 'live' \? <LiveSetup/);
+  assert.match(read('live-setup.jsx'),/data\.saveLiveDraft/);
+});
