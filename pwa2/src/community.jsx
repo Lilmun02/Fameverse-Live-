@@ -53,21 +53,35 @@ function RoomList({ rooms, onOpen }) {
 function Discover({ data, onOpen }) {
   const [ranksOpen, setRanksOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const [submitted, setSubmitted] = useState('');
-  const [revision, setRevision] = useState(0);
-  const load = useMemo(() => submitted ? signal => data.searchCreators(submitted, signal) : data.creators, [data, submitted]);
-  return <><h1>Discover</h1><p className="muted">Find Fameverse creators.</p>
-    <button type="button" className="community-link" onClick={()=>setRanksOpen(true)}>Ranks</button>
+  const [submitted,setSubmitted]=useState('');
+  const [filter,setFilter]=useState('All');
+  const [revision,setRevision]=useState(0);
+  const load=useMemo(()=>async signal=>{
+    const [rooms,creators,following]=await Promise.all([
+      filter==='Creators'?Promise.resolve([]):data.rooms(signal),
+      filter==='Live'?Promise.resolve([]):data.discoverCreators(submitted,signal),
+      filter==='Following'?data.followingIds(signal):Promise.resolve(null)
+    ]);
+    const needle=submitted.toLowerCase().replace(/^@/,'');
+    const matches=values=>!needle||values.some(value=>String(value||'').toLowerCase().includes(needle));
+    const filteredRooms=rooms.filter(room=>matches([room.title,room.host.name,room.host.username])&&(!following||following.has(room.host.id)));
+    const filteredCreators=creators.filter(profile=>!following||following.has(profile.id));
+    if(filter==='Rising')filteredCreators.sort((a,b)=>(a.followerCount??Infinity)-(b.followerCount??Infinity));
+    else filteredCreators.sort((a,b)=>(b.followerCount??-1)-(a.followerCount??-1));
+    return {rooms:filteredRooms,creators:filteredCreators};
+  },[data,submitted,filter]);
+  return <>
+    <header className="native-discover-top"><div><small>FAMEVERSE</small><h1>Discover</h1><p>Search on purpose. Find somebody new.</p></div>
+      <button type="button" className="community-link" onClick={()=>setRanksOpen(true)}>Ranks</button></header>
     {ranksOpen&&<RankingsSheet data={data} onClose={()=>setRanksOpen(false)}/>}
-    <form onSubmit={e => { e.preventDefault(); setSubmitted(query.trim()); setRevision(n => n+1); }}>
-      <label className="community-search">Search creators<input type="search" maxLength={80} value={query} onChange={e => setQuery(e.target.value)} placeholder="Name or username"/></label>
-      <button type="submit">Search</button>
-      {submitted && <button type="button" className="community-link" onClick={() => {setQuery('');setSubmitted('');}}>Clear search</button>}
+    <form className="native-discover-search" onSubmit={e=>{e.preventDefault();setSubmitted(query.trim());setRevision(n=>n+1);}}>
+      <input aria-label="Search creators, handles or live titles" type="search" maxLength={80} value={query} onChange={e=>{setQuery(e.target.value);if(!e.target.value)setSubmitted('');}} placeholder="Search creators, handles or live titles"/>
+      <button type="submit" aria-label="Search">⌕</button>
     </form>
-    <h2>{submitted ? 'Search results' : 'Recommended creators'}</h2>
-    <DataPanel key={submitted + ':' + revision} load={load}>{creators => <>
-      {submitted && creators.length === 50 && <p className="muted">Showing up to 50 matches. Refine your search for more specific results.</p>}
-      {creators.length ? <div className="community-list">{creators.map(p => <CreatorRow key={p.id} profile={p} onOpen={onOpen}/>)}</div> : <p className="community-message">{submitted ? 'No matching creators.' : 'No recommended creators right now.'}</p>}
+    <div className="native-discover-filters" role="group" aria-label="Discover filters">{['All','Live','Creators','Rising','Following'].map(label=><button key={label} type="button" aria-pressed={filter===label} onClick={()=>setFilter(label)}>{label}</button>)}</div>
+    <DataPanel key={filter+':'+submitted+':'+revision} load={load}>{result=><>
+      {filter!=='Creators'&&<><div className="native-home-section"><small>LIVE NOW</small><h2>{submitted?'Live matches':'Streams to explore'}</h2></div>{result.rooms.length?<div className="native-discover-grid">{result.rooms.map(room=><article className="live-card" key={room.id}><span className="live-indicator">LIVE</span><h3>{room.title}</h3><CreatorRow profile={room.host} onOpen={onOpen}/></article>)}</div>:<p className="community-message">No matching live rooms</p>}</>}
+      {filter!=='Live'&&<><div className="native-home-section"><small>{filter==='Rising'?'RISING CREATORS':'PEOPLE'}</small><h2>{submitted?'Creator matches':'Creators to discover'}</h2></div>{result.creators.length?<div className="community-list">{result.creators.map(p=><CreatorRow key={p.id} profile={p} onOpen={onOpen}/>)}</div>:<p className="community-message">No creators in this filter yet</p>}</>}
     </>}</DataPanel>
   </>;
 }
