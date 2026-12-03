@@ -53,6 +53,14 @@ test('isolated mobile Live components preserve responsive header, stage and call
       assert.equal(layout.scrollWidth<=layout.innerWidth,true,'no horizontal overflow');
       assert.equal(await page.getByLabel('Viewers').innerText(),'42');
       assert.match(await page.getByLabel('Hearts').innerText(),/137/);
+      if(view!=='cohost'){
+        const video=page.locator('.fv-live-canvas video').first();
+        await video.waitFor({state:'visible'});
+        await page.waitForFunction(()=>{const v=document.querySelector('.fv-live-canvas video');return v?.readyState>=2&&v.videoWidth>0&&getComputedStyle(v).visibility==='visible';});
+        const geometry=await video.evaluate(v=>({rect:v.getBoundingClientRect().toJSON(),fit:getComputedStyle(v).objectFit,stage:v.closest('.fv-live-canvas').getBoundingClientRect().toJSON()}));
+        for(const edge of ['x','y','width','height'])assert.ok(Math.abs(geometry.rect[edge]-geometry.stage[edge])<1,'solo video '+edge+' must match stage');
+        assert.equal(geometry.fit,'cover','solo portrait media cannot letterbox');
+      }
       if(view==='cohost'){
         const boxes=await page.locator('.fv-cohost-square').all();
         assert.equal(boxes.length,2);
