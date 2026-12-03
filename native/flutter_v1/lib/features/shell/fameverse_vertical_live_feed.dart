@@ -224,6 +224,11 @@ class _FameverseVerticalLiveFeedState extends State<FameverseVerticalLiveFeed> {
           controller: _pages,
           scrollDirection: Axis.vertical,
           itemCount: rooms.length,
+          findChildIndexCallback: (key) {
+            if (key is! ValueKey<String>) return null;
+            final index = rooms.indexWhere((room) => room.id == key.value);
+            return index < 0 ? null : index;
+          },
           onPageChanged: _onPageChanged,
           itemBuilder: (context, index) {
             final room = rooms[index];
@@ -231,6 +236,7 @@ class _FameverseVerticalLiveFeedState extends State<FameverseVerticalLiveFeed> {
             // Video uses a shared client that disconnects on route disposal.
             if (index != _activeIndex) {
               return ColoredBox(
+                key: ValueKey(room.id),
                 color: const Color(0xFF120D19),
                 child: Center(
                   child: Text(
@@ -244,7 +250,7 @@ class _FameverseVerticalLiveFeedState extends State<FameverseVerticalLiveFeed> {
               );
             }
             return NativeViewerLiveScreen(
-              key: ValueKey('active-live-${room.id}'),
+              key: ValueKey(room.id),
               backend: widget.backend,
               liveBackend: widget.liveBackend,
               identity: widget.identity,

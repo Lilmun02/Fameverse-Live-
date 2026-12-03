@@ -19,6 +19,8 @@ void main() {
     expect(feed, contains('scrollDirection: Axis.vertical'));
     expect(feed, contains('NativeViewerLiveScreen('));
     expect(feed, contains('onPageChanged: _onPageChanged'));
+    expect(feed, contains('findChildIndexCallback: (key)'));
+    expect(feed, contains('key: ValueKey(room.id)'));
     expect(feed, contains('onExitFeed: _onLeave'));
     expect(feed, contains('if (index != _activeIndex)'));
     expect(shell, contains('if (_tab == 0 && _rooms.isNotEmpty)'));
