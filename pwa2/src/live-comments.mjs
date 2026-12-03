@@ -7,21 +7,25 @@ export function normalizeComment(payload){
   return {id:payload.id,userId:payload.userId,text};
 }
 export function createCommentReceiver({lookup,onComment,limit=500}){
-  const seen=new Set();
+  if(!Number.isSafeInteger(limit)||limit<1)throw Error('Invalid comment history limit');
+  const seen=new Set(),pending=new Set();
   let active=true;
   return {
     async receive(payload){
       const message=normalizeComment(payload);
-      if(!active||!message||seen.has(message.id)||seen.size>=limit)return false;
-      seen.add(message.id);
+      if(!active||!message||seen.has(message.id)||pending.has(message.id)||pending.size>=limit)return false;
+      pending.add(message.id);
       try{
         const profile=await lookup(message.userId);
         if(!active||profile?.id!==message.userId)return false;
-        onComment({...message,user:profile.name});
+        if(seen.size>=limit)seen.delete(seen.values().next().value);
+        seen.add(message.id);
+        onComment({...message,user:profile.name,...(Number.isSafeInteger(profile.gifterLevel)&&profile.gifterLevel>0?{gifterLevel:profile.gifterLevel}:{})});
         return true;
       }catch{return false;}
+      finally{pending.delete(message.id);}
     },
-    close(){active=false;seen.clear();}
+    close(){active=false;seen.clear();pending.clear();}
   };
 }
 export function makeComment({profile,text,id=crypto.randomUUID(),gifterLevel}){
