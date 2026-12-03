@@ -7,8 +7,9 @@ import {issueStreamCredentials} from './stream-credentials.mjs';
 import './viewer-live.css';
 import './host-live.css';
 import {useLiveTaps} from './live-interactions.jsx';
+import {LiveComments} from './live-comments.jsx';
 
-function HostStage({room,call,data,onEnd,ending,error}){
+function HostStage({room,call,data,client,user,onEnd,ending,error}){
   const {useLocalParticipant,useCallSession,useCameraState,useMicrophoneState}=useCallStateHooks();
   const local=useLocalParticipant();
   const {total}=useLiveTaps(data,room,false);
@@ -30,6 +31,7 @@ function HostStage({room,call,data,onEnd,ending,error}){
       <button type="button" className="fv-live-exit" aria-label="End live" disabled={ending} onClick={()=>setConfirm(true)}>×</button>
     </header>
     <div className="fv-live-hearts" aria-label="Hearts">♥ {total??'—'}</div>
+    <LiveComments client={client} data={data} room={room} user={user}/>
     <div className="fv-host-toolbar"><button type="button" aria-label="Live controls" className="fv-host-menu" onClick={()=>setMenu(v=>!v)}>F</button></div>
     {menu&&<div className="fv-host-options">
       <button onClick={()=>change(()=>call.camera.toggle())}>{camera.status==='enabled'?'Turn camera off':'Turn camera on'}</button>
@@ -64,5 +66,5 @@ export function HostLive({data,client,user,draft,profile,onExit}){
   },[client,user.id,data,draft,profile,onExit]);
   async function end(){if(ending)return;setEnding(true);try{await transport.current.stop();}catch{setEnding(false);}}
   if(!state.call)return <div className="fv-live-canvas"><div className="fv-live-wait">{state.loading?<p role="status">Starting live…</p>:<p role="alert">{error}</p>}<button onClick={end} disabled={ending}>{ending?'Ending…':'Back'}</button></div></div>;
-  return <StreamVideo client={state.client}><StreamCall call={state.call}><HostStage room={state.room} data={data} call={state.call} ending={ending} error={error} onEnd={end}/></StreamCall></StreamVideo>;
+  return <StreamVideo client={state.client}><StreamCall call={state.call}><HostStage room={state.room} data={data} client={client} user={user} call={state.call} ending={ending} error={error} onEnd={end}/></StreamCall></StreamVideo>;
 }
