@@ -1,10 +1,11 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { createCommunityData } from './community-data.mjs';
 import './community.css';
 import { NativeProfile } from './native-profile.jsx';
 import { NativeSettings } from './native-settings.jsx';
 import { RankingsSheet } from './rankings-sheet.jsx';
 
+const ViewerLive=lazy(()=>import('./viewer-live.jsx').then(module=>({default:module.ViewerLive})));
 const nav = [['home','Home'],['discover','Discover'],['live','Live'],['profile','Profile']];
 const icons = {
   home: <path d="M3 10.8 12 3l9 7.8v9.7H15v-6H9v6H3z"/>,
@@ -43,14 +44,14 @@ function CreatorRow({ profile, onOpen }) {
     <Avatar key={profile.id + profile.avatar} profile={profile}/><span><strong>{profile.name}</strong>{profile.username && <small>@{profile.username}</small>}</span><span aria-hidden="true">›</span>
   </button>;
 }
-function RoomList({ rooms, onOpen }) {
+function RoomList({ rooms, onOpen, onWatch }) {
   if (!rooms.length) return <p className="community-message">No creators are live right now.</p>;
   return <div className="community-list">{rooms.map(room => <article key={room.id} className="live-card">
-    <span className="live-indicator">LIVE</span><h3>{room.title}</h3>
+    <button type="button" className="live-room-open" onClick={()=>onWatch(room)}><span className="live-indicator">LIVE</span><h3>{room.title}</h3></button>
     <CreatorRow profile={room.host} onOpen={onOpen}/>
   </article>)}</div>;
 }
-function Discover({ data, onOpen }) {
+function Discover({ data, onOpen, onWatch }) {
   const [ranksOpen, setRanksOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [submitted,setSubmitted]=useState('');
@@ -80,7 +81,7 @@ function Discover({ data, onOpen }) {
     </form>
     <div className="native-discover-filters" role="group" aria-label="Discover filters">{['All','Live','Creators','Rising','Following'].map(label=><button key={label} type="button" aria-pressed={filter===label} onClick={()=>setFilter(label)}>{label}</button>)}</div>
     <DataPanel key={filter+':'+submitted+':'+revision} load={load}>{result=><>
-      {filter!=='Creators'&&<><div className="native-home-section"><small>LIVE NOW</small><h2>{submitted?'Live matches':'Streams to explore'}</h2></div>{result.rooms.length?<div className="native-discover-grid">{result.rooms.map(room=><article className="live-card" key={room.id}><span className="live-indicator">LIVE</span><h3>{room.title}</h3><CreatorRow profile={room.host} onOpen={onOpen}/></article>)}</div>:<p className="community-message">No matching live rooms</p>}</>}
+      {filter!=='Creators'&&<><div className="native-home-section"><small>LIVE NOW</small><h2>{submitted?'Live matches':'Streams to explore'}</h2></div>{result.rooms.length?<div className="native-discover-grid">{result.rooms.map(room=><article className="live-card" key={room.id}><button type="button" className="live-room-open" onClick={()=>onWatch(room)}><span className="live-indicator">LIVE</span><h3>{room.title}</h3></button><CreatorRow profile={room.host} onOpen={onOpen}/></article>)}</div>:<p className="community-message">No matching live rooms</p>}</>}
       {filter!=='Live'&&<><div className="native-home-section"><small>{filter==='Rising'?'RISING CREATORS':'PEOPLE'}</small><h2>{submitted?'Creator matches':'Creators to discover'}</h2></div>{result.creators.length?<div className="community-list">{result.creators.map(p=><CreatorRow key={p.id} profile={p} onOpen={onOpen}/>)}</div>:<p className="community-message">No creators in this filter yet</p>}</>}
     </>}</DataPanel>
   </>;
@@ -101,10 +102,10 @@ function HomeTopBar({data,userId,onProfile}) {
     <button type="button" aria-label="Open profile" onClick={onProfile}>{profile?<Avatar key={profile.id+String(profile.avatar)} profile={profile}/>:<NavIcon name="profile"/>}</button>
   </header>;
 }
-function Home({data,userId,onOpen,onDiscover,onProfile}) {
+function Home({data,userId,onOpen,onWatch,onDiscover,onProfile}) {
   return <><HomeTopBar data={data} userId={userId} onProfile={onProfile}/>
     <div className="native-home-section"><small>LIVE NOW</small><h1>Happening right now</h1></div>
-    <DataPanel load={data.rooms}>{rooms=>rooms.length?<RoomList rooms={rooms} onOpen={onOpen}/>:<div className="community-message"><strong>Nobody is live yet</strong><p>Creators will appear here as soon as they go live.</p></div>}</DataPanel>
+    <DataPanel load={data.rooms}>{rooms=>rooms.length?<RoomList rooms={rooms} onOpen={onOpen} onWatch={onWatch}/>:<div className="community-message"><strong>Nobody is live yet</strong><p>Creators will appear here as soon as they go live.</p></div>}</DataPanel>
     <div className="native-home-section"><small>DISCOVER PEOPLE</small><h2>Creators to know</h2></div>
     <DataPanel load={data.creators}>{creators=>creators.length?<div className="community-list">{creators.map(profile=><CreatorRow key={profile.id} profile={profile} onOpen={onOpen}/>)}</div>:<p className="community-message">No recommended creators right now.</p>}</DataPanel>
     <button className="community-link" onClick={onDiscover}>Discover creators</button>
@@ -119,15 +120,18 @@ export function CommunityApp({ client, user }) {
   const data = useMemo(() => createCommunityData(client, user.id), [client, user.id]);
   const [tab, setTab] = useState('home');
   const [selected, setSelected] = useState(null);
+  const [watching,setWatching]=useState(null);
+  const closeLive=React.useCallback(()=>setWatching(null),[]);
   const openCreator = profile => setSelected(profile);
   const navigate = page => { setSelected(null); setTab(page); };
+  if(watching)return <Suspense fallback={<div role="status">Connecting…</div>}><ViewerLive key={watching.id} room={watching} client={client} user={user} onExit={closeLive}/></Suspense>;
   const detail=Boolean(selected)||tab==='settings'||tab==='inbox';
   return <div className="community-app">
     <main className={'community-main'+(detail?' community-detail':'')}>
       {selected ? <><button className="community-back" onClick={() => setSelected(null)}>‹ Back</button><NativeProfile key={selected.id} id={selected.id} data={data} own={selected.id===user.id} onInbox={()=>navigate('inbox')} onSettings={()=>navigate('settings')}/></> :
-        tab === 'home' ? <Home data={data} userId={user.id} onOpen={openCreator} onDiscover={()=>navigate('discover')} onProfile={()=>navigate('profile')}/> :
-        tab === 'discover' ? <Discover data={data} onOpen={openCreator}/> :
-        tab === 'live' ? <><h1>Live</h1><p className="muted">Active livestreams</p><DataPanel load={data.rooms}>{rooms => <RoomList rooms={rooms} onOpen={openCreator}/>}</DataPanel><p className="community-message">Video playback and hosting are not enabled in this development build.</p></> :
+        tab === 'home' ? <Home data={data} userId={user.id} onOpen={openCreator} onWatch={setWatching} onDiscover={()=>navigate('discover')} onProfile={()=>navigate('profile')}/> :
+        tab === 'discover' ? <Discover data={data} onOpen={openCreator} onWatch={setWatching}/> :
+        tab === 'live' ? <><h1>Live</h1><p className="muted">Active livestreams</p><DataPanel load={data.rooms}>{rooms => <RoomList rooms={rooms} onOpen={openCreator} onWatch={setWatching}/>}</DataPanel><p className="community-message">Video playback and hosting are not enabled in this development build.</p></> :
         tab === 'profile' ? <NativeProfile key={user.id} data={data} id={user.id} own onInbox={()=>navigate('inbox')} onSettings={()=>navigate('settings')}/> :
         tab === 'settings' ? <NativeSettings data={data} client={client} user={user} onBack={()=>navigate('profile')}/> : <><button className="community-back" onClick={()=>navigate('profile')}>‹ Profile</button><Inbox data={data}/></>}
     </main>
