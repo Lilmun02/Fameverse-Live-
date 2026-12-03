@@ -40,6 +40,7 @@ test('verified account completes First Verse and receives one durable private no
     await db.exec(`
       create table public.follows(follower_id uuid not null, following_id uuid not null);
       create table public.creator_story_views(viewer_user_id uuid not null);
+      grant select, delete on public.follows to authenticated;
     `)
 
     // Provision the exact installed OTA 003 functions as fixture state. Never
@@ -88,21 +89,20 @@ test('verified account completes First Verse and receives one durable private no
     await authenticate(signed)
     assert.equal((await status()).enrolled, true)
     assert.equal((await status()).badge_unlocked, false)
-    assert.equal((await record('follow_creator')).accepted, false, 'follow needs own persisted evidence')
     assert.equal((await record('view_story')).accepted, false, 'story view needs own persisted evidence')
     await db.exec('reset role')
     await db.query('insert into public.follows values ($1,$2)', [unsigned, signed])
     await db.query('insert into public.creator_story_views values ($1)', [unsigned])
     await authenticate(signed)
-    assert.equal((await record('follow_creator')).accepted, false)
     assert.equal((await record('view_story')).accepted, false)
     await db.exec('reset role')
     await db.query('insert into public.follows values ($1,$2)', [signed, unsigned])
     await db.query('insert into public.creator_story_views values ($1)', [signed])
     await authenticate(signed)
+    await db.query('delete from public.follows where follower_id=$1', [signed])
     for (const [i, mission] of requiredMissions.entries()) {
       const result = await record(mission)
-      assert.equal(result.accepted, true)
+      assert.equal(result.accepted, true, mission)
       assert.equal(result.completed_required, i + 1)
       assert.equal(result.badge_unlocked, i === requiredMissions.length - 1)
       if (i < requiredMissions.length - 1) assert.deepEqual((await receipts()).rows, [])

@@ -1,4 +1,4 @@
--- First Verse: require backend evidence for newly credited follows and story views.
+-- First Verse: require backend evidence for newly credited story views.
 -- The existing mission RPC signature, other mission rules and earned awards stay intact.
 begin;
 do $preflight$
@@ -68,22 +68,17 @@ begin
     return;
   end if;
 
-  -- Keep any credited mission intact. For new follow/view credit, require
-  -- evidence tied to this account in the existing domain tables.
-  if v_key in ('follow_creator', 'view_story')
+  -- Keep prior credit intact. A new story-view credit must match the
+  -- existing server-recorded view for this account. Follow and unfollow
+  -- keep their existing semantics until both actions have durable evidence.
+  if v_key = 'view_story'
      and not exists (
        select 1 from public.beta_test_mission_progress p
        where p.user_id = v_user and p.mission_key = v_key
      )
-     and (
-       (v_key = 'follow_creator' and not exists (
-         select 1 from public.follows f
-         where f.follower_id = v_user and f.following_id <> v_user
-       )) or
-       (v_key = 'view_story' and not exists (
-         select 1 from public.creator_story_views v
-         where v.viewer_user_id = v_user
-       ))
+     and not exists (
+       select 1 from public.creator_story_views v
+       where v.viewer_user_id = v_user
      ) then
     select count(*)::integer into v_count
     from public.beta_test_mission_progress p
