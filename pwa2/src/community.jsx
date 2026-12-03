@@ -8,7 +8,7 @@ import { RankingsSheet } from './rankings-sheet.jsx';
 const nav = [['home','Home'],['discover','Discover'],['live','Live'],['profile','Profile']];
 const icons = {
   home: <path d="M3 10.8 12 3l9 7.8v9.7H15v-6H9v6H3z"/>,
-  discover: <path d="m12 2 2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z"/>,
+  discover: <><circle cx="12" cy="12" r="9"/><path d="m16 8-2.5 5.5L8 16l2.5-5.5z"/></>,
   live: <><rect x="3" y="6" width="14" height="12" rx="3"/><path d="m17 10 4-2v8l-4-2z"/></>,
   profile: <><circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4.2 3.5-6.3 8-6.3s7.2 2.1 8 6.3"/></>,
 };
@@ -71,6 +71,31 @@ function Discover({ data, onOpen }) {
     </>}</DataPanel>
   </>;
 }
+// Native home uses its own profile-aware top bar, not a global website header.
+function HomeTopBar({data,userId,onProfile}) {
+  const [profile,setProfile]=useState(null);
+  useEffect(()=>{
+    const controller=new AbortController();
+    data.profile(userId,controller.signal).then(value=>{
+      if(!controller.signal.aborted&&value?.id===userId)setProfile(value);
+    },()=>{});
+    return ()=>controller.abort();
+  },[data,userId]);
+  return <header className="native-home-top">
+    <span className="native-home-mark" aria-hidden="true">F</span>
+    <span className="native-home-brand"><strong>FAMEVERSE</strong><small>LIVE + STORIES</small></span>
+    <button type="button" aria-label="Open profile" onClick={onProfile}>{profile?<Avatar key={profile.id+String(profile.avatar)} profile={profile}/>:<NavIcon name="profile"/>}</button>
+  </header>;
+}
+function Home({data,userId,onOpen,onDiscover,onProfile}) {
+  return <><HomeTopBar data={data} userId={userId} onProfile={onProfile}/>
+    <div className="native-home-section"><small>LIVE NOW</small><h1>Happening right now</h1></div>
+    <DataPanel load={data.rooms}>{rooms=>rooms.length?<RoomList rooms={rooms} onOpen={onOpen}/>:<div className="community-message"><strong>Nobody is live yet</strong><p>Creators will appear here as soon as they go live.</p></div>}</DataPanel>
+    <div className="native-home-section"><small>DISCOVER PEOPLE</small><h2>Creators to know</h2></div>
+    <DataPanel load={data.creators}>{creators=>creators.length?<div className="community-list">{creators.map(profile=><CreatorRow key={profile.id} profile={profile} onOpen={onOpen}/>)}</div>:<p className="community-message">No recommended creators right now.</p>}</DataPanel>
+    <button className="community-link" onClick={onDiscover}>Discover creators</button>
+  </>;
+}
 function Inbox({ data }) {
   return <><h1>Inbox</h1><h2>System notifications</h2><DataPanel load={data.notices}>{notices =>
     notices.length ? <div className="community-list">{notices.map(n => <article className="notice-card" key={n.id}><h3>{n.title}</h3><p>{n.summary}</p>{n.version_label && <small>{n.version_label}</small>}</article>)}</div> : <p className="community-message">No published system updates right now.</p>
@@ -82,16 +107,16 @@ export function CommunityApp({ client, user }) {
   const [selected, setSelected] = useState(null);
   const openCreator = profile => setSelected(profile);
   const navigate = page => { setSelected(null); setTab(page); };
+  const detail=Boolean(selected)||tab==='settings'||tab==='inbox';
   return <div className="community-app">
-    <header className="community-header"><button className="community-brand" onClick={() => navigate('home')}><img src="/icon.svg" alt="" width="30" height="30"/>FAMEVERSE <span>LIVE</span></button></header>
-    <main className="community-main">
+    <main className={'community-main'+(detail?' community-detail':'')}>
       {selected ? <><button className="community-back" onClick={() => setSelected(null)}>‹ Back</button><NativeProfile key={selected.id} id={selected.id} data={data} own={selected.id===user.id} onInbox={()=>navigate('inbox')} onSettings={()=>navigate('settings')}/></> :
-        tab === 'home' ? <><h1>For You</h1><p className="muted">Explore who's live on Fameverse.</p><DataPanel load={data.rooms}>{rooms => <RoomList rooms={rooms} onOpen={openCreator}/>}</DataPanel><button className="community-link" onClick={() => navigate('discover')}>Discover creators</button></> :
+        tab === 'home' ? <Home data={data} userId={user.id} onOpen={openCreator} onDiscover={()=>navigate('discover')} onProfile={()=>navigate('profile')}/> :
         tab === 'discover' ? <Discover data={data} onOpen={openCreator}/> :
         tab === 'live' ? <><h1>Live</h1><p className="muted">Active livestreams</p><DataPanel load={data.rooms}>{rooms => <RoomList rooms={rooms} onOpen={openCreator}/>}</DataPanel><p className="community-message">Video playback and hosting are not enabled in this development build.</p></> :
         tab === 'profile' ? <NativeProfile key={user.id} data={data} id={user.id} own onInbox={()=>navigate('inbox')} onSettings={()=>navigate('settings')}/> :
         tab === 'settings' ? <NativeSettings data={data} client={client} user={user} onBack={()=>navigate('profile')}/> : <><button className="community-back" onClick={()=>navigate('profile')}>‹ Profile</button><Inbox data={data}/></>}
     </main>
-    <nav className="community-nav" aria-label="Primary">{nav.map(([key,label]) => <button key={key} aria-current={tab === key && !selected ? 'page' : undefined} onClick={() => navigate(key)}><NavIcon name={key}/><small>{label}</small></button>)}</nav>
+    {!detail&&<nav className="community-nav" aria-label="Primary">{nav.map(([key,label]) => <button key={key} aria-current={tab === key && !selected ? 'page' : undefined} onClick={() => navigate(key)}><span className="native-nav-indicator"><NavIcon name={key}/></span><small>{label}</small></button>)}</nav>}
   </div>;
 }
