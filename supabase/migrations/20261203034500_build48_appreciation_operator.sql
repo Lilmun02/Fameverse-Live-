@@ -47,26 +47,35 @@ set search_path = ''
 as $function$
 declare
   v_reference text := btrim(p_approval_reference);
+  v_prior_receipt uuid;
+  v_awarded_at timestamptz;
 begin
   if p_user_id is null or v_reference is null
       or char_length(v_reference) not between 1 and 120 then
     raise exception 'recipient and approval reference required' using errcode = '22023';
   end if;
 
+  select n.id into v_prior_receipt
+  from public.fv_system_user_notices n
+  where n.user_id = p_user_id and n.event_key = 'appreciation-awarded';
+
   -- The profile foreign key validates the recipient; the existing unique key
   -- serializes concurrent awards. Never update an existing award or its note.
   insert into public.profile_recognition_awards (user_id, award_code)
   values (p_user_id, 'appreciation')
-  on conflict (user_id, award_code) do nothing;
+  on conflict (user_id, award_code) do nothing
+  returning awarded_at into v_awarded_at;
   if not found then
     return false;
   end if;
 
-  -- Require the existing private receipt in this same transaction. If receipt
-  -- wiring is absent, no award or audit is committed.
+  -- Require a fresh private receipt from this award. An orphaned historical
+  -- receipt must not mask a disabled trigger or an idempotent insert conflict.
   if not exists (
     select 1 from public.fv_system_user_notices n
     where n.user_id = p_user_id and n.event_key = 'appreciation-awarded'
+      and n.id is distinct from v_prior_receipt
+      and n.published_at = v_awarded_at
   ) then
     raise exception 'appreciation receipt unavailable';
   end if;
