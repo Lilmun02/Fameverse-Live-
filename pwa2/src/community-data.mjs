@@ -1,4 +1,5 @@
 import { rankingArgs, normalizeRankings } from './rankings.mjs';
+import { normalizeTapReceipt } from './live-taps.mjs';
 
 function validCount(value){const n=typeof value==='string'&&/^\d+$/.test(value)?Number(value):value;return Number.isSafeInteger(n)&&n>=0?n:null;}
 const profileFields = 'id,username,display_name,bio,avatar_url,created_at';
@@ -181,6 +182,19 @@ export function createCommunityData(client, userId) {
         if (profile && profile.id !== userId && filterCreators([profile], needle).length) unique.set(profile.id, profile);
       }
       return [...unique.values()].slice(0, 50);
+    },
+    async liveTapTotal(roomId,signal){
+      const row=await read(()=>client.from('live_tap_totals').select('raw_taps').eq('room_id',roomId).maybeSingle(),signal);
+      if(row===null)return 0;
+      const value=validCount(row?.raw_taps);
+      if(value===null)throw Error('Invalid live tap count');
+      return value;
+    },
+    async recordLiveTaps(roomId,batch,signal){
+      await requireAccepted(signal);
+      if(!roomId||typeof batch?.id!=='string'||!Array.isArray(batch.times)||!batch.times.length||batch.times.length>100||
+        batch.times.some((t,i)=>!Number.isFinite(t)||t<0||(i>0&&t<batch.times[i-1])))throw Error('Invalid tap batch');
+      return normalizeTapReceipt(await read(()=>client.rpc('record_live_tap_batch',{p_room_id:roomId,p_batch_id:batch.id,p_timestamps:batch.times}),signal));
     },
     async rankings(category, period, signal) {
       const args = rankingArgs(category, period);
