@@ -4,10 +4,11 @@ import 'package:fameverse_live/features/shell/fv_live_feed_order.dart';
 
 void main() {
   test('tap changes do not reorder the active swipe sequence', () {
-    expect(
-      fvRetainLiveFeedOrder(['a', 'b', 'c'], ['c', 'a', 'b']),
-      ['a', 'b', 'c'],
-    );
+    expect(fvRetainLiveFeedOrder(['a', 'b', 'c'], ['c', 'a', 'b']), [
+      'a',
+      'b',
+      'c',
+    ]);
   });
 
   test('ended rooms disappear and new ranked rooms append once', () {
