@@ -45,7 +45,7 @@ test('missing draft is created only for current account',async()=>{
   await f.data.saveLiveDraft({title:'New',goal:''},signal());
   assert.equal(f.row().user_id,'a');
 });
-test('unsigned accounts cannot save live preferences',async()=>{
+test('unsigned accounts cannot save Go Live drafts',async()=>{
   const f=fixture({accepted:false});
   await assert.rejects(f.data.saveLiveDraft({title:'New',goal:''},signal()),/acceptance/);
   assert.equal(f.writes(),0);
@@ -55,17 +55,17 @@ test('wrong-account save receipt is not accepted',async()=>{
   await assert.rejects(f.data.saveLiveDraft({title:'New',goal:''},signal()),/not verified/);
 });
 
-test('owner correction retains Live Preferences but excludes duplicated controls',async()=>{
+test('owner correction excludes redundant Live Preferences button and route',async()=>{
   const {readFileSync}=await import('node:fs');
   const read=name=>readFileSync(new URL('../src/'+name,import.meta.url),'utf8');
   const settings=read('native-settings.jsx');
-  assert.match(settings,/key:'live',label:'Live preferences'/);
-  assert.match(settings,/page==='live'&&policy.value==='accepted'\?<LivePreferences\/>/);
-  assert.doesNotMatch(settings,/LiveDraftEditor|saveLiveDraft|<label>Live title|<label>Live goal/);
-  const section=settings.slice(settings.indexOf('function LivePreferences()'),settings.indexOf('function SettingsIdentity'));
-  assert.match(section,/F menu/);
-  assert.match(section,/Go Live setup/);
-  assert.doesNotMatch(section,/<(?:input|button|select|textarea|form)\b/);
+  assert.doesNotMatch(settings,/Live preferences|LivePreferences|LiveDraftEditor|saveLiveDraft|key:'live'|page==='live'/);
+  for(const label of ['Account & security','Notifications','Safety & legal'])assert.ok(settings.includes(label));
   assert.match(read('community.jsx'),/tab === 'live' \? <LiveSetup/);
   assert.match(read('live-setup.jsx'),/data\.saveLiveDraft/);
+  const host=read('host-live.jsx');
+  assert.match(host,/className="fv-host-menu"/);
+  assert.match(host,/call\.camera\.toggle\(\)/);
+  assert.match(host,/call\.microphone\.toggle\(\)/);
+  assert.match(host,/call\.camera\.flip\(\)/);
 });
