@@ -182,9 +182,16 @@ export function createCommunityData(client, userId) {
       const profile = await this.profile(id, signal);
       if (profile?.id !== id) throw Error('Profile unavailable');
       // Level comes from the existing server-maintained gifter record, never comment payloads.
-      const row = await read(() => client.from('gifter_stats').select('user_id,level').eq('user_id',id).maybeSingle(),signal);
-      if (row !== null && (row?.user_id !== id || !Number.isSafeInteger(row.level) || row.level < 0)) throw Error('Invalid gifter level');
-      return {...profile,gifterLevel:row?.level ?? 0};
+      try {
+        const row = await read(() => client.from('gifter_stats').select('user_id,level').eq('user_id',id).maybeSingle(),signal);
+        if (row !== null && (row?.user_id !== id || !Number.isSafeInteger(row.level) || row.level < 0)) throw Error('Invalid gifter level');
+        return {...profile,gifterLevel:row?.level ?? 0};
+      } catch(error) {
+        if(signal?.aborted)throw error;
+        // Missing badge data must not stall comment delivery or invent a level.
+        await verifyAccount(client,userId);
+        return {...profile,gifterLevel:null};
+      }
     },
     async liveMiniProfile(id, signal) {
       const [profile,following,policy] = await Promise.all([this.liveCommentProfile(id,signal),relationship(id,signal),this.policy(signal)]);
