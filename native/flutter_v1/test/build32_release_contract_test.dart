@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'profile_source.dart';
+
 void main() {
   group('Build 32 release contract', () {
     test(
@@ -87,9 +89,7 @@ void main() {
       final viewer = File(
         'lib/features/live/stream_viewer_live_screen.dart',
       ).readAsStringSync();
-      final profile = File(
-        'lib/features/profile/native_profile_build23.dart',
-      ).readAsStringSync();
+      final profile = readProfileSource();
 
       expect(host, contains('bool _flipCameraBusy = false;'));
       expect(viewer, contains('bool _cohostFlipBusy = false;'));

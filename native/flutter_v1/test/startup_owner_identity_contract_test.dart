@@ -2,15 +2,15 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'profile_source.dart';
+
 void main() {
   test('current startup and owner identity regressions stay locked', () {
     final app = File('lib/app/fameverse_app.dart').readAsStringSync();
     final shell = File(
       'lib/features/shell/fameverse_shell_build23.dart',
     ).readAsStringSync();
-    final profile = File(
-      'lib/features/profile/native_profile_build23.dart',
-    ).readAsStringSync();
+    final profile = readProfileSource();
     final iosBranding = File('tool/apply_ios_branding.sh').readAsStringSync();
     final iosVerify = File('tool/verify_ios_branding.sh').readAsStringSync();
     final identityMigration = File(
