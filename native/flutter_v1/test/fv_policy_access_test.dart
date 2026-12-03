@@ -9,10 +9,7 @@ void main() {
     FvPolicyFeature.inbox,
     FvPolicyFeature.support,
   ];
-  const restricted = [
-    FvPolicyFeature.goLive,
-    FvPolicyFeature.purchaseCoins,
-  ];
+  const restricted = [FvPolicyFeature.goLive, FvPolicyFeature.purchaseCoins];
 
   for (final decision in FvPolicyDecision.values) {
     test('nonrestricted features stay available for $decision', () {
