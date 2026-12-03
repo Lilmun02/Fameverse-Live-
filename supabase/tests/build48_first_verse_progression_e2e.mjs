@@ -37,6 +37,10 @@ test('verified account completes First Verse and receives one durable private no
       '20260927_first_verse_beta_missions.sql',
       '20261105220000_policy_acceptances_review_only.sql',
     ]) await db.exec(await migration(name))
+    await db.exec(`
+      create table public.follows(follower_id uuid not null, following_id uuid not null);
+      create table public.creator_story_views(viewer_user_id uuid not null);
+    `)
 
     // Provision the exact installed OTA 003 functions as fixture state. Never
     // bypass the preflight in the migration or replay it against any remote DB.
@@ -49,6 +53,9 @@ test('verified account completes First Verse and receives one durable private no
       'c9d4d15b6c3f1c41203ab9c447da4d37',
     ], 'fixture matches the previously verified installed function bodies')
     for (const ddl of installed) await db.exec(ddl)
+    if (!process.argv.includes('--without-activity-evidence')) {
+      await db.exec(await migration('20261203033500_build48_first_verse_activity_evidence.sql'))
+    }
 
     await db.exec(await migration('20261203020700_build48_private_system_notices.sql'))
     if (!process.argv.includes('--without-receipts')) {
@@ -81,6 +88,18 @@ test('verified account completes First Verse and receives one durable private no
     await authenticate(signed)
     assert.equal((await status()).enrolled, true)
     assert.equal((await status()).badge_unlocked, false)
+    assert.equal((await record('follow_creator')).accepted, false, 'follow needs own persisted evidence')
+    assert.equal((await record('view_story')).accepted, false, 'story view needs own persisted evidence')
+    await db.exec('reset role')
+    await db.query('insert into public.follows values ($1,$2)', [unsigned, signed])
+    await db.query('insert into public.creator_story_views values ($1)', [unsigned])
+    await authenticate(signed)
+    assert.equal((await record('follow_creator')).accepted, false)
+    assert.equal((await record('view_story')).accepted, false)
+    await db.exec('reset role')
+    await db.query('insert into public.follows values ($1,$2)', [signed, unsigned])
+    await db.query('insert into public.creator_story_views values ($1)', [signed])
+    await authenticate(signed)
     for (const [i, mission] of requiredMissions.entries()) {
       const result = await record(mission)
       assert.equal(result.accepted, true)
@@ -89,7 +108,11 @@ test('verified account completes First Verse and receives one durable private no
       if (i < requiredMissions.length - 1) assert.deepEqual((await receipts()).rows, [])
     }
     const earnedAt = (await status()).badge_unlocked_at.toISOString()
+    await db.exec('reset role')
+    await db.query('delete from public.creator_story_views where viewer_user_id=$1', [signed])
+    await authenticate(signed)
     const repeated = await record(requiredMissions.at(-1))
+    assert.equal(repeated.accepted, true, 'already credited progress is preserved')
     assert.equal(repeated.completed_required, requiredMissions.length)
     assert.equal((await status()).badge_unlocked_at.toISOString(), earnedAt)
     const notices = (await receipts()).rows
