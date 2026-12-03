@@ -36,6 +36,11 @@ void main() {
           'lib/features/live/native_camera_screen.dart',
         ).readAsString();
 
+        final cameraView = await File(
+          'lib/features/live/native_camera_setup_view.dart',
+        ).readAsString();
+        expect(cameraView, isNot(contains('Wishlist gifts')));
+        expect(cameraView, isNot(contains('_wishlist')));
         expect(camera, isNot(contains('Wishlist gifts')));
         expect(camera, isNot(contains('_wishlist')));
         expect(camera, contains('wishlistGiftIds: const []'));

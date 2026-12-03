@@ -4,9 +4,11 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('Build 47 Live camera preview regression', () {
-    final camera = File(
-      'lib/features/live/native_camera_screen.dart',
-    ).readAsStringSync();
+    final camera =
+        File('lib/features/live/native_camera_screen.dart').readAsStringSync() +
+        File(
+          'lib/features/live/native_camera_setup_view.dart',
+        ).readAsStringSync();
 
     test('creator can preview their camera before starting Stream Video', () {
       expect(camera, contains("Key('native-live-camera-preview')"));

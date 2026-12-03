@@ -3,8 +3,10 @@ import 'dart:convert';
 
 import 'package:fameverse_live/data/fameverse_backend.dart';
 import 'package:fameverse_live/data/fameverse_beta_backend.dart';
+import 'package:fameverse_live/data/fameverse_live_backend.dart';
 import 'package:fameverse_live/data/fv_live_preferences_repository.dart';
 import 'package:fameverse_live/data/fv_system_alert_preferences_repository.dart';
+import 'package:fameverse_live/features/live/native_camera_screen.dart';
 import 'package:fameverse_live/features/profile/fameverse_policy_screen.dart';
 import 'package:fameverse_live/features/profile/live_preferences_screen.dart';
 import 'package:fameverse_live/features/profile/native_profile_build23.dart';
@@ -120,6 +122,18 @@ class _AlertRepository implements FvSystemAlertPreferencesRepository {
     if (pending != null) return pending.future;
     return value = optedIn;
   }
+}
+
+class _MountedLiveBackend implements FameverseLiveBackend {
+  @override
+  Future<FvLiveDraft> loadLiveDraft(String userId) async => const FvLiveDraft(
+    title: 'Fallback title',
+    goal: 'Fallback goal',
+    wishlistGiftIds: [],
+  );
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 void main() {
@@ -277,10 +291,7 @@ void main() {
       expect(draft.savedAccounts, [_account.id, _account.id]);
       expect(draft.value.title, 'Tonight');
       expect(draft.value.goal, '10 taps');
-      expect(
-        find.text('Live draft saved. Reopen Fameverse to use it.'),
-        findsOneWidget,
-      );
+      expect(find.text('Live draft saved.'), findsOneWidget);
       await _setTestSession(_otherAccount);
       await tester.pumpAndSettle();
       expect(find.text('Tonight'), findsNothing);
@@ -374,6 +385,67 @@ void main() {
       expect(find.text('Signed up'), findsNothing);
       expect(find.text('Opt out of system alerts'), findsNothing);
       expect(find.textContaining('session is unavailable'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'confirmed settings save updates mounted clean Live without restart',
+    (tester) async {
+      tester.view.physicalSize = const Size(800, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final nav = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(
+        MaterialApp(
+          navigatorKey: nav,
+          home: NativeCameraScreen(
+            liveBackend: _MountedLiveBackend(),
+            identity: _account,
+            profile: const FvProfile(
+              id: 'test-account',
+              displayName: 'Test Member',
+              username: 'testmember',
+              bio: '',
+              avatarUrl: null,
+              createdAt: null,
+            ),
+            onLiveEnded: () async {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Fallback title'), findsOneWidget);
+      expect(find.text('Camera preview is off'), findsOneWidget);
+
+      nav.currentState!.push<void>(
+        MaterialPageRoute(
+          builder: (_) => LivePreferencesScreen(
+            auth: Supabase.instance.client.auth,
+            accountId: _account.id,
+            repository: _DraftRepository(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('live-preferences-title')),
+        'Tonight',
+      );
+      await tester.enterText(
+        find.byKey(const Key('live-preferences-goal')),
+        '10 taps',
+      );
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      final save = find.widgetWithText(FilledButton, 'Save live draft');
+      await tester.ensureVisible(save);
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      nav.currentState!.pop();
+      await tester.pumpAndSettle();
+
+      expect(find.text('Tonight'), findsOneWidget);
+      expect(find.text('10 taps'), findsOneWidget);
+      expect(find.text('Camera preview is off'), findsOneWidget);
     },
   );
 }

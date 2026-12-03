@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../data/fv_live_draft_saved.dart';
 import '../../data/fv_live_preferences_repository.dart';
 import 'account_security_screen.dart';
 
@@ -77,19 +78,25 @@ class _LivePreferencesScreenState extends State<LivePreferencesScreen> {
       _saving = true;
       _error = null;
     });
+    final accountId = widget.accountId;
+    final auth = widget.auth;
     try {
       final saved = await widget.repository.save(
-        widget.accountId,
+        accountId,
         FvLivePreferenceDraft(title: _title.text, goal: _goal.text),
       );
+      if (currentAccountSecurityUser(auth, accountId) == null) return;
+      notifyFvLiveDraftSaved((
+        accountId: accountId,
+        title: saved.title,
+        goal: saved.goal,
+      ));
       if (!mounted || !_sameAccount) return;
       _title.text = saved.title;
       _goal.text = saved.goal;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Live draft saved. Reopen Fameverse to use it.'),
-        ),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Live draft saved.')));
     } catch (_) {
       if (mounted && _sameAccount) {
         setState(() => _error = 'Could not save your live draft. Try again.');
@@ -118,7 +125,7 @@ class _LivePreferencesScreenState extends State<LivePreferencesScreen> {
             children: [
               const Text(
                 'Save the title and goal for your next Live setup. '
-                'Reopen Fameverse before going live to load this draft.',
+                'If Live setup is in use, your current changes are kept.',
               ),
               const SizedBox(height: 16),
               if (_loading) const LinearProgressIndicator(),

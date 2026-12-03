@@ -28,6 +28,37 @@ class _Updater implements ShorebirdUpdater {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+class _DeferredUpdater implements ShorebirdUpdater {
+  _DeferredUpdater({required this.pauseBeforeDownload});
+
+  final bool pauseBeforeDownload;
+  final secondCheck = Completer<UpdateStatus>();
+  final pendingDownload = Completer<void>();
+  int checks = 0;
+  int downloads = 0;
+
+  @override
+  bool get isAvailable => true;
+
+  @override
+  Future<UpdateStatus> checkForUpdate({UpdateTrack? track}) async {
+    expect(track, UpdateTrack.staging);
+    checks++;
+    if (checks == 2 && pauseBeforeDownload) return secondCheck.future;
+    return checks > 2 ? UpdateStatus.restartRequired : UpdateStatus.outdated;
+  }
+
+  @override
+  Future<void> update({UpdateTrack? track}) async {
+    expect(track, UpdateTrack.staging);
+    downloads++;
+    await pendingDownload.future;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 Future<void> _mount(
   WidgetTester tester,
   Future<void> Function(BuildContext context) start,
@@ -113,6 +144,49 @@ void main() {
       expect(updater.downloads, 0);
     },
   );
+
+  for (final pauseBeforeDownload in [true, false]) {
+    testWidgets(
+      'deferring a busy OTA check releases startup (before: $pauseBeforeDownload)',
+      (tester) async {
+        final updater = _DeferredUpdater(
+          pauseBeforeDownload: pauseBeforeDownload,
+        );
+        final service = PrivateOtaService(updater: updater);
+        var lookupFinished = false;
+        await _mount(tester, (context) async {
+          await showPrivateOtaDialog(
+            context,
+            service: service,
+            canUpdate: () => true,
+          );
+          lookupFinished = true;
+        });
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Update'));
+        await tester.pump();
+        expect(updater.downloads, pauseBeforeDownload ? 0 : 1);
+        expect(service.isBusy, isTrue);
+        expect(
+          tester
+              .widget<TextButton>(find.widgetWithText(TextButton, 'Update'))
+              .onPressed,
+          isNull,
+        );
+        await tester.tap(find.text('Continue without restarting'));
+        await tester.pumpAndSettle();
+        expect(lookupFinished, isTrue);
+
+        updater.secondCheck.complete(UpdateStatus.outdated);
+        updater.pendingDownload.complete();
+        await tester.pumpAndSettle();
+        expect(find.text('Update ready'), findsNothing);
+        expect(updater.downloads, pauseBeforeDownload ? 0 : 1);
+        expect(updater.checks, 2);
+        expect(service.isBusy, isFalse);
+      },
+    );
+  }
 
   testWidgets('safety becoming false during lookup prevents the prompt', (
     tester,

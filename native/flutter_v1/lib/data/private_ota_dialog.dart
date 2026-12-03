@@ -52,27 +52,37 @@ class _PrivateOtaDialog extends StatefulWidget {
 class _PrivateOtaDialogState extends State<_PrivateOtaDialog> {
   bool _busy = false;
   bool _ready = false;
+  bool _deferred = false;
   String? _error;
 
+  bool _canContinueUpdate() => mounted && !_deferred && widget.canUpdate();
+
+  void _continueInApp() {
+    _deferred = true;
+    Navigator.of(context).pop();
+  }
+
   Future<void> _download() async {
-    if (_busy || !widget.canUpdate()) return;
+    if (_busy || !_canContinueUpdate()) return;
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
-      final status = await widget.service.download(canUpdate: widget.canUpdate);
-      if (!mounted) return;
+      final status = await widget.service.download(
+        canUpdate: _canContinueUpdate,
+      );
+      if (!_canContinueUpdate()) return;
       setState(() {
         _ready = status == UpdateStatus.restartRequired;
         if (!_ready) _error = 'Update not ready. Please try again.';
       });
     } catch (_) {
-      if (mounted) {
+      if (mounted && !_deferred) {
         setState(() => _error = 'Update failed. Please try again.');
       }
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted && !_deferred) setState(() => _busy = false);
     }
   }
 
@@ -89,6 +99,9 @@ class _PrivateOtaDialogState extends State<_PrivateOtaDialog> {
             Text(
               ready
                   ? 'Close and reopen Fameverse to activate the update.'
+                  : _busy
+                  ? 'You can keep using Fameverse while a download finishes. '
+                        'An update only takes effect after you reopen the app.'
                   : 'Download the private test update.',
             ),
             if (_busy) const LinearProgressIndicator(),
@@ -97,8 +110,10 @@ class _PrivateOtaDialogState extends State<_PrivateOtaDialog> {
         ),
         actions: [
           TextButton(
-            onPressed: _busy ? null : () => Navigator.of(context).pop(),
-            child: Text(ready ? 'OK' : 'Later'),
+            onPressed: _continueInApp,
+            child: Text(
+              ready ? 'OK' : (_busy ? 'Continue without restarting' : 'Later'),
+            ),
           ),
           if (!ready)
             TextButton(
