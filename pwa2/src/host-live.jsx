@@ -17,15 +17,16 @@ function HostStage({room,call,data,client,user,onEnd,ending,error}){
   const camera=useCameraState(),mic=useMicrophoneState();
   const [menu,setMenu]=useState(false),[confirm,setConfirm]=useState(false),[controlError,setControlError]=useState('');
   const lock=useRef(false);
-  async function change(action){
+  const [flipping,setFlipping]=useState(false);
+  async function change(action,isFlip=false){
     if(lock.current||ending)return;
-    lock.current=true;setControlError('');
+    lock.current=true;setControlError('');if(isFlip)setFlipping(true);
     try{await action();}catch{setControlError('Could not change device setting.');}
-    finally{lock.current=false;}
+    finally{if(isFlip)setFlipping(false);lock.current=false;}
   }
   const count=session?.participants_count_by_role?.user;
   return <div className="fv-live-canvas">
-    {local&&camera.status==='enabled'?<ParticipantView participant={local} ParticipantViewUI={null}/>:<div className="fv-live-wait">{room.host.avatar&&<img className="fv-host-fallback" src={room.host.avatar} alt=""/>}</div>}
+    {local&&camera.status==='enabled'&&!flipping?<ParticipantView participant={local} ParticipantViewUI={null}/>:<div className="fv-live-wait">{room.host.avatar&&<img className="fv-host-fallback" src={room.host.avatar} alt=""/>}</div>}
     <header className="fv-live-header"><div className="fv-live-identity">{room.host.avatar&&<img src={room.host.avatar} alt=""/>}<strong>{room.host.name}</strong></div>
       <span className="fv-live-count" aria-label="Viewers">{Number.isSafeInteger(count)?count:'—'}</span>
       <button type="button" className="fv-live-exit" aria-label="End live" disabled={ending} onClick={()=>setConfirm(true)}>×</button>
@@ -36,7 +37,7 @@ function HostStage({room,call,data,client,user,onEnd,ending,error}){
     {menu&&<div className="fv-host-options">
       <button onClick={()=>change(()=>call.camera.toggle())}>{camera.status==='enabled'?'Turn camera off':'Turn camera on'}</button>
       <button onClick={()=>change(()=>call.microphone.toggle())}>{mic.status==='enabled'?'Mute microphone':'Unmute microphone'}</button>
-      <button onClick={()=>change(()=>call.camera.flip())}>Flip camera</button>
+      <button disabled={flipping||ending} onClick={()=>change(()=>call.camera.flip(),true)}>{flipping?'Switching camera…':'Flip camera'}</button>
     </div>}
     {(error||controlError)&&<p className="fv-host-error" role="alert">{error||controlError}</p>}
     {confirm&&<div className="fv-host-confirm" role="alertdialog" aria-modal="true" aria-label="End live"><p>End this live?</p><button disabled={ending} onClick={onEnd}>{ending?'Ending…':'End Live'}</button><button disabled={ending} onClick={()=>setConfirm(false)}>Cancel</button></div>}
