@@ -26,3 +26,12 @@ test('cancel during credential issuance closes room without starting Stream',asy
   const stop=transport.stop();resolve({userId:'host',callId:'fv_room'});await start;await stop;
   assert.ok(events.includes('end'));assert.ok(!events.includes('live'));
 });
+
+test('capture verification failure closes room before broadcasting',async()=>{
+  const phases=[];
+  const {transport,events}=setup({verifyCapture:()=>{throw Error('No camera track');},onPhase:phase=>phases.push(phase)});
+  await transport.start();
+  assert.deepEqual(phases,['permission','room','credentials','create','media','join','capture']);
+  assert.ok(!events.includes('live'));assert.ok(!events.includes('joined'));
+  assert.deepEqual(events.slice(-4),['leave','disconnect','end','error']);
+});
