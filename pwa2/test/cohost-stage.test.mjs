@@ -7,6 +7,7 @@ test('approved A/B stage keeps solo full canvas and only exact co-host participa
   assert.match(source,/if\(!activeId\|\|activeId===hostId\)return children/);
   assert.match(source,/participants\.find\(p=>p\.userId===hostId\)/);
   assert.match(source,/participants\.find\(p=>p\.userId===activeId\)/);
+  assert.match(source,/if\(!host\|\|!guest\)return children/);
   assert.match(css,/grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
   assert.match(css,/\.fv-cohost-square \{aspect-ratio:1/);
 });

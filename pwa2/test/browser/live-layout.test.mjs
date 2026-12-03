@@ -151,6 +151,15 @@ test('isolated mobile Live components preserve responsive header, stage and call
   await page.getByRole('alert').filter({hasText:'Comments are connecting. Try again.'}).waitFor();
   assert.equal(await pendingInput.inputValue(),'Keep this unsent');
   assert.equal(await page.evaluate(()=>window.fixtureSent.length),0);
+  await page.goto(`${origin}${fixturePath}?view=cohost&missing=guest`);
+  await page.locator('.fv-live-header').waitFor();
+  assert.equal(await page.locator('.fv-cohost-square').count(),0,'absent guest must not create an empty box');
+  await page.evaluate(()=>window.fixtureParticipants.push({userId:'guest',name:'Fixture Guest'}));
+  await page.getByLabel('Live controls').click();
+  assert.equal(await page.locator('.fv-cohost-square').count(),2,'present active co-host produces A/B boxes');
+  await page.evaluate(()=>{window.fixtureParticipants=window.fixtureParticipants.filter(p=>p.userId!=='guest');});
+  await page.getByLabel('Live controls').click();
+  assert.equal(await page.locator('.fv-cohost-square').count(),0,'departure restores the solo stage');
   await page.goto(`${origin}${fixturePath}?view=host&camera=off`);
   const fallback=await page.locator('.fv-host-fallback').boundingBox();
   assert.deepEqual({x:fallback.x,y:fallback.y,width:fallback.width,height:fallback.height},{x:0,y:0,width:390,height:844});

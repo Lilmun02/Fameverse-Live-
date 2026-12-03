@@ -13,7 +13,7 @@ const room={id:'fixture-room',host:profile};
 const user={id:scenario==='host'?'host':'viewer'};
 window.fixtureCohost=scenario==='cohost';
 window.fixtureCameraOff=new URLSearchParams(location.search).get('camera')==='off';
-window.fixtureParticipants=[{userId:'host',name:profile.name},{userId:'guest',name:'Fixture Guest'}];
+window.fixtureParticipants=[{userId:'host',name:profile.name},...(new URLSearchParams(location.search).get('missing')==='guest'?[]:[{userId:'guest',name:'Fixture Guest'}])];
 window.fixtureExited=0;
 window.fixtureSent=[];window.fixtureFollowCalls=[];
 let commentHandler;

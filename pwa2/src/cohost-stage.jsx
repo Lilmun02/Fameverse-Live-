@@ -14,6 +14,7 @@ function Square({participant,profile,transitioning,coins,label}){
 export function CohostStage({activeId,hostId,participants,hostProfile,guestProfile,hostTransitioning=false,guestTransitioning=false,hostCoins,guestCoins,children}){
   if(!activeId||activeId===hostId)return children;
   const host=participants.find(p=>p.userId===hostId),guest=participants.find(p=>p.userId===activeId);
+  if(!host||!guest)return children;
   return <div className="fv-cohost-stage" aria-label="Co-host stage">
     <Square participant={host} profile={hostProfile} transitioning={hostTransitioning} coins={hostCoins} label="Host"/>
     <Square participant={guest} profile={guestProfile} transitioning={guestTransitioning} coins={guestCoins} label="Co-host"/>
