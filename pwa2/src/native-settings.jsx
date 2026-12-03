@@ -21,39 +21,6 @@ function SectionResult({ state, retry, children }) {
   if(state.error)return <div className="community-message" role="alert">Unable to load this section.<button onClick={retry}>Retry</button></div>;
   return children(state.value);
 }
-function LiveDraftEditor({ initial, data }) {
-  const [draft,setDraft]=useState(initial);
-  const [saved,setSaved]=useState(initial);
-  const [status,setStatus]=useState('');
-  const [busy,setBusy]=useState(false);
-  const inFlight=useRef(null);
-  useEffect(()=>()=>inFlight.current?.abort(),[]);
-  async function save(event) {
-    event.preventDefault();
-    if(inFlight.current)return;
-    const controller=new AbortController();
-    inFlight.current=controller;setBusy(true);setStatus('');
-    try {
-      const verified=await data.saveLiveDraft(draft,controller.signal);
-      if(!controller.signal.aborted){setDraft(verified);setSaved(verified);setStatus('Live preferences saved.');}
-    } catch {
-      if(!controller.signal.aborted)setStatus('Save could not be verified. Reopen this page before retrying.');
-    } finally {
-      if(!controller.signal.aborted){inFlight.current=null;setBusy(false);}
-    }
-  }
-  const changed=draft.title!==saved.title||draft.goal!==saved.goal;
-  return <form className="native-edit" onSubmit={save}>
-    <label>Live title<input maxLength={80} disabled={busy} value={draft.title} onChange={e=>setDraft({...draft,title:e.target.value})}/></label>
-    <label>Live goal · Optional<input maxLength={60} disabled={busy} value={draft.goal} onChange={e=>setDraft({...draft,goal:e.target.value})}/></label>
-    <button disabled={busy||!changed}>{busy?'Saving…':'Save live draft'}</button>
-    {status&&<p role="status">{status}</p>}
-  </form>;
-}
-function LivePreferences({ data }) {
-  const [state,retry]=useSection(data.liveDraft);
-  return <><p className="fv-settings-description">Save the title and goal for your next Live setup. If Live setup is in use, your current changes are kept.</p><SectionResult state={state} retry={retry}>{initial=><LiveDraftEditor initial={initial} data={data}/>}</SectionResult></>;
-}
 function SafetyLegal({ data }) {
   const [state,retry]=useSection(data.policy);
   const labels={accepted:'Current agreement accepted.',declined:'Current agreement declined. Feature access is restricted.',unsigned:'Current agreement requires a response.',unavailable:'Policy status unavailable.'};
@@ -106,7 +73,6 @@ function SettingsIdentity({data,user}){
 const settingsRows=[
   {key:'account',label:'Account & security',description:'Signed-in email and sign out',icon:'lock',section:'ACCOUNT'},
   {key:'notifications',label:'Notifications',description:'Optional system alerts',icon:'bell',section:'PREFERENCES'},
-  {key:'live',label:'Live preferences',description:'Title and goal for your next Live',icon:'tune',section:'PREFERENCES'},
   {key:'legal',label:'Safety & legal',description:'Terms, privacy, community and creator rules',icon:'shield',section:'SAFETY & ACCOUNT'}
 ];
 function SettingsIcon({name}){
@@ -115,20 +81,18 @@ function SettingsIcon({name}){
 export function NativeSettings({ data, client, user, onBack }) {
   const [page,setPage]=useState('');
   const [query,setQuery]=useState('');
-  const [policy,retry]=useSection(data.policy);
-  const entries=settingsRows.filter(row=>row.key!=='live'||policy.value==='accepted');
+  const entries=settingsRows;
   const needle=query.trim().toLowerCase();
   return <>
     <button className="community-back" onClick={()=>page?setPage(''):onBack()}>‹ {page?'Settings':'Profile'}</button>
     <h1>{entries.find(row=>row.key===page)?.label||'Settings'}</h1>
-    {page==='account'?<AccountSecurity client={client} user={user}/>:page==='legal'?<SafetyLegal data={data}/>:page==='live'?<LivePreferences data={data}/>:page==='notifications'?<NotificationSettings client={client} user={user}/>:<>
+    {page==='account'?<AccountSecurity client={client} user={user}/>:page==='legal'?<SafetyLegal data={data}/>:page==='notifications'?<NotificationSettings client={client} user={user}/>:<>
       <label className="fv-settings-search"><input aria-label="Search settings" type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search settings"/></label>
       <SettingsIdentity data={data} user={user}/>
       {['ACCOUNT','PREFERENCES','SAFETY & ACCOUNT'].map(section=>{
         const rows=entries.filter(row=>row.section===section&&[row.label,row.description,section].some(value=>value.toLowerCase().includes(needle)));
         return rows.length>0&&<section key={section} className="fv-settings-section"><h2>{section}</h2><div className="native-settings-group">{rows.map(row=><button key={row.key} onClick={()=>setPage(row.key)}><SettingsIcon name={row.icon}/><span className="fv-settings-row-text"><strong>{row.label}</strong><small>{row.description}</small></span><span aria-hidden="true">›</span></button>)}</div></section>;
       })}
-      {policy.error&&<button className="community-refresh" onClick={retry}>Retry policy check</button>}
     </>}
   </>;
 }
