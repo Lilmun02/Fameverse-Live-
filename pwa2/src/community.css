@@ -115,3 +115,11 @@ body:has(.community-app) { padding: 0; }
 .fv-story-view {position:fixed;inset:0;z-index:20;background:#09070b;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px;}
 .fv-story-view img,.fv-story-view video {max-width:100%;max-height:80dvh;object-fit:contain;}
 .fv-story-view button {position:absolute;top:max(14px,env(safe-area-inset-top));right:14px;width:42px;border-radius:50%;z-index:2;}
+
+.fv-add-story .community-avatar {border-style:dashed;font-size:30px;background:#261638;}
+.fv-story-composer {justify-content:flex-start;padding:max(20px,env(safe-area-inset-top)) 18px 20px;overflow:auto;}
+.fv-story-composer header {width:100%;margin-bottom:20px;}
+.fv-story-composer header h2 {margin:0;font-size:23px;}
+.fv-story-composer form {width:min(100%,460px);display:grid;gap:14px;}
+.fv-story-composer form img,.fv-story-composer form video {width:100%;max-height:42dvh;border-radius:14px;}
+.fv-story-composer form button {position:static;width:100%;border-radius:16px;}
