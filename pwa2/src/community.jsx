@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { createCommunityData, filterCreators } from './community-data.mjs';
 import './community.css';
 import { NativeProfile } from './native-profile.jsx';
+import { NativeSettings } from './native-settings.jsx';
 
 const nav = [['home','Home'],['discover','Discover'],['live','Live'],['profile','Profile']];
 const icons = {
@@ -58,27 +59,6 @@ function Discover({ data, onOpen }) {
     }}</DataPanel>
   </>;
 }
-function AccountSettings({ data, client, user }) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  async function signOut() {
-    if (busy) return;
-    setBusy(true);
-    setError('');
-    try {
-      const result = await client.auth.signOut({ scope: 'local' });
-      if (result.error) throw result.error;
-    } catch { setError('Sign-out failed. Try again.'); }
-    finally { setBusy(false); }
-  }
-  return <><h1>Settings</h1><h2>Safety & legal</h2>
-    <DataPanel load={data.policy}>{status => <p className="community-message">{({
-      accepted:'Current agreement accepted.', declined:'Current agreement declined. Feature access is restricted.',
-      unsigned:'Current agreement needs a response in the native app.', unavailable:'Policy status unavailable.',
-    })[status]}</p>}</DataPanel>
-    <h2>Account & security</h2><p className="community-message">{user.email || 'Signed in'}</p><button disabled={busy} onClick={signOut}>{busy ? 'Signing out…' : 'Sign out'}</button>
-    {error && <p role="alert">{error}</p>}</>;
-}
 function Inbox({ data }) {
   return <><h1>Inbox</h1><h2>System notifications</h2><DataPanel load={data.notices}>{notices =>
     notices.length ? <div className="community-list">{notices.map(n => <article className="notice-card" key={n.id}><h3>{n.title}</h3><p>{n.summary}</p>{n.version_label && <small>{n.version_label}</small>}</article>)}</div> : <p className="community-message">No published system updates right now.</p>
@@ -98,7 +78,7 @@ export function CommunityApp({ client, user }) {
         tab === 'discover' ? <Discover data={data} onOpen={openCreator}/> :
         tab === 'live' ? <><h1>Live</h1><p className="muted">Active livestreams</p><DataPanel load={data.rooms}>{rooms => <RoomList rooms={rooms} onOpen={openCreator}/>}</DataPanel><p className="community-message">Video playback and hosting are not enabled in this development build.</p></> :
         tab === 'profile' ? <NativeProfile key={user.id} data={data} id={user.id} own onInbox={()=>navigate('inbox')} onSettings={()=>navigate('settings')}/> :
-        tab === 'settings' ? <><button className="community-back" onClick={() => navigate('profile')}>‹ Profile</button><AccountSettings data={data} client={client} user={user}/></> : <><button className="community-back" onClick={()=>navigate('profile')}>‹ Profile</button><Inbox data={data}/></>}
+        tab === 'settings' ? <NativeSettings data={data} client={client} user={user} onBack={()=>navigate('profile')}/> : <><button className="community-back" onClick={()=>navigate('profile')}>‹ Profile</button><Inbox data={data}/></>}
     </main>
     <nav className="community-nav" aria-label="Primary">{nav.map(([key,label]) => <button key={key} aria-current={tab === key && !selected ? 'page' : undefined} onClick={() => navigate(key)}><NavIcon name={key}/><small>{label}</small></button>)}</nav>
   </div>;

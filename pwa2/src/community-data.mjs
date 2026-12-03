@@ -32,6 +32,13 @@ async function verifyAccount(client, userId) {
   return session.access_token;
 }
 
+export function normalizeLiveDraft(fields) {
+  if (typeof fields?.title !== 'string' || typeof fields?.goal !== 'string') throw Error('Invalid live draft');
+  const title = fields.title.trim(), goal = fields.goal.trim();
+  if (title.length > 80 || goal.length > 60) throw Error('Live draft exceeds limits');
+  return { title, goal };
+}
+
 export function normalizeProfileEdit(fields) {
   const display_name = String(fields.display_name ?? '').trim();
   const username = String(fields.username ?? '').trim().toLowerCase();
@@ -80,6 +87,31 @@ export function createCommunityData(client, userId) {
   return {
     connections,
     relationship,
+    async liveDraft(signal) {
+      await requireAccepted(signal);
+      const row = await read(() => client.from('creator_live_drafts').select('user_id,title,goal').eq('user_id',userId).maybeSingle(),signal);
+      if (row === null) return { title:'', goal:'' };
+      if (row?.user_id !== userId) throw Error('Wrong draft account');
+      return normalizeLiveDraft(row);
+    },
+    async saveLiveDraft(fields, signal) {
+      const changes = normalizeLiveDraft(fields);
+      await requireAccepted(signal);
+      // Update only title and goal; preserve native wishlist_gift_ids.
+      const payload = { ...changes, updated_at:new Date().toISOString() };
+      const update = () => read(() => client.from('creator_live_drafts').update(payload).eq('user_id',userId).select('user_id,title,goal').maybeSingle(),signal);
+      let row = await update();
+      if (row === null) {
+        await requireAccepted(signal);
+        row = await read(() => client.from('creator_live_drafts').upsert({user_id:userId,...payload},{onConflict:'user_id',ignoreDuplicates:true,defaultToNull:false}).select('user_id,title,goal').maybeSingle(),signal);
+        if (row === null) {
+          await requireAccepted(signal);
+          row = await update();
+        }
+      }
+      if (row?.user_id !== userId || row.title !== changes.title || row.goal !== changes.goal) throw Error('Draft save not verified');
+      return normalizeLiveDraft(row);
+    },
     async toggleFollow(id, following, signal) {
       if (!id || id === userId || typeof following !== 'boolean') throw Error('Invalid follow target');
       await requireAccepted(signal);
