@@ -45,3 +45,10 @@ test('live composer uses the keyboard send action without a separate send button
   assert.match(form,/enterKeyHint="send"/);
   assert.doesNotMatch(form,/<button/);
 });
+
+test('new comments do not force someone reading older history to the bottom',()=>{
+  const source=readFileSync(new URL('../src/live-comments.jsx',import.meta.url),'utf8');
+  assert.match(source,/const atBottom=useRef\(true\)/);
+  assert.match(source,/if\(list\.current&&atBottom\.current\)list\.current\.scrollTop=list\.current\.scrollHeight/);
+  assert.match(source,/onScroll=\{trackScroll\}/);
+});

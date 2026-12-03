@@ -144,6 +144,18 @@ test('isolated mobile Live components preserve responsive header, stage and call
   await mini.getByRole('button',{name:'Follow',exact:true}).waitFor();
   assert.deepEqual(await page.evaluate(()=>window.fixtureFollowCalls.at(-1)),{id:'guest',following:false});
   await mini.getByRole('button',{name:'Close'}).click();
+  await page.evaluate(()=>{for(let i=0;i<30;i++)window.fixtureEmitComment({id:`history-${i}`,userId:'guest',text:`History comment ${i} with text to read`});});
+  await page.waitForFunction(()=>document.querySelectorAll('.fv-live-messages p').length>=32);
+  const history=page.getByRole('log',{name:'Live comments'});
+  assert.ok(await history.evaluate(el=>el.scrollHeight>el.clientHeight),'comment history is scrollable');
+  await history.evaluate(el=>{el.scrollTop=0;el.dispatchEvent(new Event('scroll'));});
+  await page.evaluate(()=>window.fixtureEmitComment({id:'history-older',userId:'guest',text:'New comment while reading older history'}));
+  await page.getByText('New comment while reading older history').waitFor();
+  assert.ok(await history.evaluate(el=>el.scrollTop<=1),'new comments do not interrupt reading older history');
+  await history.evaluate(el=>{el.scrollTop=el.scrollHeight;el.dispatchEvent(new Event('scroll'));});
+  await page.evaluate(()=>window.fixtureEmitComment({id:'history-bottom',userId:'guest',text:'New comment at the bottom'}));
+  await page.getByText('New comment at the bottom').waitFor();
+  assert.ok(await history.evaluate(el=>el.scrollHeight-el.clientHeight-el.scrollTop<=1),'new comments stay in view when already at the bottom');
   await page.goto(`${origin}${fixturePath}?view=viewer&chat=connecting`);
   const pendingInput=page.getByLabel('Comment',{exact:true});
   await pendingInput.fill('Keep this unsent');

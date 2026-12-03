@@ -6,6 +6,7 @@ import './live-comments.css';
 export function LiveComments({client,data,room,user}){
   const [messages,setMessages]=useState([]),[text,setText]=useState(''),[ready,setReady]=useState(false),[error,setError]=useState('');
   const session=useRef(null),list=useRef(null),sending=useRef(false);
+  const atBottom=useRef(true);
   const [mini,setMini]=useState(null);
   const miniRequest=useRef(null);
   function closeMini(){miniRequest.current?.abort();miniRequest.current=null;setMini(null);}
@@ -29,7 +30,7 @@ export function LiveComments({client,data,room,user}){
   }
   useEffect(()=>{
     const controller=new AbortController();
-    setMessages([]);setReady(false);setText('');setError('');closeMini();
+    atBottom.current=true;setMessages([]);setReady(false);setText('');setError('');closeMini();
     const append=message=>{if(!controller.signal.aborted)setMessages(previous=>previous.some(item=>item.id===message.id)?previous:[...previous.slice(-79),message]);};
     const receiver=createCommentReceiver({lookup:id=>data.liveCommentProfile(id,controller.signal),onComment:append});
     const channel=client.channel('live-activity:'+room.id,{config:{broadcast:{ack:true,self:false}}});
@@ -38,7 +39,8 @@ export function LiveComments({client,data,room,user}){
     session.current={channel,append,signal:controller.signal};
     return ()=>{controller.abort();miniRequest.current?.abort();receiver.close();session.current=null;void client.removeChannel(channel);};
   },[client,data,room.id]);
-  useEffect(()=>{if(list.current)list.current.scrollTop=list.current.scrollHeight;},[messages]);
+  function trackScroll(event){const node=event.currentTarget;atBottom.current=node.scrollHeight-node.scrollTop-node.clientHeight<=24;}
+  useEffect(()=>{if(list.current&&atBottom.current)list.current.scrollTop=list.current.scrollHeight;},[messages]);
   async function send(event){
     event.preventDefault();
     const current=session.current;
@@ -56,7 +58,7 @@ export function LiveComments({client,data,room,user}){
     finally{sending.current=false;}
   }
   return <section className="fv-live-chat">
-    <div ref={list} className="fv-live-messages" role="log" aria-label="Live comments">
+    <div ref={list} className="fv-live-messages" role="log" aria-label="Live comments" onScroll={trackScroll}>
       {messages.map(message=><p key={message.id}><button type="button" className="fv-comment-profile-trigger" aria-label={'Open '+message.user+' profile'} onClick={()=>openMini(message.userId)} style={{background:'transparent',padding:0,minHeight:0,width:'auto',textAlign:'left',font:'inherit',textDecoration:'none',color:'inherit',overflowWrap:'anywhere'}}>{message.gifterLevel>0&&<span className="fv-gifter-badge" aria-label={'Gifter level '+message.gifterLevel}>Lv. {message.gifterLevel} </span>}<strong>{message.user}</strong> {message.text}</button></p>)}
     </div>
     {mini&&list.current?.closest('.fv-live-canvas')&&createPortal(<div className="fv-host-confirm fv-live-mini-profile" role="dialog" aria-label="Mini profile">
