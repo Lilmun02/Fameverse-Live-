@@ -21,6 +21,7 @@ void main() {
     const finalChat = FvLiveChatMessage(
       id: 'gift-123',
       user: 'Test gifter',
+      userId: 'gifter-account-123',
       text: 'Flame · 5x combo · 500 coins',
       kind: 'gift',
       quantity: 5,
@@ -42,6 +43,8 @@ void main() {
         isTrue,
       );
       expect(frames.last.completionMessage, same(finalChat));
+      expect(frames.last.completionMessage?.userId, 'gifter-account-123');
+      expect(frames.map((frame) => frame.sender), everyElement('Test gifter'));
     });
 
     test('mixed combo sequences retain FIFO order and each final receipt', () {
@@ -61,6 +64,19 @@ void main() {
       expect(queue.length, 7);
       expect(queue.take(2).every((frame) => frame.gift.id == 'rose'), isTrue);
       expect(queue.skip(2).every((frame) => frame.gift.id == 'flame'), isTrue);
+      expect(queue.take(2).map((frame) => frame.sender), everyElement('First'));
+      expect(
+        queue.skip(2).map((frame) => frame.sender),
+        everyElement('Second'),
+      );
+      expect(
+        queue.take(2).map((frame) => frame.gift),
+        everyElement(same(rose)),
+      );
+      expect(
+        queue.skip(2).map((frame) => frame.gift),
+        everyElement(same(flame)),
+      );
       expect(queue.where((frame) => frame.completionMessage != null).length, 1);
       expect(queue.last.completionMessage, same(finalChat));
     });
