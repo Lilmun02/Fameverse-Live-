@@ -42,7 +42,8 @@ export function LiveComments({client,data,room,user}){
   async function send(event){
     event.preventDefault();
     const current=session.current;
-    if(!current||sending.current||!ready||!text.trim())return;
+    if(sending.current||!text.trim())return;
+    if(!current||!ready){setError('Comments are connecting. Try again.');return;}
     sending.current=true;setError('');
     try{
       const [profile,policy]=await Promise.all([data.liveCommentProfile(user.id,current.signal),data.policy(current.signal)]);
@@ -69,8 +70,7 @@ export function LiveComments({client,data,room,user}){
     </div>,list.current.closest('.fv-live-canvas'))}
     {error&&<p role="alert">{error}</p>}
     <form onSubmit={send}>
-      <input aria-label="Comment" placeholder="Say something…" maxLength={160} value={text} onChange={event=>setText(event.target.value)}/>
-      <button type="submit" disabled={!ready||!text.trim()} aria-label="Send comment">➤</button>
+      <input aria-label="Comment" enterKeyHint="send" placeholder="Say something…" maxLength={160} value={text} onChange={event=>setText(event.target.value)}/>
     </form>
   </section>;
 }

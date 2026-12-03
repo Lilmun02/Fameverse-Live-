@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {normalizeComment,createCommentReceiver,makeComment} from '../src/live-comments.mjs';
 test('native comments accept only valid bounded text and stable identity',()=>{
   assert.equal(normalizeComment({id:'a',userId:'x',text:'   '}),null);
@@ -35,4 +36,12 @@ test('authoritative gifter badge overrides a fabricated payload badge',async()=>
 test('failed profile lookup releases pending dedupe reservation',async()=>{
   let attempt=0;const receiver=createCommentReceiver({lookup:async id=>{if(++attempt===1)throw Error('temporary');return {id,name:'Real'};},onComment:()=>{}});
   const msg={id:'a',userId:'u',text:'hi'};assert.equal(await receiver.receive(msg),false);assert.equal(await receiver.receive(msg),true);
+});
+
+test('live composer uses the keyboard send action without a separate send button',()=>{
+  const source=readFileSync(new URL('../src/live-comments.jsx',import.meta.url),'utf8');
+  const form=source.match(/<form onSubmit=\{send\}>[\s\S]*?<\/form>/)?.[0];
+  assert.ok(form);
+  assert.match(form,/enterKeyHint="send"/);
+  assert.doesNotMatch(form,/<button/);
 });

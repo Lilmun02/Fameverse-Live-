@@ -15,11 +15,16 @@ window.fixtureCohost=scenario==='cohost';
 window.fixtureCameraOff=new URLSearchParams(location.search).get('camera')==='off';
 window.fixtureParticipants=[{userId:'host',name:profile.name},{userId:'guest',name:'Fixture Guest'}];
 window.fixtureExited=0;
-const channel={on(){return this;},subscribe(callback){callback('SUBSCRIBED');return this;},send:async()=> 'ok'};
+window.fixtureSent=[];window.fixtureFollowCalls=[];
+let commentHandler;
+window.fixtureEmitComment=payload=>commentHandler?.({payload});
+const channel={on(type,filter,callback){if(type==='broadcast'&&filter.event==='comment')commentHandler=callback;return this;},subscribe(callback){callback(new URLSearchParams(location.search).get('chat')==='connecting'?'CONNECTING':'SUBSCRIBED');return this;},send:async event=>{window.fixtureSent.push(event);return 'ok';}};
 const client={channel:()=>channel,removeChannel:async()=>{}};
+const commentProfile=id=>({id,name:id==='guest'?'Fixture Guest':id==='host'?profile.name:'Fixture Viewer',gifterLevel:id==='guest'?3:0});
 const data={policy:async()=> 'accepted',profile:async id=>id==='host'?profile:{id,name:'Fixture Viewer'},
+  liveCommentProfile:async id=>commentProfile(id),liveMiniProfile:async id=>({...commentProfile(id),username:'fixtureguest',avatar:'/icon.svg',canFollow:id!==user.id,following:false}),
   liveDraft:async()=>({title:'A fixture live title',goal:'Fixture goal'}),saveLiveDraft:async value=>value,
-  liveTapTotal:async()=>137,recordLiveTaps:async()=>137,relationship:async()=>false,toggleFollow:async()=>{}};
+  liveTapTotal:async()=>137,recordLiveTaps:async()=>137,relationship:async()=>false,toggleFollow:async(id,following)=>{window.fixtureFollowCalls.push({id,following});}};
 const call={camera:{toggle:async()=>{},flip:async()=>{}},microphone:{toggle:async()=>{}}};
 if(scenario!=='setup')try{window.fixtureStream=await navigator.mediaDevices.getUserMedia({video:true,audio:false});}catch{window.fixtureStream=null;}
 let stage;
