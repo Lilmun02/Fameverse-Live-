@@ -172,3 +172,46 @@ for (const [index, [call, host, expected]] of fixtures.entries()) {
     assert.equal(viewerCount(call, host), expected);
   });
 }
+
+const participant = (id, role, sessionId = id) => ({
+  user: { id }, role, user_session_id: sessionId,
+});
+const withCohost = (participants, roles = { host: 1, user: 3 }) => ({
+  type: 'livestream', backstage: false, created_by: { id: 'host1' },
+  current_session_id: 'session1', session: {
+    id: 'session1', participants, participants_count_by_role: roles,
+    anonymous_participant_count: 0,
+  },
+});
+test('co-host using viewer role is excluded by identity', () => {
+  const call = withCohost([
+    participant('host1', 'host'), participant('cohost1', 'user'),
+    participant('viewer1', 'user'), participant('viewer2', 'user'),
+  ]);
+  assert.equal(viewerCount(call, 'host1', 'cohost1'), 2);
+});
+test('co-host with provider cohost role is not subtracted twice', () => {
+  const call = withCohost([
+    participant('host1', 'host'), participant('cohost1', 'cohost'),
+    participant('viewer1', 'user'),
+  ], { host: 1, cohost: 1, user: 1 });
+  assert.equal(viewerCount(call, 'host1', 'cohost1'), 1);
+});
+test('incomplete co-host snapshot never fabricates a viewer count', () => {
+  const call = withCohost([participant('host1', 'host')]);
+  assert.equal(viewerCount(call, 'host1', 'cohost1'), null);
+});
+test('disconnected co-host is not subtracted from a complete snapshot', () => {
+  const call = withCohost([
+    participant('host1', 'host'), participant('viewer1', 'user'),
+    participant('viewer2', 'user'), participant('viewer3', 'user'),
+  ]);
+  assert.equal(viewerCount(call, 'host1', 'cohost1'), 3);
+});
+test('duplicate participant session cannot corrupt co-host count', () => {
+  const call = withCohost([
+    participant('host1', 'host'), participant('cohost1', 'user', 'same'),
+    participant('viewer1', 'user', 'same'), participant('viewer2', 'user'),
+  ]);
+  assert.equal(viewerCount(call, 'host1', 'cohost1'), null);
+});
