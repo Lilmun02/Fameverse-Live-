@@ -44,14 +44,14 @@ function LiveDraftEditor({ initial, data }) {
   const changed=draft.title!==saved.title||draft.goal!==saved.goal;
   return <form className="native-edit" onSubmit={save}>
     <label>Live title<input maxLength={80} disabled={busy} value={draft.title} onChange={e=>setDraft({...draft,title:e.target.value})}/></label>
-    <label>Live goal<input maxLength={60} disabled={busy} value={draft.goal} onChange={e=>setDraft({...draft,goal:e.target.value})}/></label>
-    <button disabled={busy||!changed}>{busy?'Saving…':'Save preferences'}</button>
+    <label>Live goal · Optional<input maxLength={60} disabled={busy} value={draft.goal} onChange={e=>setDraft({...draft,goal:e.target.value})}/></label>
+    <button disabled={busy||!changed}>{busy?'Saving…':'Save live draft'}</button>
     {status&&<p role="status">{status}</p>}
   </form>;
 }
 function LivePreferences({ data }) {
   const [state,retry]=useSection(data.liveDraft);
-  return <SectionResult state={state} retry={retry}>{initial=><LiveDraftEditor initial={initial} data={data}/>}</SectionResult>;
+  return <><p className="fv-settings-description">Save the title and goal for your next Live setup. If Live setup is in use, your current changes are kept.</p><SectionResult state={state} retry={retry}>{initial=><LiveDraftEditor initial={initial} data={data}/>}</SectionResult></>;
 }
 function SafetyLegal({ data }) {
   const [state,retry]=useSection(data.policy);
@@ -78,17 +78,35 @@ function AccountSecurity({ client,user }) {
     {confirm?<div className="native-edit"><p>Sign out of this device?</p><button disabled={busy} onClick={signOut}>{busy?'Signing out…':'Confirm sign out'}</button><button disabled={busy} className="community-link" onClick={()=>setConfirm(false)}>Cancel</button></div>:<button onClick={()=>setConfirm(true)}>Sign out</button>}
     {error&&<p role="alert">{error}</p>}</>;
 }
+function SettingsIdentity({data,user}){
+  const [profile,setProfile]=useState(null);
+  useEffect(()=>{const controller=new AbortController();data.profile(user.id,controller.signal).then(value=>{if(!controller.signal.aborted&&value?.id===user.id)setProfile(value);},()=>{});return()=>controller.abort();},[data,user.id]);
+  return profile&&<div className="fv-settings-identity"><span className="community-avatar">{profile.avatar?<img src={profile.avatar} alt=""/>:profile.name.slice(0,1).toUpperCase()}</span><div><strong>{profile.name}</strong><small>{profile.username?'@'+profile.username:''}</small></div></div>;
+}
+const settingsRows=[
+  {key:'account',label:'Account & security',description:'Signed-in email and sign out',icon:'lock',section:'ACCOUNT'},
+  {key:'live',label:'Live preferences',description:'Title and goal for your next Live',icon:'tune',section:'PREFERENCES'},
+  {key:'legal',label:'Safety & legal',description:'Terms, privacy, community and creator rules',icon:'shield',section:'SAFETY & ACCOUNT'}
+];
+function SettingsIcon({name}){
+  return <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{name==='lock'?<><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></>:name==='shield'?<path d="M12 3 20 6v6c0 5-8 9-8 9s-8-4-8-9V6z"/>:<><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="10" cy="18" r="2"/></>}</svg>;
+}
 export function NativeSettings({ data, client, user, onBack }) {
   const [page,setPage]=useState('');
   const [query,setQuery]=useState('');
   const [policy,retry]=useSection(data.policy);
-  const entries=[['account','Account & security'],['legal','Safety & legal'],...(policy.value==='accepted'?[['live','Live preferences']]:[])];
+  const entries=settingsRows.filter(row=>row.key!=='live'||policy.value==='accepted');
+  const needle=query.trim().toLowerCase();
   return <>
     <button className="community-back" onClick={()=>page?setPage(''):onBack()}>‹ {page?'Settings':'Profile'}</button>
-    <h1>{entries.find(([key])=>key===page)?.[1]||'Settings'}</h1>
+    <h1>{entries.find(row=>row.key===page)?.label||'Settings'}</h1>
     {page==='account'?<AccountSecurity client={client} user={user}/>:page==='legal'?<SafetyLegal data={data}/>:page==='live'?<LivePreferences data={data}/>:<>
-      <label className="community-search">Search settings<input type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search settings"/></label>
-      <div className="native-settings-group">{entries.filter(([,label])=>label.toLowerCase().includes(query.trim().toLowerCase())).map(([key,label])=><button key={key} onClick={()=>setPage(key)}>{label}<span aria-hidden="true">›</span></button>)}</div>
+      <label className="fv-settings-search"><input aria-label="Search settings" type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search settings"/></label>
+      <SettingsIdentity data={data} user={user}/>
+      {['ACCOUNT','PREFERENCES','SAFETY & ACCOUNT'].map(section=>{
+        const rows=entries.filter(row=>row.section===section&&[row.label,row.description,section].some(value=>value.toLowerCase().includes(needle)));
+        return rows.length>0&&<section key={section} className="fv-settings-section"><h2>{section}</h2><div className="native-settings-group">{rows.map(row=><button key={row.key} onClick={()=>setPage(row.key)}><SettingsIcon name={row.icon}/><span className="fv-settings-row-text"><strong>{row.label}</strong><small>{row.description}</small></span><span aria-hidden="true">›</span></button>)}</div></section>;
+      })}
       {policy.error&&<button className="community-refresh" onClick={retry}>Retry policy check</button>}
     </>}
   </>;
