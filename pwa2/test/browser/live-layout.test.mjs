@@ -160,6 +160,17 @@ test('isolated mobile Live components preserve responsive header, stage and call
   await page.evaluate(()=>{window.fixtureParticipants=window.fixtureParticipants.filter(p=>p.userId!=='guest');});
   await page.getByLabel('Live controls').click();
   assert.equal(await page.locator('.fv-cohost-square').count(),0,'departure restores the solo stage');
+  await open('host');
+  await page.waitForFunction(()=>{const v=document.querySelector('.fv-live-canvas video');return v?.readyState>=2&&getComputedStyle(v).visibility==='visible';});
+  await page.getByLabel('Live controls').click();
+  await page.getByRole('button',{name:'Flip camera'}).click();
+  await page.locator('.fv-host-fallback').waitFor({state:'visible'});
+  assert.equal(await page.evaluate(()=>window.fixtureFlipCalls),1);
+  await page.getByLabel('Live controls').click();
+  await page.screenshot({path:output+'/camera-switching.png'});
+  await page.evaluate(()=>window.fixtureReleaseFlip());
+  await page.locator('.fv-host-fallback').waitFor({state:'detached'});
+  await page.waitForFunction(()=>{const v=document.querySelector('.fv-live-canvas video');return v?.readyState>=2&&getComputedStyle(v).visibility==='visible';});
   await page.goto(`${origin}${fixturePath}?view=host&camera=off`);
   const fallback=await page.locator('.fv-host-fallback').boundingBox();
   assert.deepEqual({x:fallback.x,y:fallback.y,width:fallback.width,height:fallback.height},{x:0,y:0,width:390,height:844});

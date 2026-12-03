@@ -25,7 +25,8 @@ const data={policy:async()=> 'accepted',profile:async id=>id==='host'?profile:{i
   liveCommentProfile:async id=>commentProfile(id),liveMiniProfile:async id=>({...commentProfile(id),username:'fixtureguest',avatar:'/icon.svg',canFollow:id!==user.id,following:false}),
   liveDraft:async()=>({title:'A fixture live title',goal:'Fixture goal'}),saveLiveDraft:async value=>value,
   liveTapTotal:async()=>137,recordLiveTaps:async()=>137,relationship:async()=>false,toggleFollow:async(id,following)=>{window.fixtureFollowCalls.push({id,following});}};
-const call={camera:{toggle:async()=>{},flip:async()=>{}},microphone:{toggle:async()=>{}}};
+window.fixtureFlipCalls=0;
+const call={camera:{toggle:async()=>{},flip:()=>{window.fixtureFlipCalls++;return new Promise(resolve=>{window.fixtureReleaseFlip=resolve;});}},microphone:{toggle:async()=>{}}};
 if(scenario!=='setup')try{window.fixtureStream=await navigator.mediaDevices.getUserMedia({video:true,audio:false});}catch{window.fixtureStream=null;}
 let stage;
 if(scenario==='setup')stage=<div className="community-app"><main className="community-main"><LiveSetup data={data} user={{id:'host'}} onBroadcast={()=>{}}/></main></div>;
