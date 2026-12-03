@@ -234,6 +234,57 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
   });
 
+  testWidgets(
+    'resume does not revive a lookup from a prior foreground session',
+    (tester) async {
+      final updater = _Updater();
+      var startupContinued = false;
+      await _mount(tester, (context) async {
+        await showPrivateOtaDialog(
+          context,
+          service: PrivateOtaService(updater: updater),
+          canUpdate: () => true,
+        );
+        startupContinued = true;
+      });
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+
+      updater.pendingCheck.complete(UpdateStatus.outdated);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Update available'), findsNothing);
+      expect(startupContinued, isTrue);
+      expect(updater.downloads, 0);
+    },
+  );
+
+  testWidgets('resume cannot start an earlier pending download', (
+    tester,
+  ) async {
+    final updater = _DeferredUpdater(pauseBeforeDownload: true);
+    await _mount(
+      tester,
+      (context) => showPrivateOtaDialog(
+        context,
+        service: PrivateOtaService(updater: updater),
+        canUpdate: () => true,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Update'));
+    await tester.pump();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+
+    updater.secondCheck.complete(UpdateStatus.outdated);
+    updater.pendingDownload.complete();
+    await tester.pumpAndSettle();
+
+    expect(updater.downloads, 0);
+    expect(find.text('Update ready'), findsNothing);
+  });
+
   testWidgets('safety becoming false during lookup prevents the prompt', (
     tester,
   ) async {

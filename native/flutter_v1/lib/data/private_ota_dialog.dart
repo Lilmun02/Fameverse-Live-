@@ -15,37 +15,55 @@ Future<void> showPrivateOtaDialog(
   required bool Function() canUpdate,
 }) async {
   if (!_isForeground || !service.isAvailable || !canUpdate()) return;
-  // Normal startup is waiting on this dialog, not on the staging network.
-  // Ignore any late result so it cannot interrupt a screen opened afterward.
-  final status = await service.check().timeout(
-    _startupLookupTimeout,
-    onTimeout: () => UpdateStatus.unavailable,
+  var foregroundEpoch = 0;
+  final lifecycle = AppLifecycleListener(
+    onStateChange: (state) {
+      if (state != AppLifecycleState.resumed) foregroundEpoch++;
+    },
   );
-  if (!context.mounted || !_isForeground || !canUpdate()) return;
-  if (status != UpdateStatus.outdated &&
-      status != UpdateStatus.restartRequired) {
-    return;
+  try {
+    // Normal startup is waiting on this dialog, not on the staging network.
+    // Ignore a late result or one from a prior foreground session.
+    final status = await service.check().timeout(
+      _startupLookupTimeout,
+      onTimeout: () => UpdateStatus.unavailable,
+    );
+    if (!context.mounted ||
+        foregroundEpoch != 0 ||
+        !_isForeground ||
+        !canUpdate()) {
+      return;
+    }
+    if (status != UpdateStatus.outdated &&
+        status != UpdateStatus.restartRequired) {
+      return;
+    }
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => _PrivateOtaDialog(
+        service: service,
+        canUpdate: canUpdate,
+        foregroundEpoch: () => foregroundEpoch,
+        restartRequired: status == UpdateStatus.restartRequired,
+      ),
+    );
+  } finally {
+    lifecycle.dispose();
   }
-  await showDialog<void>(
-    context: context,
-    barrierDismissible: false,
-    builder: (_) => _PrivateOtaDialog(
-      service: service,
-      canUpdate: canUpdate,
-      restartRequired: status == UpdateStatus.restartRequired,
-    ),
-  );
 }
 
 class _PrivateOtaDialog extends StatefulWidget {
   const _PrivateOtaDialog({
     required this.service,
     required this.canUpdate,
+    required this.foregroundEpoch,
     required this.restartRequired,
   });
 
   final PrivateOtaService service;
   final bool Function() canUpdate;
+  final int Function() foregroundEpoch;
   final bool restartRequired;
 
   @override
@@ -68,21 +86,24 @@ class _PrivateOtaDialogState extends State<_PrivateOtaDialog> {
 
   Future<void> _download() async {
     if (_busy || !_canContinueUpdate()) return;
+    final startedIn = widget.foregroundEpoch();
+    bool canContinueAttempt() =>
+        _canContinueUpdate() && widget.foregroundEpoch() == startedIn;
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
       final status = await widget.service.download(
-        canUpdate: _canContinueUpdate,
+        canUpdate: canContinueAttempt,
       );
-      if (!_canContinueUpdate()) return;
+      if (!canContinueAttempt()) return;
       setState(() {
         _ready = status == UpdateStatus.restartRequired;
         if (!_ready) _error = 'Update not ready. Please try again.';
       });
     } catch (_) {
-      if (_canContinueUpdate()) {
+      if (canContinueAttempt()) {
         setState(() => _error = 'Update failed. Please try again.');
       }
     } finally {
