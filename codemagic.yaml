@@ -1253,10 +1253,30 @@ workflows:
           FAMEVERSE_OTA_STAGE=android-dry-run bash tool/bootstrap_shorebird_android.sh
           flutter pub get
           dart run tool/check_native_contract.dart
-          dart format --output=none --set-exit-if-changed lib test tool
-          flutter analyze
-          flutter test
 
-      - name: Confirm validation-only completion
+      - name: Produce exact Dart formatter diff
         script: |
+          set -euo pipefail
+          dart format lib test tool
+          git --no-pager diff -- lib test tool
+          dart format --output=none --set-exit-if-changed lib test tool
+
+      - name: Run analyzer and tests on formatted candidate
+        script: |
+          set -euo pipefail
+          analysis_status=0
+          test_status=0
+          flutter analyze || analysis_status=$?
+          flutter test || test_status=$?
+          echo "Analyzer exit: $analysis_status; Flutter test exit: $test_status"
+          test "$analysis_status" -eq 0 && test "$test_status" -eq 0
+
+      - name: Confirm validation-only completion and exact source
+        script: |
+          set -euo pipefail
+          if ! git diff --quiet HEAD -- lib test tool; then
+            echo "BLOCKED: formatter changed committed Dart source. Commit the exact formatter diff before any publication."
+            git --no-pager diff HEAD -- lib test tool
+            exit 1
+          fi
           echo "OTA 003 native checks passed. No patch has been published."
