@@ -18,7 +18,10 @@ Future<String> loadRunningPatchTitle() async {
 }
 
 class FvRunningPatchTitle extends StatefulWidget {
-  const FvRunningPatchTitle({this.loadTitle = loadRunningPatchTitle, super.key});
+  const FvRunningPatchTitle({
+    this.loadTitle = loadRunningPatchTitle,
+    super.key,
+  });
 
   final Future<String> Function() loadTitle;
 
