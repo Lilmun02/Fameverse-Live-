@@ -6,7 +6,7 @@ export function StreamCall({children}){return children;}
 export function ParticipantView(){
   const video=useRef(null);
   useEffect(()=>{if(video.current)video.current.srcObject=window.fixtureStream;},[]);
-  return <div className="str-video__participant-view"><video ref={video} autoPlay playsInline muted/></div>;
+  return <div className="str-video__participant-view"><video ref={video} className="str-video__video str-video__video--tall" autoPlay playsInline muted/></div>;
 }
 export function useCallStateHooks(){
   return {
