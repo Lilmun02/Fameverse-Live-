@@ -4,7 +4,8 @@ import { readFileSync } from 'node:fs'
 const file = path =>
   readFileSync(new URL('../../' + path, import.meta.url), 'utf8')
 
-const app = file('native/flutter_v1/lib/app/fameverse_app.dart')
+const app = file('native/flutter_v1/lib/app/fameverse_app.dart') +
+  file('native/flutter_v1/lib/app/fameverse_startup_view.dart')
 const shell = file('native/flutter_v1/lib/features/shell/fameverse_shell_build23.dart')
 const settings = file('native/flutter_v1/lib/features/profile/native_profile_settings_part.dart')
 const policy = file('native/flutter_v1/lib/data/fv_policy_access.dart')

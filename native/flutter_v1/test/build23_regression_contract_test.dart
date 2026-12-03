@@ -9,7 +9,9 @@ String _source(String path) => File(path).readAsStringSync();
 void main() {
   group('Build 23 regression contracts', () {
     test('startup routes Build 23 and restores backend updater', () {
-      final app = _source('lib/app/fameverse_app.dart');
+      final app =
+          _source('lib/app/fameverse_app.dart') +
+          _source('lib/app/fameverse_startup_view.dart');
 
       expect(app, contains('fameverse_shell_build23.dart'));
       expect(app, contains('FameverseBuild23Shell'));

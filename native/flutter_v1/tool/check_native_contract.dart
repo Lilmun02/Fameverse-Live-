@@ -29,7 +29,9 @@ void main() {
   final providerLock = read('../../docs/NATIVE_MEDIA_PROVIDER_LOCK.md');
   final gates = read('../../docs/NATIVE_RELEASE_GATES.md');
   final codemagic = read('../../codemagic.yaml');
-  final app = read('lib/app/fameverse_app.dart');
+  final app =
+      read('lib/app/fameverse_app.dart') +
+      read('lib/app/fameverse_startup_view.dart');
   final backend = read('lib/data/fameverse_backend.dart');
   final liveBackend = read('lib/data/fameverse_live_backend.dart');
   final startupUpdater = read('lib/data/startup_update_service.dart');
