@@ -1,5 +1,6 @@
 import { rankingArgs, normalizeRankings } from './rankings.mjs';
 
+function validCount(value){const n=typeof value==='string'&&/^\d+$/.test(value)?Number(value):value;return Number.isSafeInteger(n)&&n>=0?n:null;}
 const profileFields = 'id,username,display_name,bio,avatar_url,created_at';
 
 export function profileFromRow(row, prefix = '') {
@@ -100,8 +101,24 @@ export function createCommunityData(client, userId) {
       throw Error('Following exceeds safe limit');
     },
     async discoverCreators(query,signal) {
-      const profiles=query?await this.searchCreators(query,signal):await this.creators(signal);
-      return Promise.all(profiles.map(async profile=>({ ...profile, followerCount:(await connections(profile.id,signal)).followers })));
+      if(!query){
+        const rows=await read(()=>client.rpc('get_recommended_creators_v2',{p_exclude_user_id:userId,p_limit:12}),signal);
+        return (rows||[]).flatMap(row=>{const profile=profileFromRow(row);return profile?[{...profile,followerCount:validCount(row.follower_count)}]:[];});
+      }
+      const profiles=await this.searchCreators(query,signal);
+      const result=[];
+      // Bound concurrency and request only exact count, not other users' connections.
+      for(let i=0;i<profiles.length;i+=5){
+        const chunk=await Promise.all(profiles.slice(i,i+5).map(async profile=>{
+          const token=await verifyAccount(client,userId);
+          if(signal?.aborted)throw Error('Cancelled');
+          const response=await client.from('follows').select('follower_id',{count:'exact',head:true}).eq('following_id',profile.id).abortSignal(signal);
+          if(signal?.aborted||await verifyAccount(client,userId)!==token||response.error)throw Error('Count unavailable');
+          return {...profile,followerCount:validCount(response.count)};
+        }));
+        result.push(...chunk);
+      }
+      return result;
     },
     async liveDraft(signal) {
       await requireAccepted(signal);
