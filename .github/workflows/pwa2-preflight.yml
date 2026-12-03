@@ -1,0 +1,36 @@
+name: Fameverse PWA 2.0 isolated preflight
+on:
+  push:
+    branches: ['pwa2/production-development-dec02']
+    paths: ['pwa2/**', '.github/workflows/pwa2-preflight.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: pwa2
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Confirm isolated development paths
+        run: |
+          git diff --name-only 204a3385530068970fe8c4b2f108623c1689d136 HEAD | grep -Ev '^(pwa2/|\.github/workflows/pwa2-preflight\.yml$)' > /tmp/pwa2-unexpected || true
+          test ! -s /tmp/pwa2-unexpected
+      - name: Enforce source-file cap
+        run: find src public test -type f -exec awk 'END { if (NR > 500) exit 1 }' {} \;
+      - name: Run configuration regression tests
+        run: npm test
+      - name: Install pinned dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Compile isolated PWA
+        run: npm run build
+      - name: Preserve dependency lock for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: pwa2-package-lock
+          path: pwa2/package-lock.json
