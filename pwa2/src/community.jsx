@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { createCommunityData, filterCreators } from './community-data.mjs';
+import { createCommunityData } from './community-data.mjs';
 import './community.css';
 import { NativeProfile } from './native-profile.jsx';
 import { NativeSettings } from './native-settings.jsx';
@@ -51,12 +51,20 @@ function RoomList({ rooms, onOpen }) {
 }
 function Discover({ data, onOpen }) {
   const [query, setQuery] = useState('');
+  const [submitted, setSubmitted] = useState('');
+  const [revision, setRevision] = useState(0);
+  const load = useMemo(() => submitted ? signal => data.searchCreators(submitted, signal) : data.creators, [data, submitted]);
   return <><h1>Discover</h1><p className="muted">Find Fameverse creators.</p>
-    <label className="community-search">Search recommended creators<input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Name or username"/></label>
-    <DataPanel load={data.creators}>{creators => {
-      const visible = filterCreators(creators, query);
-      return visible.length ? <div className="community-list">{visible.map(p => <CreatorRow key={p.id} profile={p} onOpen={onOpen}/>)}</div> : <p className="community-message">No matching creators.</p>;
-    }}</DataPanel>
+    <form onSubmit={e => { e.preventDefault(); setSubmitted(query.trim()); setRevision(n => n+1); }}>
+      <label className="community-search">Search creators<input type="search" maxLength={80} value={query} onChange={e => setQuery(e.target.value)} placeholder="Name or username"/></label>
+      <button type="submit">Search</button>
+      {submitted && <button type="button" className="community-link" onClick={() => {setQuery('');setSubmitted('');}}>Clear search</button>}
+    </form>
+    <h2>{submitted ? 'Search results' : 'Recommended creators'}</h2>
+    <DataPanel key={submitted + ':' + revision} load={load}>{creators => <>
+      {submitted && creators.length === 50 && <p className="muted">Showing up to 50 matches. Refine your search for more specific results.</p>}
+      {creators.length ? <div className="community-list">{creators.map(p => <CreatorRow key={p.id} profile={p} onOpen={onOpen}/>)}</div> : <p className="community-message">{submitted ? 'No matching creators.' : 'No recommended creators right now.'}</p>}
+    </>}</DataPanel>
   </>;
 }
 function Inbox({ data }) {
