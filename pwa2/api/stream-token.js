@@ -38,4 +38,6 @@ export function makeStreamTokenHandler({env=process.env,fetchImpl=fetch}={}){
     }catch{return reply(502,{error:'stream-token-unavailable'});}
   };
 }
-export default makeStreamTokenHandler();
+// Vercel's Node runtime selects the Web Request/Response contract using this
+// fetch export. A bare default function receives Node req/res instead.
+export default {fetch:makeStreamTokenHandler()};
