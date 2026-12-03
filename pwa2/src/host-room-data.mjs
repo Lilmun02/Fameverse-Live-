@@ -22,6 +22,10 @@ export function createHostRoomData({client,userId,policy,clock=()=>new Date()}){
       const active=await run(()=>client.from('live_rooms').select('id').eq('host_user_id',userId).eq('status','live').gte('heartbeat_at',new Date(now.getTime()-45000).toISOString()).limit(1),signal);
       if(!Array.isArray(active)||active.length)throw Error('An active live already exists');
       await requirePolicy(signal);
+      // Existing unique index permits only one live row per host. Reap only expired
+      // rows, with the cutoff repeated in the update to avoid ending a refreshed room.
+      await run(()=>client.from('live_rooms').update({status:'ended',ended_at:time,updated_at:time}).eq('host_user_id',userId).eq('status','live').lt('heartbeat_at',new Date(now.getTime()-45000).toISOString()),signal);
+      await requirePolicy(signal);
       const id=crypto.randomUUID();
       try{
         const row=await run(()=>client.from('live_rooms').insert({id,host_user_id:userId,title:title.trim(),goal:goal.trim(),wishlist_gift_ids:[],status:'live',started_at:time,heartbeat_at:time,updated_at:time}).select('id,host_user_id,title,goal').single(),signal);
