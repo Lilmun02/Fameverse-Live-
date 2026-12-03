@@ -27,6 +27,8 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
+      - name: Execute authenticated HTTP contract tests without deployment
+        run: deno test --node-modules-dir=auto supabase/functions/live-viewer-counts/handler.test.ts
       - name: Type-check staged Edge Function without deploying
         run: deno check --node-modules-dir=auto supabase/functions/live-viewer-counts/index.ts
 
