@@ -20,7 +20,7 @@ export function normalizeRooms(rows) {
   return rows.flatMap(row => {
     const host = profileFromRow(row, 'host_');
     if (!host || typeof row.room_id !== 'string' || !row.room_id) return [];
-    return [{ id: row.room_id, title: row.title?.trim() || 'Live on Fameverse', host }];
+    return [{ id: row.room_id, title: row.title?.trim() || 'Live on Fameverse', host, taps:validCount(row.fame_taps) }];
   });
 }
 
@@ -212,6 +212,20 @@ export function createCommunityData(client, userId) {
         p_exclude_user_id: userId, p_heartbeat_cutoff: new Date(Date.now() - 45000).toISOString(), p_limit: 100,
       }), signal);
       return normalizeRooms(rows || []);
+    },
+    async stories(signal){
+      const rows=await read(()=>client.rpc('list_active_creator_stories'),signal);
+      if(!Array.isArray(rows))throw Error('Stories unavailable');
+      return rows.flatMap(row=>{
+        const id=row.story_id||row.id, owner=row.creator_user_id,path=row.media_path;
+        if(!id||!owner||typeof path!=='string'||!path.startsWith(owner+'/')||!['photo','video'].includes(row.media_type)||!(Date.parse(row.expires_at)>Date.now()))return [];
+        const {data}=client.storage.from('fameverse-stories').getPublicUrl(path);
+        if(!data?.publicUrl)return [];
+        return [{id,owner,name:row.display_name||'Fameverse Creator',avatar:row.avatar_url||null,media:data.publicUrl,type:row.media_type,caption:row.caption||'',created:row.created_at,viewed:row.viewed_by_me===true,mine:row.is_mine===true}];
+      });
+    },
+    async viewStory(id,signal){
+      return read(()=>client.rpc('record_creator_story_view',{p_story_id:id}),signal);
     },
     async notices(signal) {
       return await read(() => client.from('app_update_notices')
