@@ -9,9 +9,13 @@ void main() {
     test(
       'Fameboard uses authoritative windowed rankings and original terminology',
       () {
-        final rankings = File(
-          'lib/features/live/native_live_rankings.dart',
-        ).readAsStringSync();
+        final rankings =
+            File(
+              'lib/features/live/native_live_rankings.dart',
+            ).readAsStringSync() +
+            File(
+              'lib/features/live/native_live_ranking_rows.dart',
+            ).readAsStringSync();
 
         for (final marker in <String>[
           "'get_fameverse_rankings_v2'",
