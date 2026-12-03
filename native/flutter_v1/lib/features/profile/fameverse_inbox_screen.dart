@@ -35,7 +35,8 @@ class FameverseInboxScreen extends StatefulWidget {
   State<FameverseInboxScreen> createState() => _FameverseInboxScreenState();
 }
 
-class _FameverseInboxScreenState extends State<FameverseInboxScreen> {
+class _FameverseInboxScreenState extends State<FameverseInboxScreen>
+    with WidgetsBindingObserver {
   late FvSystemInboxRepository _repository;
   GoTrueClient? _auth;
   StreamSubscription<AuthState>? _authSubscription;
@@ -43,6 +44,7 @@ class _FameverseInboxScreenState extends State<FameverseInboxScreen> {
   List<FvSystemNotice> _notices = const [];
   String? _error;
   bool _loading = true;
+  bool _wasBackgrounded = false;
   int _generation = 0;
 
   bool get _ownsSession {
@@ -84,7 +86,25 @@ class _FameverseInboxScreenState extends State<FameverseInboxScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _bindAccount();
+    unawaited(_load());
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.paused) {
+      _wasBackgrounded = true;
+      return;
+    }
+    if (state != AppLifecycleState.resumed || !_wasBackgrounded) return;
+    _wasBackgrounded = false;
+    if (!mounted ||
+        !_ownsSession ||
+        ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
     unawaited(_load());
   }
 
@@ -154,6 +174,7 @@ class _FameverseInboxScreenState extends State<FameverseInboxScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _generation++;
     unawaited(_authSubscription?.cancel());
     super.dispose();
