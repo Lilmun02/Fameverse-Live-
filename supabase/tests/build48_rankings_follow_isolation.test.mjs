@@ -6,7 +6,7 @@ const uid = (number) => `00000000-0000-4000-8000-${String(number).padStart(12, '
 const migration = (file) => readFile(new URL(`../migrations/${file}`, import.meta.url), 'utf8')
 
 test('creator rankings ignore follows and still use UTC windows', async () => {
-  const { PGlite } = await import(process.env.PGLITE_MODULE)
+  const { PGlite } = await import(process.env.PGLITE_MODULE ?? '@electric-sql/pglite')
   const db = new PGlite()
   try {
     await db.exec(`
@@ -31,9 +31,15 @@ test('creator rankings ignore follows and still use UTC windows', async () => {
         ('${uid(12)}', '${uid(9)}', date_trunc('day', now() at time zone 'UTC') at time zone 'UTC', 8, 9),
         ('${uid(12)}', '${uid(9)}', (date_trunc('day', now() at time zone 'UTC') at time zone 'UTC') - interval '1 second', 100, 100);
     `)
-    await db.exec(await migration('20261105_build47_utc_rankings_top100.sql'))
+    const baseline = await migration('20261105_build47_utc_rankings_top100.sql')
+    await db.exec(baseline)
     if (!process.env.B48_RANKINGS_BASELINE_ONLY) {
-      await db.exec(await migration('20261203050000_build48_rankings_follow_isolation.sql'))
+      const candidate = await migration('20261203050000_build48_rankings_follow_isolation.sql')
+      await db.exec(baseline.replace('\ndeclare', '\n-- unrelated ranking change\ndeclare'))
+      await assert.rejects(db.exec(candidate), /ranking source changed/)
+      await db.exec('rollback')
+      await db.exec(baseline)
+      await db.exec(candidate)
     }
 
     const load = async (window) => {

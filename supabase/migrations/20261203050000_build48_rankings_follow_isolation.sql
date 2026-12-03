@@ -1,6 +1,19 @@
 -- Keep the existing read-only RPC contract and calendar UTC boundaries.
 -- Creator membership, order, and response are based only on eligible Live taps.
 -- Creator secondary is reserved (0) for older clients. No gift/tap writes.
+begin;
+do $preflight$
+begin
+  if (
+    select md5(p.prosrc)
+    from pg_catalog.pg_proc p
+    where p.oid = 'public.get_fameverse_rankings_v2(text,text,integer)'::regprocedure
+  ) is distinct from '373362e63e0b33aa962a312ab8cee6ed' then
+    raise exception 'Build 48 ranking source changed; review before replacing';
+  end if;
+end;
+$preflight$;
+
 create or replace function public.get_fameverse_rankings_v2(
   p_kind text,
   p_window text default '24h',
@@ -157,3 +170,5 @@ $function$;
 revoke all on function public.get_fameverse_rankings_v2(text, text, integer) from public;
 grant execute on function public.get_fameverse_rankings_v2(text, text, integer) to authenticated;
 grant execute on function public.get_fameverse_rankings_v2(text, text, integer) to service_role;
+
+commit;
