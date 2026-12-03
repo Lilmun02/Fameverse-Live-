@@ -4,7 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../data/fv_policy_access.dart';
+import '../../data/fv_system_alert_preferences_repository.dart';
 import '../../data/fv_system_inbox_repository.dart';
+import 'account_security_screen.dart';
+import 'notification_settings_screen.dart';
 
 /// System activity inbox for public updates and verified account milestones.
 /// Direct messaging and read receipts are outside this inbox.
@@ -15,6 +18,8 @@ class FameverseInboxScreen extends StatefulWidget {
     this.onReviewPolicy,
     this.onOpenPolicies,
     this.repository,
+    this.auth,
+    this.alertPreferencesRepository,
     super.key,
   });
 
@@ -23,6 +28,8 @@ class FameverseInboxScreen extends StatefulWidget {
   final VoidCallback? onReviewPolicy;
   final VoidCallback? onOpenPolicies;
   final FvSystemInboxRepository? repository;
+  final GoTrueClient? auth;
+  final FvSystemAlertPreferencesRepository? alertPreferencesRepository;
 
   @override
   State<FameverseInboxScreen> createState() => _FameverseInboxScreenState();
@@ -30,17 +37,54 @@ class FameverseInboxScreen extends StatefulWidget {
 
 class _FameverseInboxScreenState extends State<FameverseInboxScreen> {
   late FvSystemInboxRepository _repository;
+  GoTrueClient? _auth;
+  StreamSubscription<AuthState>? _authSubscription;
+  bool _sessionCurrent = false;
   List<FvSystemNotice> _notices = const [];
   String? _error;
   bool _loading = true;
   int _generation = 0;
 
+  bool get _ownsSession {
+    final auth = _auth;
+    return auth == null ||
+        currentAccountSecurityUser(auth, widget.userId) != null;
+  }
+
+  void _bindAccount() {
+    unawaited(_authSubscription?.cancel());
+    final SupabaseClient? client = widget.repository == null
+        ? Supabase.instance.client
+        : null;
+    _repository = widget.repository ?? SupabaseFvSystemInboxRepository(client!);
+    _auth = widget.auth ?? client?.auth;
+    _sessionCurrent = _ownsSession;
+    _authSubscription = _auth?.onAuthStateChange.listen(
+      (_) => _syncSession(),
+      onError: (Object _) => _syncSession(),
+    );
+  }
+
+  void _syncSession() {
+    final current = _ownsSession;
+    if (!mounted || current == _sessionCurrent) return;
+    _sessionCurrent = current;
+    if (current) {
+      unawaited(_load());
+    } else {
+      _generation++;
+      setState(() {
+        _notices = const [];
+        _error = null;
+        _loading = false;
+      });
+    }
+  }
+
   @override
   void initState() {
     super.initState();
-    _repository =
-        widget.repository ??
-        SupabaseFvSystemInboxRepository(Supabase.instance.client);
+    _bindAccount();
     unawaited(_load());
   }
 
@@ -48,10 +92,10 @@ class _FameverseInboxScreenState extends State<FameverseInboxScreen> {
   void didUpdateWidget(covariant FameverseInboxScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.userId != widget.userId ||
-        oldWidget.repository != widget.repository) {
-      _repository =
-          widget.repository ??
-          SupabaseFvSystemInboxRepository(Supabase.instance.client);
+        oldWidget.repository != widget.repository ||
+        oldWidget.auth != widget.auth) {
+      _generation++;
+      _bindAccount();
       _notices = const [];
       _error = null;
       _loading = true;
@@ -60,6 +104,7 @@ class _FameverseInboxScreenState extends State<FameverseInboxScreen> {
   }
 
   Future<void> _load() async {
+    if (!_ownsSession) return;
     final generation = ++_generation;
     if (mounted) {
       setState(() {
@@ -70,13 +115,13 @@ class _FameverseInboxScreenState extends State<FameverseInboxScreen> {
     }
     try {
       final notices = await _repository.loadForUser(widget.userId);
-      if (!mounted || generation != _generation) return;
+      if (!mounted || !_ownsSession || generation != _generation) return;
       setState(() {
         _notices = notices;
         _loading = false;
       });
     } catch (_) {
-      if (!mounted || generation != _generation) return;
+      if (!mounted || !_ownsSession || generation != _generation) return;
       setState(() {
         _notices = const [];
         _loading = false;
@@ -95,14 +140,39 @@ class _FameverseInboxScreenState extends State<FameverseInboxScreen> {
     return access;
   }
 
+  void _openAlertSettings() {
+    if (!_ownsSession) return;
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => NotificationSettingsScreen(
+          accountId: widget.userId,
+          repository: widget.alertPreferencesRepository,
+        ),
+      ),
+    );
+  }
+
   @override
   void dispose() {
     _generation++;
+    unawaited(_authSubscription?.cancel());
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    if (!_ownsSession) {
+      return Scaffold(
+        key: const Key('fameverse-native-inbox'),
+        appBar: AppBar(title: const Text('Inbox')),
+        body: const SafeArea(
+          child: Padding(
+            padding: EdgeInsets.all(18),
+            child: Text('This session is unavailable. Reopen Inbox.'),
+          ),
+        ),
+      );
+    }
     final policy = _verifiedPolicy;
     final policyPending = policy?.decision == FvPolicyDecision.unsigned;
     final policyLimited =
@@ -196,6 +266,11 @@ class _FameverseInboxScreenState extends State<FameverseInboxScreen> {
                 letterSpacing: 1.5,
                 fontSize: 12,
               ),
+            ),
+            TextButton(
+              key: const Key('inbox-system-alert-settings'),
+              onPressed: _openAlertSettings,
+              child: const Text('Manage system alerts'),
             ),
             const SizedBox(height: 10),
             if (_loading)
