@@ -1,19 +1,42 @@
 import React,{useEffect,useRef,useState} from 'react';
+import {createPortal} from 'react-dom';
 import {createCommentReceiver,makeComment} from './live-comments.mjs';
 import './live-comments.css';
 
 export function LiveComments({client,data,room,user}){
   const [messages,setMessages]=useState([]),[text,setText]=useState(''),[ready,setReady]=useState(false),[error,setError]=useState('');
   const session=useRef(null),list=useRef(null),sending=useRef(false);
+  const [mini,setMini]=useState(null);
+  const miniRequest=useRef(null);
+  function closeMini(){miniRequest.current?.abort();miniRequest.current=null;setMini(null);}
+  async function openMini(id){
+    miniRequest.current?.abort();
+    const request=new AbortController();miniRequest.current=request;
+    setMini({id,loading:true});
+    try{
+      const profile=await data.liveMiniProfile(id,request.signal);
+      if(!request.signal.aborted&&miniRequest.current===request)setMini({id,profile});
+    }catch{if(!request.signal.aborted)setMini({id,error:'Profile could not load.'});}
+  }
+  async function toggleMiniFollow(){
+    const request=miniRequest.current,profile=mini?.profile;
+    if(!request||request.signal.aborted||!profile?.canFollow||mini.busy)return;
+    setMini(previous=>({...previous,busy:true,error:''}));
+    try{
+      await data.toggleFollow(profile.id,!profile.following,request.signal);
+      if(!request.signal.aborted)setMini(previous=>({...previous,profile:{...profile,following:!profile.following},busy:false}));
+    }catch{if(!request.signal.aborted)setMini(previous=>({...previous,busy:false,error:'Follow could not be updated.'}));}
+  }
   useEffect(()=>{
     const controller=new AbortController();
+    setMessages([]);setReady(false);setText('');setError('');closeMini();
     const append=message=>{if(!controller.signal.aborted)setMessages(previous=>previous.some(item=>item.id===message.id)?previous:[...previous.slice(-79),message]);};
-    const receiver=createCommentReceiver({lookup:id=>data.profile(id,controller.signal),onComment:append});
+    const receiver=createCommentReceiver({lookup:id=>data.liveCommentProfile(id,controller.signal),onComment:append});
     const channel=client.channel('live-activity:'+room.id,{config:{broadcast:{ack:true,self:false}}});
     channel.on('broadcast',{event:'comment'},event=>{void receiver.receive(event.payload);});
     channel.subscribe(status=>{if(!controller.signal.aborted)setReady(status==='SUBSCRIBED');});
     session.current={channel,append,signal:controller.signal};
-    return ()=>{controller.abort();receiver.close();session.current=null;void client.removeChannel(channel);};
+    return ()=>{controller.abort();miniRequest.current?.abort();receiver.close();session.current=null;void client.removeChannel(channel);};
   },[client,data,room.id]);
   useEffect(()=>{if(list.current)list.current.scrollTop=list.current.scrollHeight;},[messages]);
   async function send(event){
@@ -22,19 +45,28 @@ export function LiveComments({client,data,room,user}){
     if(!current||sending.current||!ready||!text.trim())return;
     sending.current=true;setError('');
     try{
-      const [profile,policy]=await Promise.all([data.profile(user.id,current.signal),data.policy(current.signal)]);
+      const [profile,policy]=await Promise.all([data.liveCommentProfile(user.id,current.signal),data.policy(current.signal)]);
       if(current.signal.aborted)return;
       if(profile?.id!==user.id||policy!=='accepted')throw Error('Comment restricted');
       const message=makeComment({profile,text});
       if(await current.channel.send({type:'broadcast',event:'comment',payload:message})!=='ok')throw Error('Send failed');
-      if(!current.signal.aborted){current.append(message);setText(previous=>previous.trim()===message.text?'':previous);}
+      if(!current.signal.aborted){current.append({...message,...(profile.gifterLevel>0?{gifterLevel:profile.gifterLevel}:{})});setText(previous=>previous.trim()===message.text?'':previous);}
     }catch{if(!current.signal.aborted)setError('Comment could not send.');}
     finally{sending.current=false;}
   }
   return <section className="fv-live-chat">
     <div ref={list} className="fv-live-messages" role="log" aria-label="Live comments">
-      {messages.map(message=><p key={message.id}><strong>{message.user}</strong> {message.text}</p>)}
+      {messages.map(message=><p key={message.id}><button type="button" className="fv-comment-profile-trigger" aria-label={'Open '+message.user+' profile'} onClick={()=>openMini(message.userId)} style={{background:'transparent',padding:0,minHeight:0,width:'auto',textAlign:'left',font:'inherit',textDecoration:'none',color:'inherit',overflowWrap:'anywhere'}}>{message.gifterLevel>0&&<span className="fv-gifter-badge" aria-label={'Gifter level '+message.gifterLevel}>Lv. {message.gifterLevel} </span>}<strong>{message.user}</strong> {message.text}</button></p>)}
     </div>
+    {mini&&list.current?.closest('.fv-live-canvas')&&createPortal(<div className="fv-host-confirm fv-live-mini-profile" role="dialog" aria-label="Mini profile">
+      {mini.loading&&<p role="status">Loading profile…</p>}
+      {mini.profile&&<><div className="fv-mini-profile-identity">{mini.profile.avatar&&<img src={mini.profile.avatar} alt="" width="44" height="44"/>}<strong>{mini.profile.name}</strong><p>@{mini.profile.username}</p></div>
+        {mini.profile.gifterLevel>0&&<span className="fv-gifter-badge" aria-label={'Gifter level '+mini.profile.gifterLevel}>Lv. {mini.profile.gifterLevel}</span>}
+        {mini.profile.canFollow&&<button type="button" disabled={mini.busy} onClick={toggleMiniFollow}>{mini.profile.following?'Following':'Follow'}</button>}</>}
+      {mini.error&&<p role="alert">{mini.error}</p>}
+      {mini.error&&!mini.profile&&<button type="button" onClick={()=>openMini(mini.id)}>Retry</button>}
+      <button type="button" onClick={closeMini}>Close</button>
+    </div>,list.current.closest('.fv-live-canvas'))}
     {error&&<p role="alert">{error}</p>}
     <form onSubmit={send}>
       <input aria-label="Comment" placeholder="Say something…" maxLength={160} value={text} onChange={event=>setText(event.target.value)}/>
