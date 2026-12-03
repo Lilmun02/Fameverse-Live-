@@ -2,15 +2,15 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'profile_source.dart';
+
 void main() {
   group('Build 27 baseline contract', () {
     test('owner opens personal Creator Studio with authoritative identity', () {
       final shell = File(
         'lib/features/shell/fameverse_shell_build23.dart',
       ).readAsStringSync();
-      final profile = File(
-        'lib/features/profile/native_profile_build23.dart',
-      ).readAsStringSync();
+      final profile = readProfileSource();
 
       expect(shell, contains('get_my_fameverse_identity'));
       expect(shell, contains('Future<void> _openCreatorStudio('));

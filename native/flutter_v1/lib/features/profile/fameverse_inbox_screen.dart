@@ -6,8 +6,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../data/fv_policy_access.dart';
 import '../../data/fv_system_inbox_repository.dart';
 
-/// Build 47: system activity inbox, using existing published notices only.
-/// Direct messaging and personalized read receipts are separate backend work.
+/// System activity inbox for public updates and verified account milestones.
+/// Direct messaging and read receipts are outside this inbox.
 class FameverseInboxScreen extends StatefulWidget {
   const FameverseInboxScreen({
     required this.userId,
@@ -128,8 +128,11 @@ class _FameverseInboxScreenState extends State<FameverseInboxScreen> {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(18, 16, 18, 24),
           children: [
+            // Retain the release's tree-shaken glyph until the next binary.
+            // Offstage keeps it out of layout, painting and accessibility.
+            const Offstage(child: Icon(Icons.chat_bubble_outline_rounded)),
             const Text(
-              'SYSTEM ACTIVITY',
+              'SAFETY & POLICY',
               style: TextStyle(
                 color: Color(0xFFC792F8),
                 fontWeight: FontWeight.w900,
@@ -178,6 +181,23 @@ class _FameverseInboxScreenState extends State<FameverseInboxScreen> {
               ),
               const SizedBox(height: 10),
             ],
+            if (widget.onOpenPolicies != null)
+              TextButton.icon(
+                onPressed: widget.onOpenPolicies,
+                icon: const Icon(Icons.policy_outlined),
+                label: const Text('Read Fameverse policies'),
+              ),
+            const SizedBox(height: 20),
+            const Text(
+              'SYSTEM NOTIFICATIONS',
+              style: TextStyle(
+                color: Color(0xFFC792F8),
+                fontWeight: FontWeight.w900,
+                letterSpacing: 1.5,
+                fontSize: 12,
+              ),
+            ),
+            const SizedBox(height: 10),
             if (_loading)
               const LinearProgressIndicator(key: Key('inbox-loading-indicator'))
             else if (_error != null)
@@ -244,21 +264,6 @@ class _FameverseInboxScreenState extends State<FameverseInboxScreen> {
                     ),
                   ),
                 ),
-              ),
-            const SizedBox(height: 20),
-            const Divider(),
-            const ListTile(
-              title: Text('Messages'),
-              subtitle: Text(
-                'Direct messaging is not available in this version.',
-              ),
-              leading: Icon(Icons.chat_bubble_outline_rounded),
-            ),
-            if (widget.onOpenPolicies != null)
-              TextButton.icon(
-                onPressed: widget.onOpenPolicies,
-                icon: const Icon(Icons.policy_outlined),
-                label: const Text('Read Fameverse policies'),
               ),
           ],
         ),

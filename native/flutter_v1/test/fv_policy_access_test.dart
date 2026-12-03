@@ -9,12 +9,7 @@ void main() {
     FvPolicyFeature.inbox,
     FvPolicyFeature.support,
   ];
-  const restricted = [
-    FvPolicyFeature.goLive,
-    FvPolicyFeature.purchaseCoins,
-    FvPolicyFeature.betaBadges,
-    FvPolicyFeature.bringYourBadge,
-  ];
+  const restricted = [FvPolicyFeature.goLive, FvPolicyFeature.purchaseCoins];
 
   for (final decision in FvPolicyDecision.values) {
     test('nonrestricted features stay available for $decision', () {
@@ -29,6 +24,45 @@ void main() {
       }
     });
   }
+
+  test('First Verse access requires verified policy acceptance', () {
+    for (final decision in FvPolicyDecision.values) {
+      for (final verified in [false, true]) {
+        for (final grace in [false, true]) {
+          final access = FvPolicyAccess(
+            accountId: 'account-1',
+            policyVersion: '2026-10',
+            decision: decision,
+            verifiedForAccount: verified,
+            withinNoticeWindow: true,
+            isGracePeriod: grace,
+          );
+          final expected = decision == FvPolicyDecision.accepted && verified;
+          expect(access.permits(FvPolicyFeature.betaBadges), expected);
+        }
+      }
+    }
+  });
+
+  test('badge transfers are disabled for every policy state', () {
+    for (final decision in FvPolicyDecision.values) {
+      for (final verified in [false, true]) {
+        for (final withinWindow in [false, true]) {
+          for (final grace in [false, true]) {
+            final access = FvPolicyAccess(
+              accountId: 'account-1',
+              policyVersion: '2026-10',
+              decision: decision,
+              verifiedForAccount: verified,
+              withinNoticeWindow: withinWindow,
+              isGracePeriod: grace,
+            );
+            expect(access.permits(FvPolicyFeature.bringYourBadge), isFalse);
+          }
+        }
+      }
+    }
+  });
 
   test('restricted features require account-verified acceptance', () {
     for (final decision in FvPolicyDecision.values) {
@@ -110,6 +144,7 @@ void main() {
       for (final feature in restricted) {
         expect(access.permits(feature), isFalse);
       }
+      expect(access.permits(FvPolicyFeature.betaBadges), isFalse);
     }
   });
 }

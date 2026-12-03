@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../data/fameverse_backend.dart';
 import '../../data/fameverse_live_backend.dart';
 import '../live/stream_viewer_live_screen.dart';
+import 'fv_live_feed_order.dart';
+import 'fv_live_feed_handoff.dart';
 
 /// Home Live Feed: one actual full-screen Stream Video room at a time.
 ///
@@ -42,8 +44,12 @@ class FameverseVerticalLiveFeed extends StatefulWidget {
 enum _LiveFeedLane { forYou, following, rising }
 
 class _FameverseVerticalLiveFeedState extends State<FameverseVerticalLiveFeed> {
-  final PageController _pages = PageController();
+  final PageController _pages = PageController(keepPage: false);
+  List<String> _orderedRoomIds = const [];
+  int _pageSyncGeneration = 0;
+  bool _pageSyncPending = false;
   _LiveFeedLane _lane = _LiveFeedLane.forYou;
+  final _handoff = FvLiveFeedHandoff();
   int _activeIndex = 0;
   String? _activeRoomId;
 
@@ -67,16 +73,53 @@ class _FameverseVerticalLiveFeedState extends State<FameverseVerticalLiveFeed> {
           : 0;
       return (right.fameTaps + rightBoost).compareTo(left.fameTaps + leftBoost);
     });
-    return rooms;
+    final byId = {for (final room in rooms) room.id: room};
+    return fvRetainLiveFeedOrder(
+      _orderedRoomIds,
+      rooms.map((room) => room.id),
+    ).map((id) => byId[id]!).toList();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _orderedRoomIds = _rooms.map((room) => room.id).toList();
+    _activeRoomId = _orderedRoomIds.isEmpty ? null : _orderedRoomIds.first;
+    _handoff.initialize(_activeRoomId);
+  }
+
+  void _selectViewer(String? roomId) {
+    _activeRoomId = roomId;
+    final generation = _handoff.select(roomId);
+    if (generation == null) return;
+    // Finalize the old viewer's disposal before the next viewer captures
+    // the shared Stream cleanup future in initState.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_handoff.complete(generation)) return;
+      setState(() {});
+    });
+  }
+
+  void _syncPage() {
+    final generation = ++_pageSyncGeneration;
+    _pageSyncPending = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || generation != _pageSyncGeneration) return;
+      if (_pages.hasClients) _pages.jumpToPage(_activeIndex);
+      _pageSyncPending = false;
+    });
   }
 
   @override
   void didUpdateWidget(covariant FameverseVerticalLiveFeed oldWidget) {
     super.didUpdateWidget(oldWidget);
     final rooms = _rooms;
+    _orderedRoomIds = rooms.map((room) => room.id).toList();
     if (rooms.isEmpty) {
-      _activeRoomId = null;
+      _selectViewer(null);
       _activeIndex = 0;
+      _pageSyncGeneration++;
+      _pageSyncPending = false;
       return;
     }
     final selected = rooms.indexWhere((room) => room.id == _activeRoomId);
@@ -85,11 +128,9 @@ class _FameverseVerticalLiveFeedState extends State<FameverseVerticalLiveFeed> {
         : _activeIndex.clamp(0, rooms.length - 1).toInt();
     if (next != _activeIndex) {
       _activeIndex = next;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && _pages.hasClients) _pages.jumpToPage(_activeIndex);
-      });
+      _syncPage();
     }
-    _activeRoomId = rooms[_activeIndex].id;
+    _selectViewer(rooms[_activeIndex].id);
   }
 
   void _selectLane(_LiveFeedLane lane) {
@@ -97,25 +138,26 @@ class _FameverseVerticalLiveFeedState extends State<FameverseVerticalLiveFeed> {
     setState(() {
       _lane = lane;
       _activeIndex = 0;
+      _orderedRoomIds = const [];
       final nextRooms = _rooms;
-      _activeRoomId = nextRooms.isEmpty ? null : nextRooms.first.id;
+      _orderedRoomIds = nextRooms.map((room) => room.id).toList();
+      _selectViewer(nextRooms.isEmpty ? null : nextRooms.first.id);
     });
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && _pages.hasClients) _pages.jumpToPage(0);
-    });
+    _syncPage();
   }
 
   void _onPageChanged(int index) {
+    if (_pageSyncPending) return;
     final rooms = _rooms;
     if (index < 0 || index >= rooms.length) return;
     setState(() {
       _activeIndex = index;
-      _activeRoomId = rooms[index].id;
+      _selectViewer(rooms[index].id);
     });
   }
 
-  void _onLeave() {
-    if (!mounted) return;
+  void _onLeave(String roomId) {
+    if (!mounted || roomId != _activeRoomId) return;
     // The viewer handles its own Stream call leave and transport cleanup.
     // Returning to Discover prevents an ended feed session looping.
     widget.onOpenDiscover();
@@ -187,8 +229,6 @@ class _FameverseVerticalLiveFeedState extends State<FameverseVerticalLiveFeed> {
         ),
       );
     }
-    if (_activeIndex >= rooms.length) _activeIndex = rooms.length - 1;
-    _activeRoomId ??= rooms[_activeIndex].id;
     return Stack(
       key: const Key('home-fullscreen-live-feed'),
       fit: StackFit.expand,
@@ -198,13 +238,19 @@ class _FameverseVerticalLiveFeedState extends State<FameverseVerticalLiveFeed> {
           controller: _pages,
           scrollDirection: Axis.vertical,
           itemCount: rooms.length,
+          findChildIndexCallback: (key) {
+            if (key is! ValueKey<String>) return null;
+            final index = rooms.indexWhere((room) => room.id == key.value);
+            return index < 0 ? null : index;
+          },
           onPageChanged: _onPageChanged,
           itemBuilder: (context, index) {
             final room = rooms[index];
             // Adjacent pages must NOT join Stream simultaneously. Stream
             // Video uses a shared client that disconnects on route disposal.
-            if (index != _activeIndex) {
+            if (index != _activeIndex || !_handoff.canMount(room.id)) {
               return ColoredBox(
+                key: ValueKey(room.id),
                 color: const Color(0xFF120D19),
                 child: Center(
                   child: Text(
@@ -218,13 +264,13 @@ class _FameverseVerticalLiveFeedState extends State<FameverseVerticalLiveFeed> {
               );
             }
             return NativeViewerLiveScreen(
-              key: ValueKey('active-live-${room.id}'),
+              key: ValueKey(room.id),
               backend: widget.backend,
               liveBackend: widget.liveBackend,
               identity: widget.identity,
               viewerProfile: widget.profile,
               room: room,
-              onExitFeed: _onLeave,
+              onExitFeed: () => _onLeave(room.id),
               onLiveJoined: widget.onLiveJoined,
             );
           },
@@ -329,11 +375,6 @@ class _FeedActionChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-    decoration: BoxDecoration(
-      color: const Color(0xCB130D1B),
-      border: Border.all(color: const Color(0xFF68437D)),
-      borderRadius: BorderRadius.circular(20),
-    ),
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [

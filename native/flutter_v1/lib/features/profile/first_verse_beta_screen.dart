@@ -44,7 +44,7 @@ class _FirstVerseBetaScreenState extends State<FirstVerseBetaScreen> {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = 'Beta progress could not load. Pull to try again.';
+        _error = 'First Verse progress could not load. Pull to try again.';
       });
     }
   }
@@ -80,14 +80,14 @@ class _FirstVerseBetaScreenState extends State<FirstVerseBetaScreen> {
               else if (status == null || !status.enrolled)
                 const _MessageCard(
                   icon: Icons.lock_outline_rounded,
-                  title: 'Beta access is not active',
+                  title: 'First Verse progress unavailable',
                   body:
-                      'First Verse progress is only available to enrolled external Fameverse beta testers.',
+                      'First Verse progress is not available for this account.',
                 )
               else ...[
                 _FirstVerseHero(status: status),
                 const SizedBox(height: 24),
-                const _SectionTitle('REQUIRED BETA MISSIONS'),
+                const _SectionTitle('FIRST VERSE REQUIREMENTS'),
                 const SizedBox(height: 9),
                 ...fvFirstVerseMissions
                     .where((mission) => mission.required)
@@ -169,8 +169,8 @@ class _FirstVerseHero extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       unlocked
-                          ? 'You completed the required external beta checks. This legacy badge stays with your account.'
-                          : 'Complete the required beta missions to reveal and permanently unlock First Verse.',
+                          ? 'You unlocked the First Verse badge.'
+                          : 'Complete First Verse requirements and meet policy eligibility to unlock your badge.',
                       style: const TextStyle(
                         color: Color(0xFFB8ACBC),
                         fontSize: 12,
@@ -186,7 +186,7 @@ class _FirstVerseHero extends StatelessWidget {
           Row(
             children: [
               Text(
-                '${status.completedRequired}/${status.requiredTotal} required tests',
+                '${status.completedRequired}/${status.requiredTotal} requirements',
                 key: const Key('first-verse-progress-text'),
                 style: const TextStyle(
                   fontSize: 12,
@@ -398,7 +398,7 @@ class _TesterSafetyNote extends StatelessWidget {
           SizedBox(width: 10),
           Expanded(
             child: Text(
-              'First Verse missions cover normal app testing only. Real-money payout operations and private internal controls are never part of this external beta checklist.',
+              'First Verse recognizes completion of the listed requirements. It does not grant financial rewards.',
               style: TextStyle(
                 color: Color(0xFFA59AA8),
                 fontSize: 11,

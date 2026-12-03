@@ -1,0 +1,52 @@
+name: OTA 004 Stream viewer count preflight
+
+on:
+  push:
+    branches:
+      - ota/ios-patch004-live-feed-dec02
+      - ota/android-patch004-live-feed-dec02
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ota004-counts-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify-counts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Execute committed Stream count fixtures
+        run: node --test supabase/functions/live-viewer-counts/viewer-count.test.mjs
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Execute authenticated HTTP contract tests without deployment
+        run: deno test --node-modules-dir=auto supabase/functions/live-viewer-counts/handler.test.ts
+      - name: Type-check staged Edge Function without deploying
+        run: deno check --node-modules-dir=auto supabase/functions/live-viewer-counts/index.ts
+
+  exact-format:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: native/flutter_v1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Print exact formatter patch and reject drift
+        run: |
+          dart format lib test tool
+          git --no-pager diff -- lib test tool
+          git diff --exit-code -- lib test tool

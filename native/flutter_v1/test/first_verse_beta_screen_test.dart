@@ -44,7 +44,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Your badge is waiting'), findsOneWidget);
-    expect(find.text('3/8 required tests'), findsOneWidget);
+    expect(find.text('3/8 requirements'), findsOneWidget);
     expect(find.byIcon(Icons.lock_rounded), findsOneWidget);
   });
 
@@ -83,7 +83,7 @@ void main() {
     expect(find.text('First Verse earned'), findsOneWidget);
     // The owner has not approved final badge artwork yet.
     expect(find.text('ART PENDING'), findsOneWidget);
-    expect(find.text('8/8 required tests'), findsOneWidget);
+    expect(find.text('8/8 requirements'), findsOneWidget);
     expect(find.text('100%'), findsOneWidget);
     expect(find.text('1 bonus check completed'), findsOneWidget);
   });

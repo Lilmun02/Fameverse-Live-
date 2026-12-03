@@ -2,11 +2,11 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'profile_source.dart';
+
 void main() {
   test('Main profile keeps wallet and Studio inside Settings only', () {
-    final source = File(
-      'lib/features/profile/native_profile_build23.dart',
-    ).readAsStringSync();
+    final source = readProfileSource();
     final profileEnd = source.indexOf('class _PremiumHero');
     final profileSurface = source.substring(0, profileEnd);
 
@@ -18,9 +18,7 @@ void main() {
   });
 
   test('Settings routes working actions and searches their labels', () {
-    final source = File(
-      'lib/features/profile/native_profile_build23.dart',
-    ).readAsStringSync();
+    final source = readProfileSource();
     expect(source, contains("Key('settings-search-field')"));
     expect(source, contains("_section('ACCOUNT', ["));
     expect(source, contains("_section('CREATOR & WALLET', ["));
@@ -33,9 +31,7 @@ void main() {
   });
 
   test('Profile photo is edited inside Edit Profile', () {
-    final profile = File(
-      'lib/features/profile/native_profile_build23.dart',
-    ).readAsStringSync();
+    final profile = readProfileSource();
     final editor = File(
       'lib/features/profile/fameverse_edit_profile_screen.dart',
     ).readAsStringSync();

@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'profile_source.dart';
+
 String _source(String path) => File(path).readAsStringSync();
 
 void main() {
@@ -29,9 +31,7 @@ void main() {
     });
 
     test('profile verification comes from backend verified status', () {
-      final source = _source(
-        'lib/features/profile/native_profile_build23.dart',
-      );
+      final source = readProfileSource();
 
       expect(source, contains('_Build23VerificationBadge('));
       expect(source, contains("from('creator_verification_requests')"));
