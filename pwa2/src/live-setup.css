@@ -1,0 +1,15 @@
+.fv-live-setup {margin:-14px -18px 0;padding:18px 20px 24px;background:linear-gradient(#23102e,#0d0911);min-height:calc(100dvh - 100px);}
+.fv-live-setup header {display:flex;align-items:flex-start;gap:12px;justify-content:space-between;margin-bottom:24px;}
+.fv-live-setup header small {color:#ff315f;font-size:12px;font-weight:900;letter-spacing:1.4px;}
+.fv-live-setup header h1 {font-size:30px;font-weight:900;margin:4px 0 5px;}
+.fv-live-setup header p {font-size:13px;color:#bfb3c8;margin:0;}
+.fv-live-setup header img {width:56px;height:56px;border-radius:50%;object-fit:cover;}
+.fv-camera-preview {height:208px;border:1px solid #654580;border-radius:18px;background:black;overflow:hidden;display:grid;place-items:center;}
+.fv-camera-preview video {width:100%;height:100%;object-fit:cover;transform:scaleX(-1);}
+.fv-preview-button {background:transparent;color:#d29bff;margin:4px 0 12px;}
+.fv-setup-identity {display:flex;align-items:center;gap:12px;padding:14px;background:#17101f;border-radius:18px;margin:16px 0 20px;}
+.fv-setup-identity img {width:40px;height:40px;border-radius:50%;object-fit:cover;}
+.fv-setup-identity div {display:grid;min-width:0;}
+.fv-setup-identity strong,.fv-setup-identity small {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.fv-setup-identity small {color:#aea2b8;font-size:12px;}
+.fv-live-setup form {margin-top:20px;}
