@@ -1,5 +1,6 @@
 import { rankingArgs, normalizeRankings } from './rankings.mjs';
 import { normalizeTapReceipt } from './live-taps.mjs';
+import { publishStory } from './story-publish.mjs';
 
 function validCount(value){const n=typeof value==='string'&&/^\d+$/.test(value)?Number(value):value;return Number.isSafeInteger(n)&&n>=0?n:null;}
 const profileFields = 'id,username,display_name,bio,avatar_url,created_at';
@@ -223,6 +224,12 @@ export function createCommunityData(client, userId) {
         if(!data?.publicUrl)return [];
         return [{id,owner,name:row.display_name||'Fameverse Creator',avatar:row.avatar_url||null,media:data.publicUrl,type:row.media_type,caption:row.caption||'',created:row.created_at,viewed:row.viewed_by_me===true,mine:row.is_mine===true}];
       });
+    },
+    async publishStory(file,caption,signal){
+      return publishStory({client,userId,file,caption,requireAccepted:()=>requireAccepted(signal),verifyAccount:async()=>{
+        if(signal.aborted)throw Error('Cancelled');
+        return verifyAccount(client,userId);
+      }});
     },
     async viewStory(id,signal){
       return read(()=>client.rpc('record_creator_story_view',{p_story_id:id}),signal);
