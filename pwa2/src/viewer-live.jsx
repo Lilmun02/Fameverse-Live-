@@ -20,6 +20,7 @@ function LiveVideo({room,data,client,user,call,onExit,onSwipe}){
   const [menu,setMenu]=useState(false),[flipping,setFlipping]=useState(false),[deviceError,setDeviceError]=useState('');
   const lock=useRef(false),gesture=useRef(null),suppressTap=useRef(false),switchLock=useRef(false);
   const [switchError,setSwitchError]=useState('');
+  const switchBlocked=useRef(false);switchBlocked.current=Boolean(cohost.ownActive||cohost.exchange||cohost.invite||cohost.busy||menu);
   async function device(action,flip=false){if(lock.current||!cohost.ownActive)return;lock.current=true;setDeviceError('');if(flip)setFlipping(true);try{await action();}catch{setDeviceError('Could not change device setting.');}finally{lock.current=false;if(flip)setFlipping(false);}}
   const leave=async()=>{await cohost.dispose();onExit();};
   const {total,tap}=useLiveTaps(data,room,true);
@@ -30,7 +31,7 @@ function LiveVideo({room,data,client,user,call,onExit,onSwipe}){
     suppressTap.current=true;
     if(!onSwipe||switchLock.current||cohost.ownActive||cohost.exchange||cohost.invite||cohost.busy||menu)return;
     switchLock.current=true;setSwitchError('');
-    try{await onSwipe(direction,()=>cohost.dispose());}catch{setSwitchError('Could not switch live.');}finally{switchLock.current=false;}
+    try{await onSwipe(direction,async()=>{if(switchBlocked.current)return false;await cohost.dispose();return true;});}catch{setSwitchError('Could not switch live.');}finally{switchLock.current=false;}
   }
   function tapStage(event){if(suppressTap.current&&event.detail!==0){suppressTap.current=false;return;}tap();}
 
@@ -64,8 +65,8 @@ export function ViewerLive({room,client,user,data,onExit,resolveNext,onSwitch}){
     if(!signal||signal.aborted||!transport||!resolveNext)return;
     const next=await resolveNext(direction,signal);
     if(!next||next.id===room.id||signal.aborted)return;
-    await beforeSwitch();
-    if(signal.aborted)return;
+    const safe=await beforeSwitch();
+    if(!safe||signal.aborted)return;
     await transport.dispose();
     if(!signal.aborted)onSwitch(next);
   }
