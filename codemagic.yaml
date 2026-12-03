@@ -1238,7 +1238,7 @@ workflows:
           echo "Private staging patch command completed; verify the actual patch number in Shorebird output."
 
   shorebird-ios-patch004:
-    name: Fameverse iOS - Private OTA Patch 003 Validation
+    name: Fameverse iOS - Private OTA Patch 004 Validation
     instance_type: mac_mini_m2
     max_build_duration: 60
     working_directory: native/flutter_v1
