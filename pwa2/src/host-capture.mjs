@@ -1,0 +1,24 @@
+// Validate SDK-owned capture, not a second getUserMedia stream.
+export function hasLiveTrack(stream,kind){
+  return Boolean(stream?.getTracks?.().some(track=>track.kind===kind&&track.readyState==='live'&&track.enabled));
+}
+export function assertLiveCapture(call){
+  if(!hasLiveTrack(call.camera?.state?.mediaStream,'video'))throw Error('Camera track unavailable');
+  if(!hasLiveTrack(call.microphone?.state?.mediaStream,'audio'))throw Error('Microphone track unavailable');
+}
+export const startupLabels={
+  permission:'Checking camera and microphone…',
+  room:'Preparing your live room…',
+  credentials:'Connecting to live service…',
+  create:'Preparing the broadcast…',
+  media:'Starting camera and microphone…',
+  join:'Joining the broadcast…',
+  capture:'Verifying camera and microphone…',
+  publish:'Starting your live…'
+};
+export function startupFailure(phase){
+  if(phase==='permission'||phase==='media'||phase==='capture')return 'Camera or microphone could not start. Check browser permissions and try again.';
+  if(phase==='room')return 'Live room could not open. Check whether another live is active and try again.';
+  if(phase==='credentials')return 'Live service credentials could not be verified. Try again.';
+  return 'Live connection could not start. Return to setup and retry.';
+}
