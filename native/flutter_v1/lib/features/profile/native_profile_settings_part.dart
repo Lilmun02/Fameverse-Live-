@@ -118,10 +118,7 @@ class _Build23SettingsScreenState extends State<_Build23SettingsScreen> {
         builder: (_) => AccountSecurityScreen(
           auth: auth,
           accountId: widget.accountId,
-          onSignOut: () => _signOut(
-            stillCurrent: () =>
-                currentAccountSecurityUser(auth, widget.accountId) != null,
-          ),
+          onSignOut: _signOut,
         ),
       ),
     );
@@ -148,7 +145,10 @@ class _Build23SettingsScreenState extends State<_Build23SettingsScreen> {
     );
   }
 
-  Future<void> _signOut({bool Function()? stillCurrent}) async {
+  Future<void> _signOut() async {
+    final auth = Supabase.instance.client.auth;
+    final accountId = widget.accountId;
+    if (currentAccountSecurityUser(auth, accountId) == null) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -166,7 +166,12 @@ class _Build23SettingsScreenState extends State<_Build23SettingsScreen> {
         ],
       ),
     );
-    if (!mounted || confirmed != true || stillCurrent?.call() == false) return;
+    if (!mounted ||
+        confirmed != true ||
+        widget.accountId != accountId ||
+        currentAccountSecurityUser(auth, accountId) == null) {
+      return;
+    }
     await widget.onSignOut();
     if (mounted) {
       Navigator.of(context).popUntil((route) => route.isFirst);
