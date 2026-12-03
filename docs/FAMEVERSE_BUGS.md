@@ -34,9 +34,9 @@ This law exists to catch bug cousins while the responsible system is already und
 
 ## Live statistics
 
-- Total tracked: **24**
+- Total tracked: **25**
 - Open: **3**
-- Fix candidates: **14**
+- Fix candidates: **15**
 - Locked: **6**
 - Reopened right now: **0**
 - Legacy recheck: **1**
@@ -70,6 +70,7 @@ This law exists to catch bug cousins while the responsible system is already und
 | FVB-022 | FIX_CANDIDATE | Medium | Support case / review eligibility | A review button was offered for linked cases already under review or of a non-support type, although the staged RPC only accepts open or awaiting-member support cases. | 2026-12-02 | Commit containing this record and regression tests | Isolated fixtures cover eligible support cases and ineligible statuses/types; server remains authoritative. | PENDING — COO confirmation of the deployed case contract and Owner acceptance. | 0 |
 | FVB-023 | OPEN | Critical | Owner commands / uncertain outcomes | Navigating away or losing a response can abort the browser request and discard its idempotency key even if the server commits the operation. | 2026-12-02 | — | COO must provide durable command status lookup, same-key replay and reconciliation across navigation/reload before real writes are approved. | PENDING — isolated backend concurrency, response-loss and Owner/COO acceptance; no real writes authorized. | 0 |
 | FVB-024 | FIX_CANDIDATE | High | Owner actions / auth-event race | An already-open action form could dispatch in the same task after a simulated sign-out or identity-changing auth event, before React committed the lock. | 2026-12-02 | Commit containing this record and regression tests | `lease-races.spec.js` and `auth-visibility-races.spec.js` assert zero stale dispatches after observed events, including batched identity changes and password recovery; requests are mocked and every operation still needs server authorization. | PENDING — actual Supabase event ordering, revocation behavior, browser acceptance and COO/Owner review; no unauthorized server mutation was demonstrated. | 0 |
+| FVB-025 | FIX_CANDIDATE | Medium | Owner Command Center / system release state | A mocked system read returned release-state fields but the generic record displayed only “Record” and “Fameverse”, hiding every returned field; early candidates also trimmed text and hid timestamp strings outside the converter's supported range. | 2026-12-02 | Commit containing this record and regression tests | `tests/owner-e2e/system-release-state.spec.js` covers exact text, timestamp fallback and UTC boundaries, unsafe revisions, malformed or unavailable data, overlapping reads, refresh and 403 re-lock; owner API responses are intercepted and external requests blocked. | PENDING — exact-commit CI, actual backend contract and real-browser Owner/COO acceptance; no live verification claimed. | 0 |
 
 ## FVB-002 current trace
 
@@ -228,6 +229,22 @@ The existing `/owner` entry now appears only after the currently open menu recei
 ## FVB-024 trace
 
 An independent isolated fixture reproduced a prepared action dispatching after a simulated `SIGNED_OUT` event but before the locked React remount; identity-changing `SIGNED_IN` and `PASSWORD_RECOVERY` events showed the same class of stale-dispatch behavior. The server request was mocked, so no unauthorized real mutation was established. The candidate advances an auth generation synchronously for meaningful observed events and binds the workspace lease to the observed session, blocking stale dispatch before React commits; identity changes and recovery require a fresh unlock. Tests include batched transitions, unchanged notifications, refresh and late responses. An event not yet delivered cannot be detected by the browser; issued-token revocation and authorization remain server concerns. FVB-024 is not `LOCKED` without real-auth and Owner/COO acceptance.
+
+## FVB-025 trace
+
+**VERIFY** — An isolated Chromium fixture with fake owner access and two fake release-state rows displayed `RecordFameverse` instead of their returned channel, backend revision, release label and timestamp; the pre-fix regression failed on the missing channel. A later isolated timestamp regression failed on `infinity` because the early converter displayed it as unavailable. No production service was contacted.
+
+**TRACE** — `/api/owner/console` reads `app_release_state.channel`, `backend_revision`, `release_label` and `updated_at`, but the workspace's generic `Row` does not use any of these fields. The query's ordering and limit do not establish system health or a globally latest release. The repository migration `20260920_add_backend_release_gate.sql` permits public reads of `app_release_state` via a select policy and grants to `anon` and `authenticated`; the owner console access gate does not make that table private.
+
+**SPRAY / LOCK** — A separate read-only record renders the four fields. Channel and release-label strings, including empty and padded values, use JSON quoting with spaces, control/invisible characters and combining marks escaped, rather than trimmed; React renders them as text. The timestamp converter validates its supported explicitly zoned four-digit-year form before displaying a normalized UTC value, preserving up to six fractional digits. PostgreSQL's unconstrained `timestamptz` also permits values outside that conversion domain, including infinity and extended years; even a four-digit source can cross a supported year boundary when offset to UTC. Unconvertible timestamp strings are labeled “Unconverted source”, not UTC or unavailable; this fallback does not assert that malformed input is valid. Missing and nonstring timestamps remain unavailable. Isolated browser fixtures cover those distinctions, boundary crossing, whitespace, XSS, malformed and unavailable data, refresh, a delayed overlapping read and 403 re-lock; they block action and external requests.
+
+**BOUNDED TEXT / PRIVACY LIMIT** — An independent mocked review found that synchronously escaping three 1 MB space-only labels could delay a simulated lock timer by nearly a second. The candidate now escapes at most 1024 UTF-16 code units per channel, label or unconverted timestamp: shorter values and values exactly at the limit remain exact; longer values display an explicitly truncated, reversible JSON prefix and the shown and total code-unit counts. If a surrogate pair would be split at the cutoff, the prefix ends one code unit earlier; lone surrogates remain representable in JSON. Oversized revision strings are rejected before the numeric regex. Isolated browser fixtures use large whitespace and supplementary Unicode, check all three fields, boundary behavior, disclosures and no writes; they do not establish a hard timing guarantee. This is a per-field rendering bound, not a payload or privacy deadline guarantee: actual backend payload size remains unbounded before client parsing; network delivery, JSON parsing, React scheduling/commits, other synchronous work, or browser suspension can still delay a privacy lock or clearing already displayed data. No backend change or production verification is claimed.
+
+**PRECISION LIMIT** — PostgreSQL `bigint` values sent as JSON numbers by PostgREST may already be rounded when JavaScript parses them before this UI sees them. The UI rejects unsafe numeric revisions as `Unavailable`; it can render a valid full-range decimal string only if one is actually supplied, and string fixtures do not establish the real transport contract. Lossless full-range transport requires a backend contract that sends exact values as strings (or an equivalent lossless mechanism); this candidate changes no backend.
+
+The bounded JSON display preserves the represented prefix as text, but distinct Unicode strings can still look alike because of glyph shaping; accessibility and multilingual display require actual browser acceptance.
+
+FVB-025 remains `FIX_CANDIDATE`: the local engineering gate and 143 isolated owner-browser tests passed, but exact-commit CI and Owner/COO review of the real backend contract and actual browser behavior remain pending; no live verification or release is claimed.
 
 ## Reporting rule
 
