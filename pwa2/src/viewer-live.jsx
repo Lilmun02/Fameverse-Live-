@@ -67,7 +67,7 @@ export function ViewerLive({room,client,user,data,onExit,resolveNext,onSwitch}){
     if(!next||next.id===room.id||signal.aborted)return;
     const safe=await beforeSwitch();
     if(!safe||signal.aborted)return;
-    await transport.dispose();
+    try{await transport.dispose();}catch(error){if(!signal.aborted)onExit();throw error;}
     if(!signal.aborted)onSwitch(next);
   }
   useEffect(()=>{
@@ -79,7 +79,7 @@ export function ViewerLive({room,client,user,data,onExit,resolveNext,onSwitch}){
     });
     const abort=new AbortController();lifetime.current=abort;transportRef.current=transport;
     transport.start();
-    return ()=>{abort.abort();if(transportRef.current===transport)transportRef.current=null;void transport.dispose();};
+    return ()=>{abort.abort();if(transportRef.current===transport)transportRef.current=null;void transport.dispose().catch(()=>{});};
   },[room.id,user.id,client,attempt]);
   if(!state.call)return <div className="fv-live-canvas"><div className="fv-live-wait">{state.error?<><p role="alert">Could not join this live.</p><button onClick={()=>setAttempt(n=>n+1)}>Retry</button></>:<p role="status">Connecting…</p>}<button onClick={onExit}>Back</button></div></div>;
   return <StreamVideo client={state.client}><StreamCall call={state.call}><LiveVideo room={room} data={data} client={client} user={user} call={state.call} onExit={onExit} onSwipe={resolveNext?switchRoom:undefined}/></StreamCall></StreamVideo>;
