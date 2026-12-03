@@ -145,7 +145,24 @@ class _NativeCameraScreenState extends State<NativeCameraScreen> {
       enableAudio: true,
     );
     _permissionProbe = controller;
-    await controller.initialize();
+    try {
+      await controller.initialize();
+    } catch (_) {
+      // Initialization can fail after the platform allocates a camera.
+      // Release it before retrying, without hiding the permission failure.
+      try {
+        await _releasePermissionProbe(controller);
+      } catch (_) {
+        // Some platforms already released a failed camera internally.
+      }
+      rethrow;
+    }
+    await _releasePermissionProbe(controller);
+  }
+
+  Future<void> _releasePermissionProbe(CameraController controller) async {
+    // Widget disposal has already taken ownership if the route closed.
+    if (!identical(_permissionProbe, controller)) return;
     _permissionProbe = null;
     await controller.dispose();
   }
