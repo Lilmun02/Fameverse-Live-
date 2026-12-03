@@ -178,6 +178,18 @@ export function createCommunityData(client, userId) {
       const row = await read(() => client.from('profiles').select(profileFields).eq('id', id).maybeSingle(), signal);
       return profileFromRow(row);
     },
+    async liveCommentProfile(id, signal) {
+      const profile = await this.profile(id, signal);
+      if (profile?.id !== id) throw Error('Profile unavailable');
+      // Level comes from the existing server-maintained gifter record, never comment payloads.
+      const row = await read(() => client.from('gifter_stats').select('user_id,level').eq('user_id',id).maybeSingle(),signal);
+      if (row !== null && (row?.user_id !== id || !Number.isSafeInteger(row.level) || row.level < 0)) throw Error('Invalid gifter level');
+      return {...profile,gifterLevel:row?.level ?? 0};
+    },
+    async liveMiniProfile(id, signal) {
+      const [profile,following,policy] = await Promise.all([this.liveCommentProfile(id,signal),relationship(id,signal),this.policy(signal)]);
+      return {...profile,following,canFollow:id!==userId&&policy==='accepted'};
+    },
     async searchCreators(query, signal) {
       const needle = query.trim().replace(/^@/, '');
       if (!needle || needle.length > 80 || needle.includes('*')) return [];
