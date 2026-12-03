@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { auth } from './auth.js';
 import './style.css';
+import { CommunityApp } from './community.jsx';
 
 function useSession() {
   const [state, setState] = useState({ status: auth ? 'loading' : 'unconfigured', session: null });
@@ -64,31 +65,16 @@ function SignIn() {
   );
 }
 
-function SignedIn() {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  async function signOut() {
-    if (busy) return;
-    setBusy(true);
-    setError('');
-    try {
-      const result = await auth.auth.signOut({ scope: 'local' });
-      if (result.error) setError('Sign-out failed. Try again.');
-    } catch { setError('Sign-out unavailable. Try again.'); }
-    finally { setBusy(false); }
-  }
-  return <><p>Signed in to Fameverse.</p><button disabled={busy} onClick={signOut}>{busy ? 'Signing out…' : 'Sign out'}</button>{error && <p role="alert">{error}</p>}</>;
-}
-
 function App() {
   const { status, session } = useSession();
-  return <main><img className="logo" src="/icon.svg" alt="Fameverse crown" width="96" height="96" />
+  if (status === 'ready' && session) return <CommunityApp key={session.user.id} client={auth} user={session.user} />;
+  return <main className="auth-shell"><img className="logo" src="/icon.svg" alt="Fameverse crown" width="96" height="96" />
     <h1>Fameverse Live</h1>
     <p className="muted">PWA 2.0 development</p>
     {status === 'loading' && <p role="status">Restoring session…</p>}
     {status === 'unconfigured' && <p role="status">Development configuration is required.</p>}
     {status === 'unavailable' && <><p role="alert">Could not verify the session.</p><button onClick={() => location.reload()}>Retry</button></>}
-    {status === 'ready' && (session ? <SignedIn key={session.user.id} /> : <SignIn />)}
+    {status === 'ready' && <SignIn />}
   </main>;
 }
 createRoot(document.getElementById('root')).render(<App />);
