@@ -82,7 +82,13 @@ revoke all on function public.fv_capture_first_verse_activity()
 
 create trigger fv_first_verse_profile_activity
 after update of display_name, username, bio, avatar_url on public.profiles
-for each row execute function public.fv_capture_first_verse_activity();
+for each row when (
+  old.display_name is distinct from new.display_name or
+  old.username is distinct from new.username or
+  old.bio is distinct from new.bio or
+  old.avatar_url is distinct from new.avatar_url
+)
+execute function public.fv_capture_first_verse_activity();
 
 create trigger fv_first_verse_follow_activity
 after insert or delete on public.follows
