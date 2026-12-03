@@ -20,3 +20,19 @@ test('late comment lookup after exit is ignored',async()=>{
   const pending=receiver.receive({id:'a',userId:'x',text:'hello'});receiver.close();resolve({id:'x',name:'X'});
   assert.equal(await pending,false);
 });
+
+test('bounded history never permanently freezes the room after 500 unique messages',async()=>{
+  let count=0;const receiver=createCommentReceiver({lookup:async id=>({id,name:'Real'}),onComment:()=>count++});
+  for(let i=0;i<1002;i++)assert.equal(await receiver.receive({id:String(i),userId:'x',text:'hi'}),true);
+  assert.equal(await receiver.receive({id:'1001',userId:'x',text:'hi'}),false);
+  assert.equal(count,1002);
+});
+test('authoritative gifter badge overrides a fabricated payload badge',async()=>{
+  const output=[];const receiver=createCommentReceiver({lookup:async id=>({id,name:'Real',gifterLevel:3}),onComment:m=>output.push(m)});
+  await receiver.receive({id:'x',userId:'u',text:'hi',gifterLevel:999});
+  assert.equal(output[0].gifterLevel,3);
+});
+test('failed profile lookup releases pending dedupe reservation',async()=>{
+  let attempt=0;const receiver=createCommentReceiver({lookup:async id=>{if(++attempt===1)throw Error('temporary');return {id,name:'Real'};},onComment:()=>{}});
+  const msg={id:'a',userId:'u',text:'hi'};assert.equal(await receiver.receive(msg),false);assert.equal(await receiver.receive(msg),true);
+});
