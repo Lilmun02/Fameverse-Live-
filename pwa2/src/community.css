@@ -135,3 +135,17 @@ body:has(.community-app) { padding: 0; }
 .fv-verified-mark {color:#a95aff;font-size:21px;font-weight:900;}
 .fv-pioneer {display:inline-block;border:1px solid #c98dff;background:#2a1739;border-radius:24px;padding:6px 12px;color:#e3b8ff;font-size:11px;font-weight:900;letter-spacing:1px;}
 .native-identity .fv-owner-label {color:#ffd695;font-size:10px;font-weight:900;letter-spacing:1.3px;margin:8px 0 13px;}
+
+.fv-settings-search input {background:#292331;border:0;border-radius:15px;min-height:48px;}
+.fv-settings-identity {display:flex;align-items:center;gap:12px;margin:18px 0 22px;}
+.fv-settings-identity div {display:grid;gap:3px;min-width:0;}
+.fv-settings-identity strong {font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.fv-settings-identity small {color:#afa0ba;font-size:12px;}
+.fv-settings-section {margin:0 0 22px;}
+.fv-settings-section h2 {color:#8d8191;font-size:11px;font-weight:900;letter-spacing:1.15px;margin:0 0 8px 4px;}
+.fv-settings-section .native-settings-group {margin:0;border-radius:18px;}
+.fv-settings-section .native-settings-group button {gap:12px;justify-content:flex-start;min-height:66px;}
+.fv-settings-section .native-settings-group svg {flex-shrink:0;color:#c8a3ea;}
+.fv-settings-section .native-settings-group .fv-settings-row-text {flex:1;min-width:0;display:grid;gap:4px;font-size:14px;color:#fff;}
+.fv-settings-row-text small {color:#afa0ba;font-size:11px;font-weight:400;}
+.fv-settings-description {color:#bfb3c8;font-size:13px;line-height:1.5;}
