@@ -91,3 +91,27 @@ body:has(.community-app) { padding: 0; }
 
 .live-room-open {text-align:left;padding:0;width:100%;min-height:0;background:transparent;color:inherit;}
 .live-room-open h3 {text-decoration:none;}
+
+.fv-home-switch {display:flex;gap:6px;padding:4px;background:#151018;border:1px solid #35263e;border-radius:18px;margin-bottom:18px;}
+.fv-home-switch button {flex:1;min-height:44px;background:transparent;color:#bfb3c8;font-size:13px;border-radius:14px;}
+.fv-home-switch button[aria-pressed=true] {background:#6b31b5;color:white;}
+.fv-home-rail {display:flex;gap:12px;overflow-x:auto;scrollbar-width:none;padding:8px 0;}
+.fv-home-rail:empty {display:none;}
+.fv-home-bubble {position:relative;display:grid;justify-items:center;gap:5px;width:76px;min-width:76px;padding:4px 0;background:transparent;}
+.fv-home-bubble .community-avatar {width:62px;height:62px;border:2px solid #ad73ff;padding:2px;}
+.fv-home-bubble small {width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;}
+.fv-home-bubble .live-indicator {position:absolute;top:48px;font-size:9px;}
+.fv-home-lanes {display:flex;gap:8px;margin:24px 0 14px;}
+.fv-home-lanes button {min-width:0;flex:1;border-radius:999px;min-height:38px;background:#17121b;border:1px solid #33263b;font-size:12px;}
+.fv-home-lanes button[aria-pressed=true] {background:#6b31b5;border-color:#ad73ff;}
+.fv-home-section-row {display:flex;align-items:flex-end;justify-content:space-between;gap:8px;}
+.fv-home-section-row button {width:auto;background:transparent;color:#d08bff;font-size:12px;padding:6px;}
+.fv-home-creator {width:122px;min-width:122px;min-height:144px;display:grid;justify-items:center;align-content:center;gap:8px;background:#17101f;border:1px solid #382942;border-radius:18px;}
+.fv-home-creator .community-avatar {width:58px;height:58px;}
+.fv-home-creator strong,.fv-home-creator small {width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;}
+.fv-home-creator small {color:#bfb3c8;font-size:10px;}
+.fv-story-card {background:#17101f;text-align:left;margin:12px 0;overflow:hidden;}
+.fv-story-card img {width:100%;max-height:300px;object-fit:cover;border-radius:12px;}
+.fv-story-view {position:fixed;inset:0;z-index:20;background:#09070b;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px;}
+.fv-story-view img,.fv-story-view video {max-width:100%;max-height:80dvh;object-fit:contain;}
+.fv-story-view button {position:absolute;top:max(14px,env(safe-area-inset-top));right:14px;width:42px;border-radius:50%;z-index:2;}
