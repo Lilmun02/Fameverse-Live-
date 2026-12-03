@@ -54,8 +54,23 @@ function RoomList({ rooms, onOpen, onWatch }) {
     <CreatorRow profile={room.host} onOpen={onOpen}/>
   </article>)}</div>;
 }
-function Discover({ data, onOpen, onWatch }) {
+function DiscoverCreator({profile,following,allowed,data,onOpen,onChanged}){
+  const [busy,setBusy]=useState(false),[error,setError]=useState('');
+  const pending=React.useRef(null);
+  useEffect(()=>()=>pending.current?.abort(),[]);
+  async function toggle(){
+    if(!allowed||pending.current)return;
+    const controller=new AbortController();pending.current=controller;setBusy(true);setError('');
+    try{await data.toggleFollow(profile.id,!following,controller.signal);if(!controller.signal.aborted)onChanged(profile.id,!following);}
+    catch{if(!controller.signal.aborted)setError('Follow could not be updated.');}
+    finally{if(!controller.signal.aborted){pending.current=null;setBusy(false);}}
+  }
+  return <article className="fv-discover-creator"><button type="button" className="fv-discover-identity" onClick={()=>onOpen(profile)}><Avatar profile={profile}/><span><strong>{profile.name}</strong><small>{profile.username?'@'+profile.username:''}</small>{profile.followerCount!==null&&<small>{profile.followerCount} followers</small>}</span></button>{allowed&&<button type="button" className="fv-discover-follow" aria-pressed={following} disabled={busy} onClick={toggle}>{busy?'Updating…':following?'Following':'Follow'}</button>}{error&&<p role="alert">{error}</p>}</article>;
+}
+function Discover({ data, userId, onOpen, onWatch, onProfile }) {
   const [ranksOpen, setRanksOpen] = useState(false);
+  const [profile,setProfile]=useState(null),[accepted,setAccepted]=useState(false),[overrides,setOverrides]=useState({});
+  useEffect(()=>{const c=new AbortController();data.profile(userId,c.signal).then(p=>{if(!c.signal.aborted&&p?.id===userId)setProfile(p);},()=>{});data.policy(c.signal).then(value=>{if(!c.signal.aborted)setAccepted(value==='accepted');},()=>{});return()=>c.abort();},[data,userId]);
   const [query, setQuery] = useState('');
   const [submitted,setSubmitted]=useState('');
   const [filter,setFilter]=useState('All');
@@ -64,28 +79,28 @@ function Discover({ data, onOpen, onWatch }) {
     const [rooms,creators,following]=await Promise.all([
       filter==='Creators'?Promise.resolve([]):data.rooms(signal),
       filter==='Live'?Promise.resolve([]):data.discoverCreators(submitted,signal),
-      filter==='Following'?data.followingIds(signal):Promise.resolve(null)
+      data.followingIds(signal)
     ]);
     const needle=submitted.toLowerCase().replace(/^@/,'');
     const matches=values=>!needle||values.some(value=>String(value||'').toLowerCase().includes(needle));
-    const filteredRooms=rooms.filter(room=>matches([room.title,room.host.name,room.host.username])&&(!following||following.has(room.host.id)));
-    const filteredCreators=creators.filter(profile=>!following||following.has(profile.id));
+    const filteredRooms=rooms.filter(room=>matches([room.title,room.host.name,room.host.username])&&(filter!=='Following'||following.has(room.host.id)));
+    const filteredCreators=creators.filter(profile=>filter!=='Following'||following.has(profile.id));
     if(filter==='Rising')filteredCreators.sort((a,b)=>(a.followerCount??Infinity)-(b.followerCount??Infinity));
     else filteredCreators.sort((a,b)=>(b.followerCount??-1)-(a.followerCount??-1));
-    return {rooms:filteredRooms,creators:filteredCreators};
+    return {rooms:filteredRooms,creators:filteredCreators,following};
   },[data,submitted,filter]);
   return <>
     <header className="native-discover-top"><div><small>FAMEVERSE</small><h1>Discover</h1><p>Search on purpose. Find somebody new.</p></div>
-      <button type="button" className="community-link" onClick={()=>setRanksOpen(true)}>Ranks</button></header>
+      <button type="button" className="community-link" onClick={()=>setRanksOpen(true)}>Ranks</button><button type="button" className="fv-discover-profile" aria-label="Open profile" onClick={onProfile}>{profile?<Avatar profile={profile}/>:<NavIcon name="profile"/>}</button></header>
     {ranksOpen&&<RankingsSheet data={data} onClose={()=>setRanksOpen(false)}/>}
     <form className="native-discover-search" onSubmit={e=>{e.preventDefault();setSubmitted(query.trim());setRevision(n=>n+1);}}>
       <input aria-label="Search creators, handles or live titles" type="search" maxLength={80} value={query} onChange={e=>{setQuery(e.target.value);if(!e.target.value)setSubmitted('');}} placeholder="Search creators, handles or live titles"/>
       <button type="submit" aria-label="Search">⌕</button>
     </form>
     <div className="native-discover-filters" role="group" aria-label="Discover filters">{['All','Live','Creators','Rising','Following'].map(label=><button key={label} type="button" aria-pressed={filter===label} onClick={()=>setFilter(label)}>{label}</button>)}</div>
-    <DataPanel key={filter+':'+submitted+':'+revision} load={load}>{result=><>
+    <DataPanel key={filter+':'+submitted+':'+revision} load={load} showRefresh={false}>{result=><>
       {filter!=='Creators'&&<><div className="native-home-section"><small>LIVE NOW</small><h2>{submitted?'Live matches':'Streams to explore'}</h2></div>{result.rooms.length?<div className="native-discover-grid">{result.rooms.map(room=><article className="live-card" key={room.id}><button type="button" className="live-room-open" onClick={()=>onWatch(room)}><span className="live-indicator">LIVE</span><h3>{room.title}</h3></button><CreatorRow profile={room.host} onOpen={onOpen}/></article>)}</div>:<p className="community-message">No matching live rooms</p>}</>}
-      {filter!=='Live'&&<><div className="native-home-section"><small>{filter==='Rising'?'RISING CREATORS':'PEOPLE'}</small><h2>{submitted?'Creator matches':'Creators to discover'}</h2></div>{result.creators.length?<div className="community-list">{result.creators.map(p=><CreatorRow key={p.id} profile={p} onOpen={onOpen}/>)}</div>:<p className="community-message">No creators in this filter yet</p>}</>}
+      {filter!=='Live'&&<><div className="native-home-section"><small>{filter==='Rising'?'RISING CREATORS':'PEOPLE'}</small><h2>{submitted?'Creator matches':'Creators to discover'}</h2></div>{result.creators.length?<div className="community-list">{result.creators.filter(p=>filter!=='Following'||overrides[p.id]!==false).map(p=><DiscoverCreator key={p.id} profile={p} following={overrides[p.id]??result.following.has(p.id)} allowed={accepted} data={data} onOpen={onOpen} onChanged={(id,value)=>setOverrides(previous=>({...previous,[id]:value}))}/>)}</div>:<p className="community-message">No creators in this filter yet</p>}</>}
     </>}</DataPanel>
   </>;
 }
@@ -174,7 +189,7 @@ export function CommunityApp({ client, user }) {
     <main className={'community-main'+(detail?' community-detail':'')}>
       {selected ? <><button className="community-back" onClick={() => setSelected(null)}>‹ Back</button><NativeProfile key={selected.id} id={selected.id} data={data} own={selected.id===user.id} onInbox={()=>navigate('inbox')} onSettings={()=>navigate('settings')}/></> :
         tab === 'home' ? <Home data={data} userId={user.id} onOpen={openCreator} onWatch={setWatching} onDiscover={()=>navigate('discover')} onProfile={()=>navigate('profile')}/> :
-        tab === 'discover' ? <Discover data={data} onOpen={openCreator} onWatch={setWatching}/> :
+        tab === 'discover' ? <Discover data={data} userId={user.id} onOpen={openCreator} onWatch={setWatching} onProfile={()=>navigate('profile')}/> :
         tab === 'live' ? <LiveSetup data={data} user={user} onBroadcast={setBroadcasting}/> :
         tab === 'profile' ? <NativeProfile key={user.id} data={data} id={user.id} own onInbox={()=>navigate('inbox')} onSettings={()=>navigate('settings')}/> :
         tab === 'settings' ? <NativeSettings data={data} client={client} user={user} onBack={()=>navigate('profile')}/> : <><button className="community-back" onClick={()=>navigate('profile')}>‹ Profile</button><Inbox data={data}/></>}
