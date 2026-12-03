@@ -11,9 +11,10 @@ test('preview prefers portrait front camera without accessing microphone',async(
   assert.equal(received,stream);
   preview.dispose();assert.equal(stopped,1);
 });
-test('preview preserves portrait geometry and all camera pixels without grid overflow',()=>{
+test('preview fills the portrait frame using centered live-stage framing without grid overflow',()=>{
   const css=readFileSync(new URL('../src/live-setup.css',import.meta.url),'utf8');
   assert.match(css,/\.fv-camera-preview \{position:relative;width:100%;max-width:360px;aspect-ratio:9 \/ 16/);
-  assert.match(css,/\.fv-camera-preview video \{position:absolute;inset:0;[^}]*object-fit:contain;object-position:center/);
+  assert.match(css,/\.fv-camera-preview video \{position:absolute;inset:0;[^}]*object-fit:cover;object-position:center/);
   assert.doesNotMatch(css,/\.fv-camera-preview \{height:208px/);
+  assert.doesNotMatch(css,/\.fv-camera-preview video \{[^}]*object-fit:contain/);
 });
