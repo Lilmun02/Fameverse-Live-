@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { isConfirmedOwnerReceipt } from '../../services/ownerCommandReceipt.js'
 import WebIcon from './WebIcon.jsx'
 import OwnerCaseRecord from './OwnerCaseRecords.jsx'
 import OwnerSystemRecord from './OwnerSystemRecord.jsx'
@@ -35,9 +36,6 @@ const ACTIONS = {
 }
 const NEEDS_ID = new Set(['warn','suspend','ban','permanent_ban','unban','restrict','restore_access','review_activity','kick_live','end_live','mute_live','review_fraud','grant_test_coins','hold_payout','release_payout','approve_badge','reject_badge','review_support','staff_permission'])
 const EXECUTABLE_ACTIONS = new Set(['approve_badge','reject_badge','review_support'])
-function validAuditId(id) {
-  return typeof id === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
-}
 function money(v) {
   return v == null || !Number.isFinite(Number(v)) ? 'Unavailable' :
     new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(Number(v) / 100)
@@ -85,7 +83,7 @@ function Row({ item, section, onChoose, executable }) {
   </article>
 }
 function ControlForm({ commands, choice, setChoice, onSubmit, busy, result }) {
-  if (result?.applied === true && result?.recorded === true && validAuditId(result.auditId)) {
+  if (isConfirmedOwnerReceipt(result,choice)) {
     return <section className="fv-oc-action-panel" aria-label="Owner action result">
       <Notice>{result.message}<p><strong>Applied and recorded. Audit ID: {result.auditId}</strong></p></Notice>
     </section>
@@ -313,7 +311,7 @@ export default function OwnerConsoleWorkspace({ token, overview, onLock, lease, 
         setActionResult({error:'The outcome could not be confirmed. Contact the COO before retrying; the server may have applied the action.'})
         return
       }
-      if (body.applied !== true || body.recorded !== true || !validAuditId(body.auditId)) {
+      if (!isConfirmedOwnerReceipt(body,choice)) {
         setActionResult({error:'The outcome could not be confirmed. Contact the COO before retrying; the server may have applied the action.'})
         return
       }

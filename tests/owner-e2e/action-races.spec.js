@@ -13,7 +13,8 @@ test('duplicate submits coalesce and a late result cannot cross section navigati
       commands++
       await pending
       return route.fulfill({json:{authorized:true,applied:true,recorded:true,
-        auditId:'99999999-9999-4999-8999-999999999999',message:'Late action response'}}).catch(()=>{})
+        auditId:'99999999-9999-4999-8999-999999999999',operation:body.operation,
+        targetId:body.targetId,message:'Late action response'}}).catch(()=>{})
     }
     return route.fulfill({json:{authorized:true,items:body.section==='badges' ?
       [{user_id:'22222222-2222-4222-8222-222222222222',username:'creator'}] : [],users:1,live:0,

@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { randomUUID } from 'node:crypto'
 import { LIVE_PRESENCE_STALE_MS } from '../../src/services/live/livePresenceConfig.js'
+import { isConfirmedOwnerReceipt, isOwnerUuid as validId } from '../../src/services/ownerCommandReceipt.js'
 import { configuredOwnerGate, ownerIdentityAllowed, ownerIPAllowed, trustedRequestIP } from '../../src/server/ownerSecurity.mjs'
 
 const SUPABASE_URL = 'https://lwasmvzsagowgmiqssph.supabase.co'
@@ -29,9 +30,6 @@ function reply(res, status, data) {
 }
 function safeQuery(value) {
   return typeof value === 'string' ? value.trim().replace(/[^\p{L}\p{N}_ .-]/gu, '').slice(0, 64) : ''
-}
-function validId(value) {
-  return typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)
 }
 function pagination(body) {
   const page = Math.max(0, Math.min(200, Number.parseInt(body.page, 10) || 0))
@@ -304,7 +302,7 @@ export default async function ownerConsole(req, res) {
         p_target_id:body.targetId,
         p_reason:checked.reason,
       })
-      if (writeError || result?.error != null || result?.applied !== true || result?.recorded !== true || !validId(result?.auditId)) {
+      if (writeError || !isConfirmedOwnerReceipt(result,body)) {
         return reply(res,503,{error:'Owner command was not confirmed as applied and audited.',
           code:'OWNER_COMMAND_UNCONFIRMED'})
       }

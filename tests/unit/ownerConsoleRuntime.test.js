@@ -160,7 +160,8 @@ describe('Owner Command Center protected operations',()=>{
   it('accepts an active action only when server RPC confirms both application and audit',async()=>{
     vi.stubEnv('FAMEVERSE_OWNER_COMMANDS_ENABLED','verified-v1')
     vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY','test-only-internal-key')
-    mocks.rpc.mockResolvedValueOnce({data:{applied:true,recorded:true,auditId:'99999999-9999-4999-8999-999999999999'},error:null})
+    mocks.rpc.mockResolvedValueOnce({data:{applied:true,recorded:true,auditId:'99999999-9999-4999-8999-999999999999',
+      operation:'approve_badge',targetId:'22222222-2222-4222-8222-222222222222'},error:null})
     const r=response()
     await ownerConsole(request({action:'execute_action',operation:'approve_badge',
       targetId:'22222222-2222-4222-8222-222222222222',
@@ -178,7 +179,8 @@ describe('Owner Command Center protected operations',()=>{
   it('fails closed if an active backend call cannot confirm the durable audit',async()=>{
     vi.stubEnv('FAMEVERSE_OWNER_COMMANDS_ENABLED','verified-v1')
     vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY','test-only-internal-key')
-    mocks.rpc.mockResolvedValueOnce({data:{applied:true,recorded:false},error:null})
+    mocks.rpc.mockResolvedValueOnce({data:{applied:true,recorded:false,auditId:'99999999-9999-4999-8999-999999999999',
+      operation:'review_support',targetId:'22222222-2222-4222-8222-222222222222'},error:null})
     const r=response()
     await ownerConsole(request({action:'execute_action',operation:'review_support',
       targetId:'22222222-2222-4222-8222-222222222222',
@@ -191,7 +193,8 @@ describe('Owner Command Center protected operations',()=>{
     vi.stubEnv('FAMEVERSE_OWNER_COMMANDS_ENABLED','verified-v1')
     vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY','test-only-internal-key')
     for(const auditId of [undefined,'',' ',42,'not-a-uuid']){
-      mocks.rpc.mockResolvedValueOnce({data:{applied:true,recorded:true,auditId},error:null})
+      mocks.rpc.mockResolvedValueOnce({data:{applied:true,recorded:true,auditId,
+        operation:'review_support',targetId:'22222222-2222-4222-8222-222222222222'},error:null})
       const r=response()
       await ownerConsole(request({action:'execute_action',operation:'review_support',
         targetId:'22222222-2222-4222-8222-222222222222',
@@ -206,7 +209,8 @@ describe('Owner Command Center protected operations',()=>{
     vi.stubEnv('FAMEVERSE_OWNER_COMMANDS_ENABLED','verified-v1')
     vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY','test-only-internal-key')
     mocks.rpc.mockResolvedValueOnce({data:{applied:true,recorded:true,
-      auditId:'99999999-9999-4999-8999-999999999999',error:'inconsistent'},error:null})
+      auditId:'99999999-9999-4999-8999-999999999999',operation:'review_support',
+      targetId:'22222222-2222-4222-8222-222222222222',error:'inconsistent'},error:null})
     const r=response()
     await ownerConsole(request({action:'execute_action',operation:'review_support',
       targetId:'22222222-2222-4222-8222-222222222222',reason:'Documented support case follow-up.',

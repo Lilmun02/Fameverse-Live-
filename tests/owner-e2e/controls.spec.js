@@ -39,7 +39,8 @@ test('advertised badge execution requires confirmation and a real audited respon
     const body=route.request().postDataJSON()
     if(body.action==='execute_action'){
       commands.push(body)
-      return route.fulfill({json:{authorized:true,applied:true,recorded:true,auditId:audit,message:'Confirmed'}})
+      return route.fulfill({json:{authorized:true,applied:true,recorded:true,auditId:audit,
+        operation:body.operation,targetId:body.targetId,message:'Confirmed'}})
     }
     return route.fulfill({json:{authorized:true,items:[{user_id:user,username:'creator'}],
       controls:{mode:'restricted-execution',executable:['approve_badge','reject_badge']}}})
@@ -64,7 +65,8 @@ test('confirmed audit result remains visible when the subsequent section refresh
   page.on('dialog',dialog=>dialog.accept())
   await page.route('**/api/owner/console',route=>{
     const body=route.request().postDataJSON()
-    if(body.action==='execute_action') return route.fulfill({json:{authorized:true,applied:true,recorded:true,auditId:audit}})
+    if(body.action==='execute_action') return route.fulfill({json:{authorized:true,applied:true,recorded:true,
+      auditId:audit,operation:body.operation,targetId:body.targetId}})
     reads++
     if(reads>1) return route.fulfill({status:503,json:{error:'Read unavailable'}})
     return route.fulfill({json:{authorized:true,items:[{user_id:user,username:'creator'}],
@@ -143,7 +145,7 @@ for(const result of [
     page.on('dialog',dialog=>dialog.accept())
     await page.route('**/api/owner/console',route=>{
       const body=route.request().postDataJSON()
-      if(body.action==='execute_action') return route.fulfill({json:result})
+      if(body.action==='execute_action') return route.fulfill({json:{operation:body.operation,targetId:body.targetId,...result}})
       return route.fulfill({json:{authorized:true,items:[{user_id:user,username:'creator'}],
         controls:{mode:'restricted-execution',executable:['approve_badge']}}})
     })

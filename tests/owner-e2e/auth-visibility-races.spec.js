@@ -36,14 +36,16 @@ async function setup(page, { hold = [], initial = false, clock = false, signedou
         return Promise.resolve(response({ authorized: true, mode: 'owner-access' }))
       }
       if (url === '/api/owner/console') {
-        const action = JSON.parse(options.body).action
+        const command = JSON.parse(options.body)
+        const action = command.action
         if (action === 'read') {
           window.ownerMock.reads.push(options.headers.Authorization)
           return Promise.resolve(response(badge))
         }
         window.ownerMock.commands.push(options.headers.Authorization)
         return Promise.resolve(response({ authorized: true, applied: true, recorded: true,
-          auditId: '99999999-9999-4999-8999-999999999999', message: 'Applied' }))
+          auditId: '99999999-9999-4999-8999-999999999999', operation:command.operation,
+          targetId:command.targetId, message: 'Applied' }))
       }
       return originalFetch(url, options)
     }

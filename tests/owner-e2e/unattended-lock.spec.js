@@ -354,7 +354,7 @@ test('a late action response locks even if the expiry timer has not run', async 
   const now = await page.evaluate(() => Date.now())
   await page.clock.setSystemTime(new Date(now + 6 * 60 * 1000))
   await pending.fulfill({ json: { authorized: true, applied: true, recorded: true,
-    auditId: '99999999-9999-4999-8999-999999999999', message: 'Late action result' } }).catch(() => {})
+    auditId: '99999999-9999-4999-8999-999999999999', operation:'approve_badge', targetId:badgeData.items[0].user_id, message: 'Late action result' } }).catch(() => {})
   await expect(page.getByRole('heading', { name: 'Owner dashboard locked' })).toBeVisible()
   await expect(page.getByText('Late action result')).toHaveCount(0)
 })
@@ -368,7 +368,7 @@ test('a late audited action response is discarded; an abort does not imply rollb
         return new Promise(resolve => {
           window.actionSignal = options.signal
           window.finishAction = () => resolve(new Response(JSON.stringify({ authorized: true, applied: true, recorded: true,
-            auditId: '99999999-9999-4999-8999-999999999999', message: 'Late action result' }),
+            auditId: '99999999-9999-4999-8999-999999999999', ...JSON.parse(options.body), message: 'Late action result' }),
           { status: 200, headers: { 'Content-Type': 'application/json' } }))
         })
       }

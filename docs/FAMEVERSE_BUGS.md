@@ -34,9 +34,9 @@ This law exists to catch bug cousins while the responsible system is already und
 
 ## Live statistics
 
-- Total tracked: **25**
+- Total tracked: **26**
 - Open: **3**
-- Fix candidates: **15**
+- Fix candidates: **16**
 - Locked: **6**
 - Reopened right now: **0**
 - Legacy recheck: **1**
@@ -70,7 +70,8 @@ This law exists to catch bug cousins while the responsible system is already und
 | FVB-022 | FIX_CANDIDATE | Medium | Support case / review eligibility | A review button was offered for linked cases already under review or of a non-support type, although the staged RPC only accepts open or awaiting-member support cases. | 2026-12-02 | Commit containing this record and regression tests | Isolated fixtures cover eligible support cases and ineligible statuses/types; server remains authoritative. | PENDING — COO confirmation of the deployed case contract and Owner acceptance. | 0 |
 | FVB-023 | OPEN | Critical | Owner commands / uncertain outcomes | Navigating away or losing a response can abort the browser request and discard its idempotency key even if the server commits the operation. | 2026-12-02 | — | COO must provide durable command status lookup, same-key replay and reconciliation across navigation/reload before real writes are approved. | PENDING — isolated backend concurrency, response-loss and Owner/COO acceptance; no real writes authorized. | 0 |
 | FVB-024 | FIX_CANDIDATE | High | Owner actions / auth-event race | An already-open action form could dispatch in the same task after a simulated sign-out or identity-changing auth event, before React committed the lock. | 2026-12-02 | Commit containing this record and regression tests | `lease-races.spec.js` and `auth-visibility-races.spec.js` assert zero stale dispatches after observed events, including batched identity changes and password recovery; requests are mocked and every operation still needs server authorization. | PENDING — actual Supabase event ordering, revocation behavior, browser acceptance and COO/Owner review; no unauthorized server mutation was demonstrated. | 0 |
-| FVB-025 | FIX_CANDIDATE | Medium | Owner Command Center / system release state | A mocked system read returned release-state fields but the generic record displayed only “Record” and “Fameverse”, hiding every returned field; early candidates also trimmed text and hid timestamp strings outside the converter's supported range. | 2026-12-02 | Commit containing this record and regression tests | `tests/owner-e2e/system-release-state.spec.js` covers exact text, timestamp fallback and UTC boundaries, unsafe revisions, malformed or unavailable data, overlapping reads, refresh and 403 re-lock; owner API responses are intercepted and external requests blocked. | PENDING — exact-commit CI, actual backend contract and real-browser Owner/COO acceptance; no live verification claimed. | 0 |
+| FVB-025 | FIX_CANDIDATE | Medium | Owner Command Center / system release state | A mocked system read returned release-state fields but the generic record displayed only “Record” and “Fameverse”, hiding every returned field; early candidates also trimmed text and hid timestamp strings outside the converter's supported range. | 2026-12-02 | Commit containing this record and regression tests | `tests/owner-e2e/system-release-state.spec.js` covers exact text, timestamp fallback and UTC boundaries, unsafe revisions, malformed or unavailable data, overlapping reads, refresh and 403 re-lock; owner API responses are intercepted and external requests blocked. | PENDING — actual backend contract and real-browser Owner/COO acceptance; no live verification claimed. Exact-commit GitHub gate 47039102521 passed for `f536eda8c190448781e7b580cb036d25b03e7100`. | 0 |
+| FVB-026 | FIX_CANDIDATE | High | Owner commands / receipt identity | Mocked success receipts with a different operation or target UUID were accepted by both the gateway and browser. | 2026-12-03 | Commit containing this record and regression tests | `tests/unit/ownerCommandReceipt.test.js` and `tests/owner-e2e/command-receipt.spec.js` cover matching, contradictory or missing echoes, UUID case equivalence, uncertainty and in-flight/same-key behavior with mocks only. | PENDING — COO canonical receipt contract and compatibility review, isolated real-backend concurrency/reconciliation, exact-commit CI and Owner/COO acceptance; no writes authorized. | 0 |
 
 ## FVB-002 current trace
 
@@ -244,7 +245,17 @@ An independent isolated fixture reproduced a prepared action dispatching after a
 
 The bounded JSON display preserves the represented prefix as text, but distinct Unicode strings can still look alike because of glyph shaping; accessibility and multilingual display require actual browser acceptance.
 
-FVB-025 remains `FIX_CANDIDATE`: the local engineering gate and 143 isolated owner-browser tests passed, but exact-commit CI and Owner/COO review of the real backend contract and actual browser behavior remain pending; no live verification or release is claimed.
+FVB-025 remains `FIX_CANDIDATE`: the local engineering gate and 143 isolated owner-browser tests passed, as did exact-commit GitHub gate 47039102521 for `f536eda8c190448781e7b580cb036d25b03e7100`. Owner/COO review of the real backend contract and actual browser behavior remain pending; no live verification or release is claimed.
+
+## FVB-026 trace
+
+**VERIFY / TRACE** — On baseline `f536eda8c190448781e7b580cb036d25b03e7100`, mocked gateway tests returned HTTP 200 for a valid audit UUID plus a different operation or target; isolated Chromium fixtures displayed “Applied and recorded” for both mismatches. Both guards checked applied/recorded/audit UUID but did not bind the echoes to the submitted command. `docs/owner-command-execution-review.sql` echoes operation and target for first execution and replay, but it is REVIEW ONLY, not evidence of an approved or deployed contract. No real backend or production write was used.
+
+**SPRAY / LOCK** — The server and UI now require true applied/recorded, a valid audit UUID, an exact operation echo and a syntactically valid target UUID matching the submitted UUID case-insensitively. Missing, malformed or contradictory receipt fields take the existing unconfirmed path, not a rollback claim; the in-flight guard, confirmation, authentication and existing same-key handling are unchanged. Mocked tests cover matching and replay receipts, both mismatches, missing and malformed fields, case-equivalent UUIDs, lost results, coalesced submissions and a deliberate same-key replay. Existing negative and late-response fixtures include correct echoes so the original checks remain effective. These are simulated responses, not evidence of actual execution or transaction atomicity.
+
+**LOCAL CHECKS** — The full local `npm run verify` passed with 124 unit tests plus lint, typecheck, law checks and build. The complete isolated Chromium owner-browser suite passed 160 tests, including the new command receipt cases. The source line/architecture guard and tracked and new-file diff whitespace checks passed. Browser tests used the installed system Chromium with isolated API fixtures; no exact-commit CI or real-backend acceptance is claimed.
+
+**LIMITS / APPROVAL** — The real receipt contract is unknown: fail-closed validation could disable legitimate legacy responses lacking echoes, even if the command committed. COO must approve the canonical first-execution/replay receipt contract and compatibility before any enablement. A matching echo is not independent proof of a durable audit, actor, reason, idempotency key, or backend mutation; the backend still must enforce those guarantees. The client does not automatically retry, but its existing form still permits a deliberate retry and can discard the key on navigation, reload or field changes. FVB-023 remains **OPEN**: durable command-status lookup and reconciliation are not solved, and an unconfirmed or aborted request may already have committed. No SQL, authentication, deployment, checkout or write activation was changed.
 
 ## Reporting rule
 
