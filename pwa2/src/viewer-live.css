@@ -8,13 +8,16 @@
 .fv-live-identity {display:flex;align-items:center;gap:6px;min-width:0;max-width:55%;flex:0 1 auto;border-radius:24px;padding:5px 9px;background:#0008;}
 .fv-live-avatar {width:30px;height:30px;flex:0 0 30px;display:grid;place-items:center;overflow:hidden;border-radius:50%;background:#392649;font-size:13px;font-weight:800;}
 .fv-live-avatar img {width:100%;height:100%;object-fit:cover;}
-.fv-live-identity strong {min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-decoration:none;font-size:13px;}
-.fv-live-count {min-width:0;overflow:hidden;text-overflow:ellipsis;margin-left:auto;font-size:14px;white-space:nowrap;text-shadow:0 1px 4px black;}
+.fv-live-identity-copy {display:flex;flex:1 1 auto;flex-direction:column;align-items:flex-start;min-width:0;}
+.fv-live-identity strong {min-width:0;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-decoration:none;font-size:13px;}
+.fv-live-count {display:flex;align-items:center;gap:4px;min-width:0;overflow:hidden;margin-left:auto;font-size:14px;white-space:nowrap;text-shadow:0 1px 4px black;}
+.fv-live-count svg {width:16px;height:16px;flex:0 0 16px;}
+.fv-live-count-value {min-width:0;overflow:hidden;text-overflow:ellipsis;}
 .fv-live-exit {width:36px;height:36px;min-height:36px;flex:0 0 36px;padding:0;border-radius:50%;background:#0007;font-size:24px;}
 .fv-live-wait {position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;}
 .fv-live-wait button {width:auto;min-width:100px;}
 
 .fv-live-tap-stage {position:absolute;inset:0;z-index:1;background:transparent;border:0;border-radius:0;padding:0;touch-action:none;}
 .fv-live-follow {width:auto;flex-shrink:0;background:#7939b8;border-radius:999px;min-height:28px;padding:4px 8px;font-size:11px;text-decoration:none;}
-.fv-live-hearts {position:absolute;z-index:2;top:calc(max(12px,env(safe-area-inset-top)) + 47px);left:14px;color:#c98bff;font-size:14px;font-weight:800;text-shadow:0 1px 4px black;pointer-events:none;}
+.fv-live-hearts {max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#c98bff;font-size:12px;font-weight:800;line-height:1.2;text-shadow:0 1px 4px black;pointer-events:none;}
 .fv-live-feedback {position:absolute;bottom:100px;left:12px;right:12px;z-index:4;background:#291729;border-radius:8px;padding:8px;}

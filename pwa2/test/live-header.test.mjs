@@ -23,3 +23,9 @@ test('identity truncates without hiding exit or stretching the camera fallback',
   assert.match(css,/\.fv-live-avatar \{[^}]*flex:0 0 30px/);
   assert.match(hostCss,/\.fv-host-fallback \{position:absolute;inset:0;width:100%;height:100%;object-fit:cover/);
 });
+
+test('heart is below the creator name inside the bubble and viewers have an icon',()=>{
+  const header=file('live-header.jsx');
+  assert.match(header,/<div className="fv-live-identity-copy">[\s\S]*?<strong[\s\S]*?<span className="fv-live-hearts"/);
+  assert.match(header,/<span className="fv-live-count" aria-label="Viewers"><svg/);
+});

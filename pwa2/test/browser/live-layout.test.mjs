@@ -42,12 +42,16 @@ test('isolated mobile Live components preserve responsive header, stage and call
       const layout=await page.evaluate(()=>{
         const rect=selector=>document.querySelector(selector).getBoundingClientRect().toJSON();
         const name=document.querySelector('.fv-live-identity strong');
+        const identity=document.querySelector('.fv-live-identity'),heart=document.querySelector('.fv-live-hearts');
         return {identity:rect('.fv-live-identity'),count:rect('.fv-live-count'),exit:rect('.fv-live-exit'),
           canvas:rect('.fv-live-canvas'),nameWidth:name.clientWidth,nameScroll:name.scrollWidth,
+          name:rect('.fv-live-identity strong'),heart:rect('.fv-live-hearts'),heartInside:identity.contains(heart),
           scrollWidth:document.documentElement.scrollWidth,innerWidth:window.innerWidth};
       });
       assert.ok(layout.nameScroll>layout.nameWidth,'long names truncate');
       assert.ok(layout.identity.right<=layout.count.left&&layout.count.right<=layout.exit.left,'top controls do not overlap');
+      assert.ok(layout.heartInside&&layout.heart.y>=layout.name.bottom&&layout.heart.bottom<=layout.identity.bottom,'heart is below the name inside the bubble');
+      assert.equal(await page.locator('.fv-live-count svg[aria-hidden="true"]').count(),1,'viewer count includes an icon');
       assert.equal(layout.exit.right<=width,true,'exit stays on screen');
       assert.equal(layout.canvas.width,width,'stage fills the viewport');
       assert.equal(layout.scrollWidth<=layout.innerWidth,true,'no horizontal overflow');
