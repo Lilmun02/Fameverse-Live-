@@ -133,6 +133,22 @@ export function createCommunityData(client, userId) {
       const row = await read(() => client.from('profiles').select(profileFields).eq('id', id).maybeSingle(), signal);
       return profileFromRow(row);
     },
+    async searchCreators(query, signal) {
+      const needle = query.trim().replace(/^@/, '');
+      if (!needle || needle.length > 80 || needle.includes('*')) return [];
+      // Separate column filters avoid interpolating user text into PostgREST OR syntax.
+      const pattern = '%' + needle.replace(/[\\%_]/g, '\\    async creators(signal) {') + '%';
+      const find = column => read(() => client.from('profiles').select(profileFields)
+        .neq('id', userId).ilike(column, pattern).order('id').limit(50), signal);
+      const [names, handles] = await Promise.all([find('display_name'), find('username')]);
+      if (!Array.isArray(names) || !Array.isArray(handles)) throw Error('Search unavailable');
+      const unique = new Map();
+      for (const row of [...handles, ...names]) {
+        const profile = profileFromRow(row);
+        if (profile && profile.id !== userId && filterCreators([profile], needle).length) unique.set(profile.id, profile);
+      }
+      return [...unique.values()].slice(0, 50);
+    },
     async creators(signal) {
       const rows = await read(() => client.rpc('get_recommended_creators_v2', {
         p_exclude_user_id: userId, p_limit: 12,
