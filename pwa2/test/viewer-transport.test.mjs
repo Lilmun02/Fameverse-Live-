@@ -22,3 +22,11 @@ test('closing pending viewer prevents transport creation',async()=>{
   const {events,transport}=setup({getCredentials:()=>pending,makeClient:()=>assert.fail('cancelled viewer')});
   transport.start();const disposed=transport.dispose();finish({userId:'viewer',callId:'fv_room'});await disposed;assert.deepEqual(events,[]);
 });
+
+test('failed release is not treated as safe to join another live',async()=>{
+  const events=[];
+  const call={camera:{disable:async()=>{}},microphone:{disable:async()=>{}},join:async()=>{},leave:async()=>{events.push('leave');throw Error('leave failed');}};
+  const transport=createViewerTransport({user,room,getCredentials:async()=>({userId:'viewer',callId:'fv_room'}),makeClient:()=>({call:()=>call,disconnectUser:async()=>events.push('disconnect')}),onJoined:()=>{},onError:()=>{}});
+  await transport.start();await assert.rejects(transport.dispose(),/leave failed/);
+  assert.deepEqual(events,['leave','disconnect']);
+});
