@@ -1,3 +1,5 @@
+import { rankingArgs, normalizeRankings } from './rankings.mjs';
+
 const profileFields = 'id,username,display_name,bio,avatar_url,created_at';
 
 export function profileFromRow(row, prefix = '') {
@@ -148,6 +150,11 @@ export function createCommunityData(client, userId) {
         if (profile && profile.id !== userId && filterCreators([profile], needle).length) unique.set(profile.id, profile);
       }
       return [...unique.values()].slice(0, 50);
+    },
+    async rankings(category, period, signal) {
+      const args = rankingArgs(category, period);
+      const rows = await read(() => client.rpc('get_fameverse_rankings_v2', args), signal);
+      return normalizeRankings(rows);
     },
     async creators(signal) {
       const rows = await read(() => client.rpc('get_recommended_creators_v2', {
