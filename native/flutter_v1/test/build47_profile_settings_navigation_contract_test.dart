@@ -27,7 +27,19 @@ void main() {
     expect(source, contains("onTap: widget.onEdit"));
     expect(source, contains("onTap: widget.onPolicies"));
     expect(source, contains("_FirstVerseSettingsCard("));
-    expect(source, contains("Coming soon ·"));
+    final settings = File(
+      'lib/features/profile/native_profile_settings_part.dart',
+    ).readAsStringSync();
+    expect(settings, isNot(contains('Coming soon')));
+    expect(settings, isNot(contains('onTap: null')));
+    for (final route in [
+      '_openAccountSecurity',
+      '_openNotifications',
+      '_openLivePreferences',
+      'widget.onPolicies',
+    ]) {
+      expect(settings, contains('onTap: $route'));
+    }
   });
 
   test('Profile photo is edited inside Edit Profile', () {

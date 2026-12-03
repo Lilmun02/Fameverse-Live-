@@ -261,15 +261,6 @@ class _Build23SettingsScreenState extends State<_Build23SettingsScreen> {
                   onTap: _openAccountSecurity,
                 ),
               ),
-              (
-                label: 'Privacy',
-                child: const _RowItem(
-                  label: 'Privacy',
-                  value: 'Coming soon · Account privacy controls',
-                  icon: Icons.shield_outlined,
-                  onTap: null,
-                ),
-              ),
             ]),
             _section('CREATOR & WALLET', [
               (
@@ -334,15 +325,6 @@ class _Build23SettingsScreenState extends State<_Build23SettingsScreen> {
                   value: 'Terms, privacy, community and creator rules',
                   icon: Icons.shield_outlined,
                   onTap: widget.onPolicies,
-                ),
-              ),
-              (
-                label: 'Help and support',
-                child: const _RowItem(
-                  label: 'Help & support',
-                  value: 'Coming soon · Support center',
-                  icon: Icons.help_outline_rounded,
-                  onTap: null,
                 ),
               ),
               (
