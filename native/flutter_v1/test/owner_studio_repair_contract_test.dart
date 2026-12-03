@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'profile_source.dart';
+
 void main() {
   group('Owner Studio repair contract', () {
     test('owner surfaces use one Owner Studio information architecture', () {
@@ -11,9 +13,7 @@ void main() {
       final creator = File(
         'lib/features/profile/creator_studio_build23.dart',
       ).readAsStringSync();
-      final profile = File(
-        'lib/features/profile/native_profile_build23.dart',
-      ).readAsStringSync();
+      final profile = readProfileSource();
 
       expect(owner, contains("title: const Text('Owner Studio')"));
       expect(owner, contains("title: 'My Creator Account'"));
