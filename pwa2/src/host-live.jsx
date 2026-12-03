@@ -12,6 +12,7 @@ import {useCohost} from './use-cohost.jsx';
 import {CohostStage} from './cohost-stage.jsx';
 import {HostCohostMenu} from './cohost-menu.jsx';
 import {assertLiveCapture,hasLiveTrack,startupLabels,startupFailure} from './host-capture.mjs';
+import {LiveHeader} from './live-header.jsx';
 
 function SoloCamera({stream,profile,show}){
   const video=useRef(null),[playing,setPlaying]=useState(false),[error,setError]=useState(false);
@@ -28,7 +29,7 @@ function SoloCamera({stream,profile,show}){
   return <><video ref={video} muted autoPlay playsInline onPlaying={()=>{setPlaying(true);setError(false);}} onWaiting={()=>setPlaying(false)} onError={()=>setError(true)} style={{visibility:show&&playing?'visible':'hidden'}}/>{fallback&&<div className="fv-live-wait">{profile.avatar&&<img className="fv-host-fallback" src={profile.avatar} alt=""/>}{show&&<p role="status">{error?'Camera playback blocked.':'Connecting camera…'}</p>}</div>}</>;
 }
 
-function HostStage({room,call,data,client,user,onEnd,ending,error}){
+export function HostStage({room,call,data,client,user,onEnd,ending,error}){
   const {useCallSession,useCameraState,useMicrophoneState,useParticipants}=useCallStateHooks();
   const participants=useParticipants();
   const cohost=useCohost({call,client,room,user,data,participants});
@@ -48,11 +49,7 @@ function HostStage({room,call,data,client,user,onEnd,ending,error}){
   const count=session?.participants_count_by_role?.user;
   return <div className="fv-live-canvas">
     <CohostStage activeId={cohost.activeId} hostId={user.id} participants={participants} hostProfile={room.host} hostTransitioning={flipping||!cameraOn} guestCoins={cohost.coins}><SoloCamera stream={camera.mediaStream} profile={room.host} show={cameraOn&&!flipping}/></CohostStage>
-    <header className="fv-live-header"><div className="fv-live-identity">{room.host.avatar&&<img src={room.host.avatar} alt=""/>}<strong>{room.host.name}</strong></div>
-      <span className="fv-live-count" aria-label="Viewers">{Number.isSafeInteger(count)?count:'—'}</span>
-      <button type="button" className="fv-live-exit" aria-label="End live" disabled={ending} onClick={()=>setConfirm(true)}>×</button>
-    </header>
-    <div className="fv-live-hearts" aria-label="Hearts">♥ {total??'—'}</div>
+    <LiveHeader host={room.host} count={count} taps={total} onExit={()=>setConfirm(true)} exitLabel="End live" exitDisabled={ending}/>
     <LiveComments client={client} data={data} room={room} user={user}/>
     <div className="fv-host-toolbar"><button type="button" aria-label="Live controls" className="fv-host-menu" onClick={()=>setMenu(v=>!v)}>F</button></div>
     {menu&&<div className="fv-host-options">

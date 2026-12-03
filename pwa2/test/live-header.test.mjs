@@ -1,0 +1,25 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const file=name=>readFileSync(new URL('../src/'+name,import.meta.url),'utf8');
+
+test('host and viewer render the same Live identity and stats presentation',()=>{
+  const host=file('host-live.jsx'),viewer=file('viewer-live.jsx'),header=file('live-header.jsx');
+  assert.match(host,/<LiveHeader\s+host=\{room\.host\}[^\n]*exitLabel="End live"/);
+  assert.match(viewer,/<LiveHeader\s+host=\{room\.host\}[^\n]*exitLabel="Leave live"/);
+  assert.match(viewer,/follow=\{follow\}/);
+  assert.match(host,/onExit=\{\(\)=>setConfirm\(true\)\}/);
+  assert.match(viewer,/onExit=\{leave\}/);
+  assert.match(header,/Number\.isSafeInteger\(count\)/);
+  assert.match(header,/following!==null/);
+  assert.match(header,/onClick=\{follow\.toggle\}/);
+  assert.match(header,/♥ \{taps\?\?'—'\}/);
+});
+
+test('identity truncates without hiding exit or stretching the camera fallback',()=>{
+  const css=file('viewer-live.css'),hostCss=file('host-live.css');
+  assert.match(css,/\.fv-live-identity strong \{[^}]*min-width:0;[^}]*text-overflow:ellipsis/);
+  assert.match(css,/\.fv-live-exit \{[^}]*flex:0 0 36px/);
+  assert.match(css,/\.fv-live-avatar \{[^}]*flex:0 0 30px/);
+  assert.match(hostCss,/\.fv-host-fallback \{position:absolute;inset:0;width:100%;height:100%;object-fit:cover/);
+});

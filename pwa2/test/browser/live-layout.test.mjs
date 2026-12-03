@@ -1,0 +1,96 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {mkdir} from 'node:fs/promises';
+import {fileURLToPath} from 'node:url';
+import {createServer} from 'vite';
+
+const require=createRequire(import.meta.url);
+const {chromium}=require('playwright');
+const output=process.env.LIVE_EVIDENCE_DIR||'/tmp/fameverse-live-evidence';
+const fixtureConfig=fileURLToPath(new URL('../fixtures/vite.visual.config.mjs',import.meta.url));
+const fixturePath='/test/fixtures/live-layout.html';
+
+test('isolated mobile Live components preserve responsive header, stage and callbacks',async(t)=>{
+  await mkdir(output,{recursive:true});
+  const server=await createServer({configFile:fixtureConfig,logLevel:'error'});
+  await server.listen();
+  t.after(()=>server.close());
+  const origin=server.resolvedUrls.local[0].replace(/\/$/,'');
+  const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:[
+    '--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream',
+    '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost',
+  ]});
+  t.after(()=>browser.close());
+  const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,permissions:['camera'],serviceWorkers:'block'});
+  await context.route('https://**/*',route=>route.abort());
+  const page=await context.newPage();
+  const open=async view=>{await page.goto(`${origin}${fixturePath}?view=${view}`);await page.locator(view==='setup'?'.fv-live-setup':'.fv-live-header').waitFor();};
+  await open('setup');
+  await page.getByRole('button',{name:'Preview camera'}).click();
+  await page.locator('.fv-camera-preview video').waitFor();
+  await page.waitForFunction(()=>{const video=document.querySelector('.fv-camera-preview video');return video&&video.readyState>=2&&video.videoWidth>0;});
+  await page.screenshot({path:output+'/setup.png',fullPage:true});
+  const preview=await page.locator('.fv-camera-preview').boundingBox();
+  assert.ok(Math.abs(preview.width/preview.height-9/16)<0.015,'setup preview is portrait');
+  assert.equal(await page.getByLabel(/Live title/).inputValue(),'A fixture live title');
+  for(const width of [320,390,412]){
+    await page.setViewportSize({width,height:width===320?568:width===390?844:915});
+    for(const view of ['host','viewer','cohost']){
+      await open(view);
+      await page.getByText('137',{exact:false}).first().waitFor();
+      const layout=await page.evaluate(()=>{
+        const rect=selector=>document.querySelector(selector).getBoundingClientRect().toJSON();
+        const name=document.querySelector('.fv-live-identity strong');
+        return {identity:rect('.fv-live-identity'),count:rect('.fv-live-count'),exit:rect('.fv-live-exit'),
+          canvas:rect('.fv-live-canvas'),nameWidth:name.clientWidth,nameScroll:name.scrollWidth,
+          scrollWidth:document.documentElement.scrollWidth,innerWidth:window.innerWidth};
+      });
+      assert.ok(layout.nameScroll>layout.nameWidth,'long names truncate');
+      assert.ok(layout.identity.right<=layout.count.left&&layout.count.right<=layout.exit.left,'top controls do not overlap');
+      assert.equal(layout.exit.right<=width,true,'exit stays on screen');
+      assert.equal(layout.canvas.width,width,'stage fills the viewport');
+      assert.equal(layout.scrollWidth<=layout.innerWidth,true,'no horizontal overflow');
+      assert.equal(await page.getByLabel('Viewers').innerText(),'42');
+      assert.match(await page.getByLabel('Hearts').innerText(),/137/);
+      if(view==='cohost'){
+        const boxes=await page.locator('.fv-cohost-square').all();
+        assert.equal(boxes.length,2);
+        const [a,b]=await Promise.all(boxes.map(box=>box.boundingBox()));
+        assert.ok(Math.abs(a.width-a.height)<1&&Math.abs(b.width-b.height)<1&&Math.abs(a.width-b.width)<1,'equal square co-host boxes');
+        assert.ok(b.x-(a.x+a.width)<=2.1,'co-host squares remain side by side');
+        assert.equal(await page.locator('.fv-cohost-coins').count(),1);
+      }
+      if(width===390){
+        await page.screenshot({path:output+'/'+view+'.png'});
+        if(view==='host'){
+          await page.getByLabel('Live controls').click();
+          assert.equal(await page.getByRole('button',{name:'Flip camera'}).count(),1);
+          await page.screenshot({path:output+'/f-menu.png'});
+          await page.getByLabel('End live').click();
+          assert.equal(await page.getByRole('alertdialog',{name:'End live'}).count(),1);
+          assert.equal(await page.evaluate(()=>window.fixtureExited),0);
+          await page.getByRole('button',{name:'Cancel'}).click();
+        }
+        if(view==='viewer'){
+          assert.equal(await page.getByRole('button',{name:'Follow',exact:true}).count(),1);
+          await page.getByRole('button',{name:'Follow',exact:true}).click();
+          await page.getByRole('button',{name:'Following',exact:true}).waitFor();
+          await page.getByLabel('Leave live').click();
+          assert.equal(await page.evaluate(()=>window.fixtureExited),1);
+        }
+      }
+    }
+  }
+  await page.setViewportSize({width:390,height:500});
+  await open('viewer');
+  await page.getByLabel('Comment',{exact:true}).focus();
+  const input=await page.getByLabel('Comment',{exact:true}).boundingBox();
+  const menu=await page.getByLabel('Live controls').boundingBox();
+  assert.ok(input.y+input.height<=500&&menu.y+menu.height<=500,'controls fit resized viewport');
+  await page.setViewportSize({width:390,height:844});
+  await page.goto(`${origin}${fixturePath}?view=host&camera=off`);
+  const fallback=await page.locator('.fv-host-fallback').boundingBox();
+  assert.deepEqual({x:fallback.x,y:fallback.y,width:fallback.width,height:fallback.height},{x:0,y:0,width:390,height:844});
+  await page.screenshot({path:output+'/camera-fallback.png'});
+});

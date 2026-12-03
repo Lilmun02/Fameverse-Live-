@@ -2,7 +2,8 @@
 .fv-host-menu {border-radius:50%;width:44px;height:44px;min-height:44px;padding:0;background:#7939b8;font-size:23px;font-weight:900;font-style:italic;text-decoration:none;}
 .fv-host-options {position:absolute;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 54px);right:14px;z-index:4;background:#17101f;border-radius:14px;border:1px solid #493052;padding:6px;max-width:230px;}
 .fv-host-options button {display:block;background:transparent;text-align:left;width:100%;font-size:13px;text-decoration:none;}
-.fv-host-fallback {width:100%;height:100%;object-fit:cover;}
+.fv-host-fallback {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
+.fv-live-wait:has(.fv-host-fallback) p {position:relative;text-shadow:0 1px 5px #000;}
 .fv-host-confirm {position:absolute;z-index:5;top:50%;left:50%;transform:translate(-50%,-50%);width:min(300px,90%);background:#201629;border:1px solid #5a3976;border-radius:18px;padding:18px;text-align:center;box-shadow:0 0 0 100vmax #0008;}
 .fv-host-confirm button+button {margin-top:8px;background:#35283f;}
 .fv-host-error {position:absolute;bottom:75px;left:12px;right:12px;background:#291729;padding:10px;border-radius:8px;z-index:4;}
