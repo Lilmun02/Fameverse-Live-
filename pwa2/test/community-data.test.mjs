@@ -40,3 +40,34 @@ test('policy status cannot be attributed to another account', async () => {
   const {data} = fixture([{user_id:'different',policy_version:'2026-10',decision:'accepted'}]);
   assert.equal(await data.policy(signal),'unavailable');
 });
+
+function miniFixture({level=7,policy='accepted',followed=true,badgeError=false}={}){
+  const calls=[];
+  const client={auth:{async getSession(){return {data:{session}};}},
+    from(table){const filters={};return {select(){return this;},eq(key,value){filters[key]=value;return this;},maybeSingle(){return this;},async abortSignal(){
+      calls.push({table,filters});
+      if(table==='profiles')return {data:{id:filters.id,display_name:'Real',username:'real',avatar_url:null}};
+      if(table==='gifter_stats')return badgeError?{error:Error('unavailable')}:{data:{user_id:filters.user_id,level}};
+      if(table==='follows')return {data:followed?{following_id:filters.following_id}:null};
+      throw Error('Unexpected table');
+    }};},
+    rpc(){return {async abortSignal(){return {data:[{user_id:'account-a',policy_version:'2026-10',decision:policy}]};}};}
+  };
+  return {data:createCommunityData(client,'account-a'),calls};
+}
+test('live mini profile retrieves real gifter level and current follow relationship',async()=>{
+  const {data,calls}=miniFixture();
+  const profile=await data.liveMiniProfile('account-b',signal);
+  assert.equal(profile.id,'account-b');assert.equal(profile.gifterLevel,7);
+  assert.equal(profile.following,true);assert.equal(profile.canFollow,true);
+  assert.ok(calls.some(x=>x.table==='gifter_stats'&&x.filters.user_id==='account-b'));
+});
+test('unavailable badge data is not fabricated and cannot block comment profile',async()=>{
+  const {data}=miniFixture({badgeError:true});
+  const p=await data.liveCommentProfile('account-b',signal);
+  assert.equal(p.name,'Real');assert.equal(p.gifterLevel,null);
+});
+test('self-follow and unsigned-policy follow action are unavailable',async()=>{
+  assert.equal((await miniFixture().data.liveMiniProfile('account-a',signal)).canFollow,false);
+  assert.equal((await miniFixture({policy:'unsigned'}).data.liveMiniProfile('account-b',signal)).canFollow,false);
+});
