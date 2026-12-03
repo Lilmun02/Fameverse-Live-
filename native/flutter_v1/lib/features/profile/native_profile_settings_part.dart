@@ -66,6 +66,7 @@ class _WalletCardState extends State<_WalletCard> {
 class _Build23SettingsScreen extends StatefulWidget {
   const _Build23SettingsScreen({
     required this.profile,
+    required this.accountId,
     required this.isOwner,
     required this.betaStatus,
     required this.onEdit,
@@ -76,6 +77,7 @@ class _Build23SettingsScreen extends StatefulWidget {
   });
 
   final FvProfile profile;
+  final String accountId;
   final bool isOwner;
   final FvBetaProgramStatus betaStatus;
   final VoidCallback onEdit;
@@ -109,7 +111,44 @@ class _Build23SettingsScreenState extends State<_Build23SettingsScreen> {
     );
   }
 
-  Future<void> _signOut() async {
+  void _openAccountSecurity() {
+    final auth = Supabase.instance.client.auth;
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => AccountSecurityScreen(
+          auth: auth,
+          accountId: widget.accountId,
+          onSignOut: () => _signOut(
+            stillCurrent: () =>
+                currentAccountSecurityUser(auth, widget.accountId) != null,
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _openLivePreferences() {
+    final client = Supabase.instance.client;
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => LivePreferencesScreen(
+          auth: client.auth,
+          accountId: widget.accountId,
+          repository: SupabaseFvLivePreferencesRepository(client),
+        ),
+      ),
+    );
+  }
+
+  void _openNotifications() {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => NotificationSettingsScreen(accountId: widget.accountId),
+      ),
+    );
+  }
+
+  Future<void> _signOut({bool Function()? stillCurrent}) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -127,7 +166,7 @@ class _Build23SettingsScreenState extends State<_Build23SettingsScreen> {
         ],
       ),
     );
-    if (confirmed != true) return;
+    if (!mounted || confirmed != true || stillCurrent?.call() == false) return;
     await widget.onSignOut();
     if (mounted) {
       Navigator.of(context).popUntil((route) => route.isFirst);
@@ -215,11 +254,11 @@ class _Build23SettingsScreenState extends State<_Build23SettingsScreen> {
               ),
               (
                 label: 'Account and security',
-                child: const _RowItem(
+                child: _RowItem(
                   label: 'Account & security',
-                  value: 'Coming soon · Account protection',
+                  value: 'Signed-in email and sign out',
                   icon: Icons.lock_outline_rounded,
-                  onTap: null,
+                  onTap: _openAccountSecurity,
                 ),
               ),
               (
@@ -250,20 +289,20 @@ class _Build23SettingsScreenState extends State<_Build23SettingsScreen> {
             _section('PREFERENCES', [
               (
                 label: 'Notifications',
-                child: const _RowItem(
+                child: _RowItem(
                   label: 'Notifications',
-                  value: 'Coming soon · Alert preferences',
+                  value: 'Optional system alerts',
                   icon: Icons.notifications_none_rounded,
-                  onTap: null,
+                  onTap: _openNotifications,
                 ),
               ),
               (
-                label: 'Live preferences camera microphone co-host chat',
-                child: const _RowItem(
+                label: 'Live preferences title goal draft hosting',
+                child: _RowItem(
                   label: 'Live preferences',
-                  value: 'Coming soon · Hosting and chat controls',
+                  value: 'Title and goal for your next Live',
                   icon: Icons.tune_rounded,
-                  onTap: null,
+                  onTap: _openLivePreferences,
                 ),
               ),
             ]),

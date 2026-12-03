@@ -33,6 +33,24 @@ class _FameversePolicyConsentScreenState
     extends State<FameversePolicyConsentScreen> {
   bool _readAndAgree = false;
 
+  bool get _showsVerifiedRevision =>
+      widget.access.accountId.isNotEmpty &&
+      widget.access.policyVersion ==
+          FvPolicyAcceptanceService.requiredPolicyVersion &&
+      widget.access.verifiedForAccount;
+
+  @override
+  void didUpdateWidget(covariant FameversePolicyConsentScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Consent is scoped to the account and revision that were read, not the
+    // lifetime of a mounted form across sign-out or an auth refresh.
+    if (oldWidget.access.accountId != widget.access.accountId ||
+        oldWidget.access.policyVersion != widget.access.policyVersion ||
+        !_showsVerifiedRevision) {
+      _readAndAgree = false;
+    }
+  }
+
   String _displayDate(DateTime? date) {
     if (date == null) return 'pending server verification';
     final local = date.toLocal();
@@ -120,7 +138,7 @@ class _FameversePolicyConsentScreenState
               key: const Key('build47-policy-checkbox'),
               contentPadding: EdgeInsets.zero,
               value: _readAndAgree,
-              onChanged: widget.busy
+              onChanged: widget.busy || !_showsVerifiedRevision
                   ? null
                   : (value) {
                       setState(() => _readAndAgree = value == true);
@@ -143,7 +161,8 @@ class _FameversePolicyConsentScreenState
                   _readAndAgree &&
                       !widget.busy &&
                       !widget.access.requiresSupport &&
-                      widget.access.verifiedForAccount
+                      widget.access.verifiedForAccount &&
+                      _showsVerifiedRevision
                   ? widget.onAccept
                   : null,
               child: Text(
@@ -153,7 +172,9 @@ class _FameversePolicyConsentScreenState
             const SizedBox(height: 8),
             OutlinedButton(
               key: const Key('build47-decline-policy'),
-              onPressed: widget.busy ? null : widget.onDecline,
+              onPressed: widget.busy || !_showsVerifiedRevision
+                  ? null
+                  : widget.onDecline,
               child: const Text('Decline agreement'),
             ),
             const SizedBox(height: 8),

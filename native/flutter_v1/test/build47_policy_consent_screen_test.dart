@@ -52,6 +52,60 @@ void main() {
     expect(declines, 0);
   });
 
+  testWidgets('a checked agreement does not transfer to another account', (
+    tester,
+  ) async {
+    var accepts = 0;
+    await tester.pumpWidget(
+      screen(onAccept: () => accepts++, onDecline: () {}),
+    );
+    final checkbox = find.byKey(const Key('build47-policy-checkbox'));
+    final accept = find.byKey(const Key('build47-accept-policy'));
+    await tester.ensureVisible(checkbox);
+    await tester.tap(checkbox);
+    await tester.pump();
+    expect(tester.widget<FilledButton>(accept).onPressed, isNotNull);
+
+    await tester.pumpWidget(
+      screen(
+        onAccept: () => accepts++,
+        onDecline: () {},
+        access: const FvPolicyAccess(
+          accountId: 'second-account',
+          policyVersion: '2026-10',
+          decision: FvPolicyDecision.unsigned,
+          verifiedForAccount: true,
+        ),
+      ),
+    );
+    expect(tester.widget<CheckboxListTile>(checkbox).value, isFalse);
+    expect(tester.widget<FilledButton>(accept).onPressed, isNull);
+    expect(accepts, 0);
+  });
+
+  testWidgets('another policy revision cannot reuse the displayed checkbox', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      screen(
+        onAccept: () {},
+        onDecline: () {},
+        access: const FvPolicyAccess(
+          accountId: 'test-account',
+          policyVersion: 'not-the-displayed-policy',
+          decision: FvPolicyDecision.unsigned,
+          verifiedForAccount: true,
+        ),
+      ),
+    );
+    final checkbox = find.byKey(const Key('build47-policy-checkbox'));
+    final accept = find.byKey(const Key('build47-accept-policy'));
+    await tester.ensureVisible(checkbox);
+    await tester.tap(checkbox);
+    await tester.pump();
+    expect(tester.widget<FilledButton>(accept).onPressed, isNull);
+  });
+
   testWidgets('decline is not confused with acceptance', (tester) async {
     var accepts = 0;
     var declines = 0;

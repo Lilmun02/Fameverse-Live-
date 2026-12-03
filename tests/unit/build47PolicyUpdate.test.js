@@ -6,7 +6,7 @@ const file = path =>
 
 const app = file('native/flutter_v1/lib/app/fameverse_app.dart')
 const shell = file('native/flutter_v1/lib/features/shell/fameverse_shell_build23.dart')
-const settings = file('native/flutter_v1/lib/features/profile/native_profile_build23.dart')
+const settings = file('native/flutter_v1/lib/features/profile/native_profile_settings_part.dart')
 const policy = file('native/flutter_v1/lib/data/fv_policy_access.dart')
 const service = file('native/flutter_v1/lib/data/fv_policy_acceptance_service.dart')
 const consent = file('native/flutter_v1/lib/features/profile/fameverse_policy_consent_screen.dart')
@@ -62,7 +62,12 @@ describe('Build 47 policy update source safety contract', () => {
     expect(policy).toContain('case FvPolicyFeature.betaBadges:')
     expect(shell).toContain('if (_canGoLive)')
     expect(shell).toContain('Live hosting requires policy acceptance.')
-    expect(shell).toContain('_canUseBetaBadges && !_isOwner && _betaStatus.enrolled')
+    // OTA 003 expanded the owner-only exclusion to verified owner/admin.
+    // Keep the original owner and callback guards, plus admin and signature.
+    expect(shell).toContain("bool get _firstVerseExempt => _isOwner || _accountRole == 'admin';")
+    expect(shell).toContain('_canUseBetaBadges && !_firstVerseExempt && _betaStatus.enrolled')
+    expect(shell).toContain('onFirstVerse: canOpenFirstVerse ? _openFirstVerse : null')
+    expect(policy).toMatch(/case FvPolicyFeature\.betaBadges:\s*return hasAccepted;/)
     expect(settings).toMatch(/final showFirstVerse =\s*!isOwner &&\s*widget\.onFirstVerse != null &&/)
     expect(settings).toContain('if (showFirstVerse) ...[')
     expect(settings).toContain('onTap: widget.onFirstVerse')

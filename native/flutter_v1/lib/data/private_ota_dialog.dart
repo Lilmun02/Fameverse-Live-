@@ -3,6 +3,8 @@ import 'package:shorebird_code_push/shorebird_code_push.dart';
 
 import 'private_ota_service.dart';
 
+const _startupLookupTimeout = Duration(seconds: 5);
+
 /// Explicit private QA update action. Does not terminate the process or sign out.
 Future<void> showPrivateOtaDialog(
   BuildContext context, {
@@ -10,7 +12,12 @@ Future<void> showPrivateOtaDialog(
   required bool Function() canUpdate,
 }) async {
   if (!service.isAvailable || !canUpdate()) return;
-  final status = await service.check();
+  // Normal startup is waiting on this dialog, not on the staging network.
+  // Ignore any late result so it cannot interrupt a screen opened afterward.
+  final status = await service.check().timeout(
+    _startupLookupTimeout,
+    onTimeout: () => UpdateStatus.unavailable,
+  );
   if (!context.mounted || !canUpdate()) return;
   if (status != UpdateStatus.outdated &&
       status != UpdateStatus.restartRequired) {

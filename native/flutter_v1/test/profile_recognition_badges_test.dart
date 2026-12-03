@@ -24,6 +24,37 @@ void main() {
     expect(find.text('VERSE PIONEER'), findsOneWidget);
   });
 
+  testWidgets('only a server-issued Appreciation Badge appears', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Column(
+            children: [
+              ProfileRecognitionBadges(
+                userId: 'badge-recipient',
+                awardLoader: (id) async => ['appreciation', 'verse_pioneer'],
+              ),
+              ProfileRecognitionBadges(
+                userId: 'other-user',
+                awardLoader: (id) async => ['unknown_badge'],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('appreciation-profile-badge')), findsOneWidget);
+    expect(
+      find.byKey(const Key('verse-pioneer-profile-badge')),
+      findsOneWidget,
+    );
+    expect(find.byTooltip('Appreciation Badge'), findsOneWidget);
+  });
+
   testWidgets('unawarded profiles hide Pioneer', (tester) async {
     await tester.pumpWidget(
       MaterialApp(

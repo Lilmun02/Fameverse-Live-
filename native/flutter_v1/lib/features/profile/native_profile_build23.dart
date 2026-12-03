@@ -3,6 +3,10 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../data/fameverse_backend.dart';
 import 'profile_recognition_badges.dart';
+import 'account_security_screen.dart';
+import '../../data/fv_live_preferences_repository.dart';
+import 'live_preferences_screen.dart';
+import 'notification_settings_screen.dart';
 import '../../data/fameverse_beta_backend.dart';
 import 'fame_coin_store_screen.dart';
 import 'fv_running_patch_title.dart';
@@ -57,6 +61,7 @@ class NativeProfileBuild23Screen extends StatelessWidget {
       MaterialPageRoute(
         builder: (context) => _Build23SettingsScreen(
           profile: profile,
+          accountId: identity.id,
           isOwner: isOwner,
           betaStatus: betaStatus,
           onEdit: onEdit,
@@ -119,33 +124,44 @@ class NativeProfileBuild23Screen extends StatelessWidget {
           const SizedBox(height: 18),
           _PremiumHero(profile: profile, isOwner: isOwner),
           const SizedBox(height: 18),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Flexible(
-                child: Text(
-                  profile.displayName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+          ProfileRecognitionBadges(
+            userId: profile.id,
+            headerBuilder: (appreciation) => Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        profile.displayName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 29,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ),
+                    if (appreciation != null) appreciation,
+                    _Build23VerificationBadge(
+                      userId: profile.id,
+                      isOwner: isOwner,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  profile.handle,
+                  textAlign: TextAlign.center,
                   style: const TextStyle(
-                    fontSize: 29,
-                    fontWeight: FontWeight.w900,
+                    color: Color(0xFFA69AA9),
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
-              ),
-              _Build23VerificationBadge(userId: profile.id, isOwner: isOwner),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Text(
-            profile.handle,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: Color(0xFFA69AA9),
-              fontWeight: FontWeight.w700,
+              ],
             ),
           ),
-          ProfileRecognitionBadges(userId: profile.id),
           if (isOwner) ...[
             const SizedBox(height: 8),
             const Text(

@@ -1,5 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+const _firstVerseEarned = 'first-verse-earned';
+
 /// Published public updates and account-scoped, server-confirmed milestones.
 class FvSystemNotice {
   const FvSystemNotice({
@@ -52,7 +54,7 @@ FvSystemNotice? fvFirstVerseCompletionNotice(dynamic response) {
     return null;
   }
   return FvSystemNotice(
-    id: 'first-verse-earned',
+    id: _firstVerseEarned,
     title: 'First Verse unlocked',
     summary: 'Congratulations! You earned your First Verse badge.',
     publishedAt: unlockedAt,
@@ -88,13 +90,18 @@ class SupabaseFvSystemInboxRepository implements FvSystemInboxRepository {
         .order('published_at', ascending: false)
         .limit(25);
     _verifySession(userId, sessionToken);
-    // This RPC derives the account from auth.uid() and enforces signed policy
-    // and non-staff eligibility. Never accept a target account parameter.
-    final status = await client.rpc('get_beta_program_status');
+    final privateNotices = await _loadPrivateNotices(userId);
     _verifySession(userId, sessionToken);
-    final milestone = fvFirstVerseCompletionNotice(status);
-    final notices = rows.map(FvSystemNotice.fromRow).toList();
-    if (milestone != null) notices.add(milestone);
+    final notices = rows.map(FvSystemNotice.fromRow).toList()
+      ..addAll(privateNotices.values);
+    if (!privateNotices.containsKey(_firstVerseEarned)) {
+      // Legacy fallback: the currently published client derives this notice from
+      // the signed-policy, non-staff RPC. A durable event takes precedence.
+      final status = await client.rpc('get_beta_program_status');
+      _verifySession(userId, sessionToken);
+      final milestone = fvFirstVerseCompletionNotice(status);
+      if (milestone != null) notices.add(milestone);
+    }
     final oldest = DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
     notices.sort((a, b) {
       final dateOrder = (b.publishedAt ?? oldest).compareTo(
@@ -103,6 +110,50 @@ class SupabaseFvSystemInboxRepository implements FvSystemInboxRepository {
       return dateOrder == 0 ? a.id.compareTo(b.id) : dateOrder;
     });
     return List<FvSystemNotice>.unmodifiable(notices);
+  }
+
+  Future<Map<String, FvSystemNotice>> _loadPrivateNotices(String userId) async {
+    final List<Map<String, dynamic>> rows;
+    try {
+      rows = await client
+          .from('fv_system_user_notices')
+          .select('id,user_id,event_key,title,body,published_at')
+          .eq('user_id', userId)
+          .order('published_at', ascending: false)
+          .limit(25);
+    } on PostgrestException catch (error) {
+      // Older backends do not have the table yet. Do not mask permission errors.
+      if (error.code == 'PGRST205' || error.code == '42P01') return const {};
+      rethrow;
+    }
+    final notices = <String, FvSystemNotice>{};
+    for (final row in rows) {
+      if (row['user_id'] != userId) continue;
+      final id = row['id']?.toString().trim() ?? '';
+      final key = row['event_key']?.toString().trim() ?? '';
+      final title = row['title']?.toString().trim() ?? '';
+      final body = row['body']?.toString().trim() ?? '';
+      final published = DateTime.tryParse(
+        row['published_at']?.toString() ?? '',
+      );
+      if (id.isEmpty ||
+          key.isEmpty ||
+          title.isEmpty ||
+          body.isEmpty ||
+          published == null) {
+        continue;
+      }
+      notices.putIfAbsent(
+        key,
+        () => FvSystemNotice(
+          id: 'private-$id',
+          title: title,
+          summary: body,
+          publishedAt: published,
+        ),
+      );
+    }
+    return notices;
   }
 
   void _verifySession(String userId, String token) {

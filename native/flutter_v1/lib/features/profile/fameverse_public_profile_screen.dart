@@ -165,26 +165,45 @@ class _FameversePublicProfileScreenState
               const SizedBox(height: 22),
               Center(child: _PublicAvatar(profile: profile)),
               const SizedBox(height: 16),
-              Text(
-                profile.displayName,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 25,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: -.4,
+              ProfileRecognitionBadges(
+                userId: profile.id,
+                headerBuilder: (appreciation) => Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            profile.displayName,
+                            textAlign: TextAlign.center,
+                            maxLines: appreciation == null ? null : 1,
+                            overflow: appreciation == null
+                                ? null
+                                : TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 25,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: -.4,
+                            ),
+                          ),
+                        ),
+                        if (appreciation != null) appreciation,
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      profile.handle,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: Color(0xFFA99DAC),
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 4),
-              Text(
-                profile.handle,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: Color(0xFFA99DAC),
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              ProfileRecognitionBadges(userId: profile.id),
               if (_publicBio.isNotEmpty) ...[
                 const SizedBox(height: 13),
                 Text(

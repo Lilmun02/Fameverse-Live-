@@ -1,16 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'profile_appreciation_mark.dart';
+
 /// Displays owner-awarded, non-monetary profile recognition.
 class ProfileRecognitionBadges extends StatefulWidget {
   const ProfileRecognitionBadges({
     required this.userId,
     this.awardLoader,
+    this.headerBuilder,
     super.key,
   });
 
   final String userId;
   final Future<List<String>> Function(String userId)? awardLoader;
+  final Widget Function(Widget? appreciation)? headerBuilder;
 
   @override
   State<ProfileRecognitionBadges> createState() =>
@@ -18,7 +22,8 @@ class ProfileRecognitionBadges extends StatefulWidget {
 }
 
 class _ProfileRecognitionBadgesState extends State<ProfileRecognitionBadges> {
-  List<String> _awards = const [];
+  Set<String> _awards = const {};
+  int _generation = 0;
   String? _loadError;
 
   @override
@@ -32,7 +37,7 @@ class _ProfileRecognitionBadgesState extends State<ProfileRecognitionBadges> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.userId != widget.userId ||
         oldWidget.awardLoader != widget.awardLoader) {
-      _awards = const [];
+      _awards = const {};
       _loadError = null;
       _load();
     }
@@ -40,6 +45,7 @@ class _ProfileRecognitionBadgesState extends State<ProfileRecognitionBadges> {
 
   Future<void> _load() async {
     final requestedId = widget.userId;
+    final generation = ++_generation;
     try {
       final codes = widget.awardLoader != null
           ? await widget.awardLoader!(requestedId)
@@ -49,14 +55,24 @@ class _ProfileRecognitionBadgesState extends State<ProfileRecognitionBadges> {
                     .eq('user_id', requestedId))
                 .map((row) => row['award_code']?.toString() ?? '')
                 .toList();
-      if (!mounted || widget.userId != requestedId) return;
+      if (!mounted ||
+          generation != _generation ||
+          widget.userId != requestedId) {
+        return;
+      }
       setState(() {
         _loadError = null;
-        _awards = codes.where((code) => code == 'verse_pioneer').toList();
+        _awards = codes
+            .where((code) => code == 'verse_pioneer' || code == 'appreciation')
+            .toSet();
       });
     } catch (error) {
       // Keep the profile usable while making a failed badge request visible to QA.
-      if (!mounted || widget.userId != requestedId) return;
+      if (!mounted ||
+          generation != _generation ||
+          widget.userId != requestedId) {
+        return;
+      }
       setState(
         () => _loadError = 'Recognition badge unavailable. Pull to refresh.',
       );
@@ -66,6 +82,19 @@ class _ProfileRecognitionBadgesState extends State<ProfileRecognitionBadges> {
 
   @override
   Widget build(BuildContext context) {
+    final appreciation = _awards.contains('appreciation')
+        ? const ProfileAppreciationMark()
+        : null;
+    final header = widget.headerBuilder == null
+        ? appreciation
+        : widget.headerBuilder!(appreciation);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [if (header != null) header, _buildPioneerOrError()],
+    );
+  }
+
+  Widget _buildPioneerOrError() {
     if (!_awards.contains('verse_pioneer')) {
       if (_loadError == null) return const SizedBox.shrink();
       return Padding(
