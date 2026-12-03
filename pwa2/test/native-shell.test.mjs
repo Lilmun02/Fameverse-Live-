@@ -13,7 +13,9 @@ test('home uses actual creator and room data with native labels',()=>{
   assert.match(shell,/value\?\.id===userId/);
   assert.match(shell,/data\.rooms\(signal\)/);
   assert.match(shell,/data\.discoverCreators\('',signal\)/);
-  assert.match(shell,/<DataPanel load=\{data\.stories\}/);
+  assert.match(shell,/<DataPanel key=\{storyRevision\} load=\{data\.stories\}/);
+  assert.match(shell,/<StoryComposer data=\{data\}/);
+  assert.match(shell,/setStoryRevision\(n=>n\+1\)/);
   assert.match(shell,/\['Live Feed','Story Feed'\]/);
   assert.match(shell,/\['For You','Following','Rising'\]/);
   assert.match(shell,/Happening right now/);
