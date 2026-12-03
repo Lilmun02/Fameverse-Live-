@@ -1,4 +1,5 @@
 import React, { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import {liveLaneIds,adjacentLiveRoom} from './live-feed.mjs';
 import { createCommunityData } from './community-data.mjs';
 import './community.css';
 import { NativeProfile } from './native-profile.jsx';
@@ -156,9 +157,9 @@ function Home({data,userId,onOpen,onWatch,onDiscover,onProfile}) {
       });
       return <>
         <div className="native-home-section"><small>LIVE NOW</small><h1>Happening right now</h1></div>
-        {rooms.length?<div className="fv-home-rail">{rooms.map(room=><button type="button" key={room.id} className="fv-home-bubble" onClick={()=>onWatch(room)}><Avatar profile={room.host}/><span className="live-indicator">LIVE</span><small>{room.host.name}</small></button>)}</div>:<div className="community-message"><strong>Nobody is live yet</strong><p>Creators will appear here as soon as they go live.</p></div>}
+        {rooms.length?<div className="fv-home-rail">{rooms.map(room=><button type="button" key={room.id} className="fv-home-bubble" onClick={()=>onWatch(room,rooms)}><Avatar profile={room.host}/><span className="live-indicator">LIVE</span><small>{room.host.name}</small></button>)}</div>:<div className="community-message"><strong>Nobody is live yet</strong><p>Creators will appear here as soon as they go live.</p></div>}
         <div className="fv-home-lanes" role="group" aria-label="Live recommendations">{['For You','Following','Rising'].map(label=><button type="button" key={label} aria-pressed={lane===label} onClick={()=>setLane(label)}>{label}</button>)}</div>
-        {ranked.length?<RoomList rooms={ranked.slice(0,8)} onOpen={onOpen} onWatch={onWatch}/>:<div className="community-message"><strong>{lane==='Following'?'Nobody you follow is live':'No recommendations yet'}</strong><p>Try another feed or discover more creators.</p></div>}
+        {ranked.length?<RoomList rooms={ranked.slice(0,8)} onOpen={onOpen} onWatch={room=>onWatch(room,ranked)}/>:<div className="community-message"><strong>{lane==='Following'?'Nobody you follow is live':'No recommendations yet'}</strong><p>Try another feed or discover more creators.</p></div>}
         <div className="fv-home-section-row"><div className="native-home-section"><small>DISCOVER PEOPLE</small><h2>Creators to know</h2></div><button type="button" onClick={onDiscover}>See more</button></div>
         {creators.length?<div className="fv-home-rail">{creators.slice(0,6).map(profile=><button type="button" className="fv-home-creator" key={profile.id} onClick={()=>onOpen(profile)}><Avatar profile={profile}/><strong>{profile.name}</strong><small>{profile.username?'@'+profile.username:''}</small></button>)}</div>:<p className="community-message">Suggestions are warming up</p>}
       </>;
@@ -177,19 +178,22 @@ export function CommunityApp({ client, user }) {
   const [tab, setTab] = useState('home');
   const [selected, setSelected] = useState(null);
   const [watching,setWatching]=useState(null);
+  const [liveLane,setLiveLane]=useState([]);
+  function watch(room,rooms=[]){setLiveLane(liveLaneIds(rooms,user.id));setWatching(room);}
+  async function resolveNext(direction,signal){const rooms=await data.rooms(signal);return adjacentLiveRoom({lane:liveLane,currentId:watching?.id,direction,activeRooms:rooms,userId:user.id});}
   const [broadcasting,setBroadcasting]=useState(null);
   const closeHost=React.useCallback(()=>setBroadcasting(null),[]);
   const closeLive=React.useCallback(()=>setWatching(null),[]);
   const openCreator = profile => setSelected(profile);
   const navigate = page => { setSelected(null); setTab(page); };
   if(broadcasting)return <Suspense fallback={<div role="status">Preparing live…</div>}><HostLive data={data} client={client} user={user} draft={broadcasting.draft} profile={broadcasting.profile} onExit={closeHost}/></Suspense>;
-  if(watching)return <Suspense fallback={<div role="status">Connecting…</div>}><ViewerLive key={watching.id} room={watching} client={client} user={user} data={data} onExit={closeLive}/></Suspense>;
+  if(watching)return <Suspense fallback={<div role="status">Connecting…</div>}><ViewerLive key={watching.id} room={watching} client={client} user={user} data={data} onExit={closeLive} resolveNext={liveLane.length>1?resolveNext:undefined} onSwitch={setWatching}/></Suspense>;
   const detail=Boolean(selected)||tab==='settings'||tab==='inbox';
   return <div className="community-app">
     <main className={'community-main'+(detail?' community-detail':'')}>
       {selected ? <><button className="community-back" onClick={() => setSelected(null)}>‹ Back</button><NativeProfile key={selected.id} id={selected.id} data={data} own={selected.id===user.id} onInbox={()=>navigate('inbox')} onSettings={()=>navigate('settings')}/></> :
-        tab === 'home' ? <Home data={data} userId={user.id} onOpen={openCreator} onWatch={setWatching} onDiscover={()=>navigate('discover')} onProfile={()=>navigate('profile')}/> :
-        tab === 'discover' ? <Discover data={data} userId={user.id} onOpen={openCreator} onWatch={setWatching} onProfile={()=>navigate('profile')}/> :
+        tab === 'home' ? <Home data={data} userId={user.id} onOpen={openCreator} onWatch={watch} onDiscover={()=>navigate('discover')} onProfile={()=>navigate('profile')}/> :
+        tab === 'discover' ? <Discover data={data} userId={user.id} onOpen={openCreator} onWatch={room=>watch(room)} onProfile={()=>navigate('profile')}/> :
         tab === 'live' ? <LiveSetup data={data} user={user} onBroadcast={setBroadcasting}/> :
         tab === 'profile' ? <NativeProfile key={user.id} data={data} id={user.id} own onInbox={()=>navigate('inbox')} onSettings={()=>navigate('settings')}/> :
         tab === 'settings' ? <NativeSettings data={data} client={client} user={user} onBack={()=>navigate('profile')}/> : <><button className="community-back" onClick={()=>navigate('profile')}>‹ Profile</button><Inbox data={data}/></>}
