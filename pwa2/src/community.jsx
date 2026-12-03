@@ -1,5 +1,6 @@
 import React, { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import {liveLaneIds,adjacentLiveRoom} from './live-feed.mjs';
+import {LiveErrorBoundary} from './live-error-boundary.jsx';
 import { createCommunityData } from './community-data.mjs';
 import './community.css';
 import { NativeProfile } from './native-profile.jsx';
@@ -186,8 +187,8 @@ export function CommunityApp({ client, user }) {
   const closeLive=React.useCallback(()=>setWatching(null),[]);
   const openCreator = profile => setSelected(profile);
   const navigate = page => { setSelected(null); setTab(page); };
-  if(broadcasting)return <Suspense fallback={<div role="status">Preparing live…</div>}><HostLive data={data} client={client} user={user} draft={broadcasting.draft} profile={broadcasting.profile} onExit={closeHost}/></Suspense>;
-  if(watching)return <Suspense fallback={<div role="status">Connecting…</div>}><ViewerLive key={watching.id} room={watching} client={client} user={user} data={data} onExit={closeLive} resolveNext={liveLane.length>1?resolveNext:undefined} onSwitch={setWatching}/></Suspense>;
+  if(broadcasting)return <LiveErrorBoundary key="host" onExit={closeHost}><Suspense fallback={<div role="status">Preparing live…</div>}><HostLive data={data} client={client} user={user} draft={broadcasting.draft} profile={broadcasting.profile} onExit={closeHost}/></Suspense></LiveErrorBoundary>;
+  if(watching)return <LiveErrorBoundary key={watching.id} onExit={closeLive}><Suspense fallback={<div role="status">Connecting…</div>}><ViewerLive key={watching.id} room={watching} client={client} user={user} data={data} onExit={closeLive} resolveNext={liveLane.length>1?resolveNext:undefined} onSwitch={setWatching}/></Suspense></LiveErrorBoundary>;
   const detail=Boolean(selected)||tab==='settings'||tab==='inbox';
   return <div className="community-app">
     <main className={'community-main'+(detail?' community-detail':'')}>
