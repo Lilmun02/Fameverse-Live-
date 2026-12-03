@@ -4,6 +4,10 @@ function Avatar({ profile }) {
   const [failed,setFailed]=useState(false);
   return <span className="native-avatar">{profile.avatar&&!failed?<img src={profile.avatar} alt="" onError={()=>setFailed(true)}/>:profile.name.slice(0,1).toUpperCase()}</span>;
 }
+function AppreciationMark(){
+  const id=React.useId();
+  return <svg className="fv-recognition-mark" viewBox="0 0 40 40" role="img" aria-label="Appreciation Badge"><defs><radialGradient id={id}><stop stopColor="#9828d8"/><stop offset="1" stopColor="#38066b"/></radialGradient></defs><circle cx="20" cy="20" r="18" fill={'url(#'+id+')'} stroke="#ffdc70" strokeWidth="3"/><path d="M20 29 10 19 Q5 9 15 11 Q19 11 20 15 Q24 8 30 13 Q36 19 20 29Z" fill="none" stroke="#ffdc70" strokeWidth="2.8"/><path d="m30 7 2 5 5 2-5 2-2 5-2-5-5-2 5-2Z" fill="#fff0a0"/></svg>;
+}
 function ProfileIcon({ inbox }) {
   return <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">{inbox?<><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m3 7 9 6 9-6"/></>:<><circle cx="12" cy="12" r="3"/><path d="M10 2h4l.8 3 2 .8 2.8-1.4 2 3.5-2 2.2v2.8l2 2.2-2 3.5-2.8-1.4-2 .8-.8 3h-4l-.8-3-2-.8-2.8 1.4-2-3.5 2-2.2v-2.8l-2-2.2 2-3.5 2.8 1.4 2-.8z"/></>}</svg>;
 }
@@ -20,6 +24,8 @@ function EditProfile({ profile, busy, onCancel, onSave }) {
 export function NativeProfile({ data, id, own, onInbox, onSettings }) {
   const [state,setState]=useState({loading:true});
   const [revision,setRevision]=useState(0);
+  const [recognition,setRecognition]=useState(null);
+  useEffect(()=>{const controller=new AbortController();setRecognition(null);data.profileRecognition(id,controller.signal).then(value=>{if(!controller.signal.aborted)setRecognition(value);},()=>{});return()=>controller.abort();},[data,id,revision]);
   const [editing,setEditing]=useState(false);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState('');
@@ -53,8 +59,8 @@ export function NativeProfile({ data, id, own, onInbox, onSettings }) {
   return <>
     <header className="native-profile-heading"><div><small>FAMEVERSE</small><h1>Profile</h1></div>{own&&<div className="native-profile-actions"><button aria-label="Inbox" onClick={onInbox}><ProfileIcon inbox/></button><button aria-label="Settings" onClick={onSettings}><ProfileIcon/></button></div>}</header>
     {state.loading?<p role="status">Loading profile…</p>:state.error?<div role="alert" className="community-message">Profile unavailable.<button onClick={()=>setRevision(n=>n+1)}>Retry</button></div>:<>
-      <div className={'native-hero'+(own?'':' public')}><div className="native-banner"/><Avatar key={p.id+String(p.avatar)} profile={p}/></div>
-      <div className="native-identity"><h2>{p.name}</h2><p className="muted">{p.username?'@'+p.username:''}</p><p>{['admin - owner','admin-owner'].includes(p.bio.trim().toLowerCase())?'':p.bio||(own?'Add a bio and tell Fameverse who you are.':'')}</p></div>
+      <div className={'native-hero'+(own?'':' public')+(recognition?.owner?' owner':'')}><div className="native-banner">{own&&<small>{recognition?.owner?'OWNER PREMIUM PROFILE':'YOUR FAMEVERSE'}</small>}</div><Avatar key={p.id+String(p.avatar)} profile={p}/></div>
+      <div className="native-identity"><div className="fv-profile-name"><h2>{p.name}</h2>{recognition?.appreciation&&<AppreciationMark/>}{recognition?.owner?<span className="fv-owner-mark" aria-label="Owner">♛</span>:recognition?.verified?<span className="fv-verified-mark" aria-label="Verified">✓</span>:null}</div><p className="muted">{p.username?'@'+p.username:''}</p>{recognition?.pioneer&&<span className="fv-pioneer">✦ VERSE PIONEER</span>}{recognition?.owner&&<p className="fv-owner-label">FAMEVERSE OWNER • PREMIUM</p>}<p>{['admin - owner','admin-owner'].includes(p.bio.trim().toLowerCase())?'':p.bio||(own?'Add a bio and tell Fameverse who you are.':'')}</p></div>
       <div className="native-stats">{[['followers','Followers'],['following','Following'],['friends','Friends']].map(([key,label])=><div key={key}><strong>{state.stats?.[key]??'—'}</strong><small>{label}</small></div>)}</div>
       {state.stats===null&&<button className="community-refresh" onClick={()=>setRevision(n=>n+1)}>Retry social counts</button>}
       {own&&state.accepted&&!editing&&<button className="native-primary" onClick={()=>setEditing(true)}>Edit profile</button>}
