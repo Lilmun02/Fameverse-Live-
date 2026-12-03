@@ -65,12 +65,6 @@ function NotificationSettings({client,user}){
     {error&&<p role="alert">{error}</p>}
   </section>;
 }
-function LivePreferences(){
-  return <section aria-label="Live preferences">
-    <p className="fv-settings-description">Use the F menu for controls during your Live.</p>
-    <p className="fv-settings-description">Set your Live title and goal in Go Live setup.</p>
-  </section>;
-}
 function SettingsIdentity({data,user}){
   const [profile,setProfile]=useState(null);
   useEffect(()=>{const controller=new AbortController();data.profile(user.id,controller.signal).then(value=>{if(!controller.signal.aborted&&value?.id===user.id)setProfile(value);},()=>{});return()=>controller.abort();},[data,user.id]);
@@ -79,7 +73,6 @@ function SettingsIdentity({data,user}){
 const settingsRows=[
   {key:'account',label:'Account & security',description:'Signed-in email and sign out',icon:'lock',section:'ACCOUNT'},
   {key:'notifications',label:'Notifications',description:'Optional system alerts',icon:'bell',section:'PREFERENCES'},
-  {key:'live',label:'Live preferences',description:'Live controls and setup',icon:'tune',section:'PREFERENCES'},
   {key:'legal',label:'Safety & legal',description:'Terms, privacy, community and creator rules',icon:'shield',section:'SAFETY & ACCOUNT'}
 ];
 function SettingsIcon({name}){
@@ -88,20 +81,18 @@ function SettingsIcon({name}){
 export function NativeSettings({ data, client, user, onBack }) {
   const [page,setPage]=useState('');
   const [query,setQuery]=useState('');
-  const [policy,retry]=useSection(data.policy);
-  const entries=settingsRows.filter(row=>row.key!=='live'||policy.value==='accepted');
+  const entries=settingsRows;
   const needle=query.trim().toLowerCase();
   return <>
     <button className="community-back" onClick={()=>page?setPage(''):onBack()}>‹ {page?'Settings':'Profile'}</button>
     <h1>{entries.find(row=>row.key===page)?.label||'Settings'}</h1>
-    {page==='account'?<AccountSecurity client={client} user={user}/>:page==='legal'?<SafetyLegal data={data}/>:page==='notifications'?<NotificationSettings client={client} user={user}/>:page==='live'&&policy.value==='accepted'?<LivePreferences/>:<>
+    {page==='account'?<AccountSecurity client={client} user={user}/>:page==='legal'?<SafetyLegal data={data}/>:page==='notifications'?<NotificationSettings client={client} user={user}/>:<>
       <label className="fv-settings-search"><input aria-label="Search settings" type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search settings"/></label>
       <SettingsIdentity data={data} user={user}/>
       {['ACCOUNT','PREFERENCES','SAFETY & ACCOUNT'].map(section=>{
         const rows=entries.filter(row=>row.section===section&&[row.label,row.description,section].some(value=>value.toLowerCase().includes(needle)));
         return rows.length>0&&<section key={section} className="fv-settings-section"><h2>{section}</h2><div className="native-settings-group">{rows.map(row=><button key={row.key} onClick={()=>setPage(row.key)}><SettingsIcon name={row.icon}/><span className="fv-settings-row-text"><strong>{row.label}</strong><small>{row.description}</small></span><span aria-hidden="true">›</span></button>)}</div></section>;
       })}
-      {policy.error&&<button className="community-refresh" onClick={retry}>Retry policy check</button>}
     </>}
   </>;
 }
