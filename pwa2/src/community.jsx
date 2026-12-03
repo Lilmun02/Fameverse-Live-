@@ -3,6 +3,7 @@ import { createCommunityData } from './community-data.mjs';
 import './community.css';
 import { NativeProfile } from './native-profile.jsx';
 import { NativeSettings } from './native-settings.jsx';
+import { RankingsSheet } from './rankings-sheet.jsx';
 
 const nav = [['home','Home'],['discover','Discover'],['live','Live'],['profile','Profile']];
 const icons = {
@@ -50,11 +51,14 @@ function RoomList({ rooms, onOpen }) {
   </article>)}</div>;
 }
 function Discover({ data, onOpen }) {
+  const [ranksOpen, setRanksOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [submitted, setSubmitted] = useState('');
   const [revision, setRevision] = useState(0);
   const load = useMemo(() => submitted ? signal => data.searchCreators(submitted, signal) : data.creators, [data, submitted]);
   return <><h1>Discover</h1><p className="muted">Find Fameverse creators.</p>
+    <button type="button" className="community-link" onClick={()=>setRanksOpen(true)}>Ranks</button>
+    {ranksOpen&&<RankingsSheet data={data} onClose={()=>setRanksOpen(false)}/>}
     <form onSubmit={e => { e.preventDefault(); setSubmitted(query.trim()); setRevision(n => n+1); }}>
       <label className="community-search">Search creators<input type="search" maxLength={80} value={query} onChange={e => setQuery(e.target.value)} placeholder="Name or username"/></label>
       <button type="submit">Search</button>
