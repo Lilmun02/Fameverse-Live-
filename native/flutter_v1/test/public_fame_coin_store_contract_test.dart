@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'profile_source.dart';
+
 void main() {
   String file(String path) => File(path).readAsStringSync();
 
@@ -10,7 +12,7 @@ void main() {
     () {
       final pubspec = file('pubspec.yaml');
       final store = file('lib/features/profile/fame_coin_store_screen.dart');
-      final profile = file('lib/features/profile/native_profile_build23.dart');
+      final profile = readProfileSource();
       final tray = file('lib/features/live/native_live_components.dart');
       final viewer = file('lib/features/live/stream_viewer_live_screen.dart');
 

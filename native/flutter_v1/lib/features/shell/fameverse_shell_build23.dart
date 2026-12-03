@@ -73,6 +73,7 @@ class _FameverseBuild23ShellState extends State<FameverseBuild23Shell>
   FvBetaProgramStatus _betaStatus = FvBetaProgramStatus.notEnrolled;
 
   bool get _isOwner => _accountRole == 'owner';
+  bool get _firstVerseExempt => _isOwner || _accountRole == 'admin';
   bool get _canGoLive =>
       widget.policyAccess?.permits(FvPolicyFeature.goLive) ?? false;
   bool get _canUseBetaBadges =>
@@ -83,9 +84,8 @@ class _FameverseBuild23ShellState extends State<FameverseBuild23Shell>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     unawaited(_refreshAll());
-    unawaited(_refreshBeta());
+    unawaited(_refreshRole().then((_) => _refreshBeta()));
     unawaited(_refreshStories());
-    unawaited(_refreshRole());
     // No recurring live-room polling while the app is backgrounded.
     _startRoomRefreshTimer();
   }
@@ -196,7 +196,7 @@ class _FameverseBuild23ShellState extends State<FameverseBuild23Shell>
   }
 
   Future<void> _refreshBeta() async {
-    if (!_ensureSupplementalBackends()) return;
+    if (_firstVerseExempt || !_ensureSupplementalBackends()) return;
     final backend = _betaBackend!;
     try {
       final status = await backend.loadProgramStatus();
@@ -211,7 +211,11 @@ class _FameverseBuild23ShellState extends State<FameverseBuild23Shell>
   }
 
   Future<void> _recordBetaMission(String missionKey) async {
-    if (!_betaStatus.enrolled || !_ensureSupplementalBackends()) return;
+    if (_firstVerseExempt ||
+        !_betaStatus.enrolled ||
+        !_ensureSupplementalBackends()) {
+      return;
+    }
     final backend = _betaBackend!;
     try {
       await backend.recordMission(missionKey);
@@ -478,7 +482,9 @@ class _FameverseBuild23ShellState extends State<FameverseBuild23Shell>
   }
 
   Future<void> _openFirstVerse() async {
-    if (_isOwner || !_betaStatus.enrolled || !_ensureSupplementalBackends()) {
+    if (_firstVerseExempt ||
+        !_betaStatus.enrolled ||
+        !_ensureSupplementalBackends()) {
       return;
     }
     await Navigator.of(context).push<void>(
@@ -555,6 +561,9 @@ class _FameverseBuild23ShellState extends State<FameverseBuild23Shell>
           avatarUrl: null,
           createdAt: null,
         );
+
+    final canOpenFirstVerse =
+        _canUseBetaBadges && !_firstVerseExempt && _betaStatus.enrolled;
 
     return Scaffold(
       body: IndexedStack(
@@ -645,14 +654,14 @@ class _FameverseBuild23ShellState extends State<FameverseBuild23Shell>
             identity: widget.identity,
             network: _network,
             isOwner: _isOwner,
-            betaStatus: _betaStatus,
+            betaStatus: _firstVerseExempt
+                ? FvBetaProgramStatus.notEnrolled
+                : _betaStatus,
             avatarBusy: _avatarBusy,
             onChangePhoto: _pickProfilePhoto,
             onEdit: () => _openEdit(profile),
             onCreatorStudio: () => unawaited(_openCreatorStudio(profile)),
-            onFirstVerse: _canUseBetaBadges && !_isOwner && _betaStatus.enrolled
-                ? _openFirstVerse
-                : null,
+            onFirstVerse: canOpenFirstVerse ? _openFirstVerse : null,
             onPolicies: _openPolicies,
             onOpenInbox: _openInbox,
             onSignOut: widget.backend.signOut,

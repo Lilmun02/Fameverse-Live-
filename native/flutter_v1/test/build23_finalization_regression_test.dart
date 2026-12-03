@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'profile_source.dart';
+
 void main() {
   group('Build 23 finalization regressions', () {
     test('cohost camera flip is serialized like host flip', () async {
@@ -19,9 +21,7 @@ void main() {
     test(
       'Fame Coins profile card opens the store across the whole card',
       () async {
-        final profile = await File(
-          'lib/features/profile/native_profile_build23.dart',
-        ).readAsString();
+        final profile = readProfileSource();
 
         expect(profile, contains('_WalletCard(userId: profile.id)'));
         expect(profile, contains('onTap: _loading ? null : _openStore'));

@@ -68,9 +68,11 @@ class FvPolicyAccess {
         return true;
       case FvPolicyFeature.goLive:
       case FvPolicyFeature.purchaseCoins:
-      case FvPolicyFeature.betaBadges:
-      case FvPolicyFeature.bringYourBadge:
         return canUseRestrictedFeatures;
+      case FvPolicyFeature.betaBadges:
+        return hasAccepted;
+      case FvPolicyFeature.bringYourBadge:
+        return false;
     }
   }
 }
