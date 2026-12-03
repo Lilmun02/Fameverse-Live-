@@ -5,6 +5,7 @@ import { NativeProfile } from './native-profile.jsx';
 import { NativeSettings } from './native-settings.jsx';
 import { RankingsSheet } from './rankings-sheet.jsx';
 import { LiveSetup } from './live-setup.jsx';
+import { StoryComposer } from './story-composer.jsx';
 
 const HostLive=lazy(()=>import('./host-live.jsx').then(module=>({default:module.HostLive})));
 const ViewerLive=lazy(()=>import('./viewer-live.jsx').then(module=>({default:module.ViewerLive})));
@@ -106,6 +107,9 @@ function HomeTopBar({data,userId,onProfile}) {
 }
 function Home({data,userId,onOpen,onWatch,onDiscover,onProfile}) {
   const [feed,setFeed]=useState('Live Feed'),[lane,setLane]=useState('For You'),[story,setStory]=useState(null);
+  const [composer,setComposer]=useState(false),[storyRevision,setStoryRevision]=useState(0);
+  const [canPost,setCanPost]=useState(false);
+  useEffect(()=>{const controller=new AbortController();data.policy(controller.signal).then(value=>{if(!controller.signal.aborted)setCanPost(value==='accepted');},()=>{});return()=>controller.abort();},[data]);
   const load=useMemo(()=>async signal=>{
     const [rooms,creators,following]=await Promise.all([data.rooms(signal),data.discoverCreators('',signal),data.followingIds(signal)]);
     return {rooms,creators,following};
@@ -116,12 +120,12 @@ function Home({data,userId,onOpen,onWatch,onDiscover,onProfile}) {
   }
   return <><HomeTopBar data={data} userId={userId} onProfile={onProfile}/>
     <div className="fv-home-switch" role="group" aria-label="Feed">{['Live Feed','Story Feed'].map(label=><button type="button" key={label} aria-pressed={feed===label} onClick={()=>setFeed(label)}>{label==='Live Feed'?'▣':'▤'} {label}</button>)}</div>
-    <DataPanel load={data.stories}>{stories=>{
+    <DataPanel key={storyRevision} load={data.stories}>{stories=>{
       const newest=new Map();
       for(const item of [...stories].sort((a,b)=>Date.parse(b.created)-Date.parse(a.created)))if(!newest.has(item.owner))newest.set(item.owner,item);
       const groups=[...newest.values()].sort((a,b)=>Number(b.mine)-Number(a.mine)||Number(a.viewed)-Number(b.viewed));
-      return feed==='Live Feed'?<div className="fv-home-rail">{groups.map(item=><button type="button" className="fv-home-bubble" key={item.id} onClick={()=>openStory(item)}><Avatar profile={{id:item.owner,name:item.name,avatar:item.avatar}}/><small>{item.mine?'Your Story':item.name}</small></button>)}</div>:<>
-        <div className="native-home-section"><small>STORY FEED</small><h1>Stories from Fameverse</h1></div>
+      return feed==='Live Feed'?<div className="fv-home-rail">{canPost&&<button type="button" className="fv-home-bubble fv-add-story" onClick={()=>setComposer(true)}><span className="community-avatar">+</span><small>Add Story</small></button>}{groups.map(item=><button type="button" className="fv-home-bubble" key={item.id} onClick={()=>openStory(item)}><Avatar profile={{id:item.owner,name:item.name,avatar:item.avatar}}/><small>{item.mine?'Your Story':item.name}</small></button>)}</div>:<>
+        <div className="fv-home-section-row"><div className="native-home-section"><small>STORY FEED</small><h1>Stories from Fameverse</h1></div>{canPost&&<button type="button" onClick={()=>setComposer(true)}>+ Story</button>}</div>
         {groups.length?groups.map(item=><button key={item.id} type="button" className="fv-story-card" onClick={()=>openStory(item)}>{item.type==='photo'&&<img src={item.media} alt=""/>}<strong>{item.name}</strong><p>{item.caption}</p></button>):<div className="community-message">No active Stories yet</div>}
       </>;
     }}</DataPanel>
@@ -140,6 +144,7 @@ function Home({data,userId,onOpen,onWatch,onDiscover,onProfile}) {
         {creators.length?<div className="fv-home-rail">{creators.slice(0,6).map(profile=><button type="button" className="fv-home-creator" key={profile.id} onClick={()=>onOpen(profile)}><Avatar profile={profile}/><strong>{profile.name}</strong><small>{profile.username?'@'+profile.username:''}</small></button>)}</div>:<p className="community-message">Suggestions are warming up</p>}
       </>;
     }}</DataPanel>}
+    {composer&&<StoryComposer data={data} onClose={()=>setComposer(false)} onPublished={()=>{setComposer(false);setFeed("Story Feed");setStoryRevision(n=>n+1);}}/>}
     {story&&<div className="fv-story-view" role="dialog" aria-modal="true" aria-label="Story"><button type="button" aria-label="Close story" onClick={()=>setStory(null)}>×</button>{story.type==='video'?<video src={story.media} controls autoPlay playsInline/>:<img src={story.media} alt="Story"/>}<p>{story.name} {story.caption}</p></div>}
   </>;
 }
