@@ -24,7 +24,7 @@ void main() {
     expect(feed, contains('onExitFeed: () => _onLeave(room.id)'));
     expect(feed, contains('roomId != _activeRoomId'));
     expect(feed, isNot(contains('0xCB130D1B')));
-    expect(feed, contains('if (index != _activeIndex)'));
+    expect(feed, contains('if (index != _activeIndex || !_handoff.canMount(room.id))'));
     expect(shell, contains('if (_tab == 0 && _rooms.isNotEmpty)'));
     expect(shell, contains('FameverseVerticalLiveFeed('));
     expect(viewer, contains('NativeViewerV2Stage('));

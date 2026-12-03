@@ -4,6 +4,7 @@ import '../../data/fameverse_backend.dart';
 import '../../data/fameverse_live_backend.dart';
 import '../live/stream_viewer_live_screen.dart';
 import 'fv_live_feed_order.dart';
+import 'fv_live_feed_handoff.dart';
 
 /// Home Live Feed: one actual full-screen Stream Video room at a time.
 ///
@@ -48,6 +49,7 @@ class _FameverseVerticalLiveFeedState extends State<FameverseVerticalLiveFeed> {
   int _pageSyncGeneration = 0;
   bool _pageSyncPending = false;
   _LiveFeedLane _lane = _LiveFeedLane.forYou;
+  final _handoff = FvLiveFeedHandoff();
   int _activeIndex = 0;
   String? _activeRoomId;
 
@@ -82,6 +84,20 @@ class _FameverseVerticalLiveFeedState extends State<FameverseVerticalLiveFeed> {
   void initState() {
     super.initState();
     _orderedRoomIds = _rooms.map((room) => room.id).toList();
+    _activeRoomId = _orderedRoomIds.isEmpty ? null : _orderedRoomIds.first;
+    _handoff.initialize(_activeRoomId);
+  }
+
+  void _selectViewer(String? roomId) {
+    _activeRoomId = roomId;
+    final generation = _handoff.select(roomId);
+    if (generation == null) return;
+    // Finalize the old viewer's disposal before the next viewer captures
+    // the shared Stream cleanup future in initState.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_handoff.complete(generation)) return;
+      setState(() {});
+    });
   }
 
   void _syncPage() {
@@ -100,7 +116,7 @@ class _FameverseVerticalLiveFeedState extends State<FameverseVerticalLiveFeed> {
     final rooms = _rooms;
     _orderedRoomIds = rooms.map((room) => room.id).toList();
     if (rooms.isEmpty) {
-      _activeRoomId = null;
+      _selectViewer(null);
       _activeIndex = 0;
       _pageSyncGeneration++;
       _pageSyncPending = false;
@@ -114,7 +130,7 @@ class _FameverseVerticalLiveFeedState extends State<FameverseVerticalLiveFeed> {
       _activeIndex = next;
       _syncPage();
     }
-    _activeRoomId = rooms[_activeIndex].id;
+    _selectViewer(rooms[_activeIndex].id);
   }
 
   void _selectLane(_LiveFeedLane lane) {
@@ -125,7 +141,7 @@ class _FameverseVerticalLiveFeedState extends State<FameverseVerticalLiveFeed> {
       _orderedRoomIds = const [];
       final nextRooms = _rooms;
       _orderedRoomIds = nextRooms.map((room) => room.id).toList();
-      _activeRoomId = nextRooms.isEmpty ? null : nextRooms.first.id;
+      _selectViewer(nextRooms.isEmpty ? null : nextRooms.first.id);
     });
     _syncPage();
   }
@@ -136,7 +152,7 @@ class _FameverseVerticalLiveFeedState extends State<FameverseVerticalLiveFeed> {
     if (index < 0 || index >= rooms.length) return;
     setState(() {
       _activeIndex = index;
-      _activeRoomId = rooms[index].id;
+      _selectViewer(rooms[index].id);
     });
   }
 
@@ -213,8 +229,6 @@ class _FameverseVerticalLiveFeedState extends State<FameverseVerticalLiveFeed> {
         ),
       );
     }
-    if (_activeIndex >= rooms.length) _activeIndex = rooms.length - 1;
-    _activeRoomId ??= rooms[_activeIndex].id;
     return Stack(
       key: const Key('home-fullscreen-live-feed'),
       fit: StackFit.expand,
@@ -234,7 +248,7 @@ class _FameverseVerticalLiveFeedState extends State<FameverseVerticalLiveFeed> {
             final room = rooms[index];
             // Adjacent pages must NOT join Stream simultaneously. Stream
             // Video uses a shared client that disconnects on route disposal.
-            if (index != _activeIndex) {
+            if (index != _activeIndex || !_handoff.canMount(room.id)) {
               return ColoredBox(
                 key: ValueKey(room.id),
                 color: const Color(0xFF120D19),
