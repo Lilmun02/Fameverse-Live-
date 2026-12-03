@@ -6,6 +6,7 @@ import { NativeSettings } from './native-settings.jsx';
 import { RankingsSheet } from './rankings-sheet.jsx';
 import { LiveSetup } from './live-setup.jsx';
 
+const HostLive=lazy(()=>import('./host-live.jsx').then(module=>({default:module.HostLive})));
 const ViewerLive=lazy(()=>import('./viewer-live.jsx').then(module=>({default:module.ViewerLive})));
 const nav = [['home','Home'],['discover','Discover'],['live','Live'],['profile','Profile']];
 const icons = {
@@ -122,9 +123,12 @@ export function CommunityApp({ client, user }) {
   const [tab, setTab] = useState('home');
   const [selected, setSelected] = useState(null);
   const [watching,setWatching]=useState(null);
+  const [broadcasting,setBroadcasting]=useState(null);
+  const closeHost=React.useCallback(()=>setBroadcasting(null),[]);
   const closeLive=React.useCallback(()=>setWatching(null),[]);
   const openCreator = profile => setSelected(profile);
   const navigate = page => { setSelected(null); setTab(page); };
+  if(broadcasting)return <Suspense fallback={<div role="status">Preparing live…</div>}><HostLive data={data} client={client} user={user} draft={broadcasting.draft} profile={broadcasting.profile} onExit={closeHost}/></Suspense>;
   if(watching)return <Suspense fallback={<div role="status">Connecting…</div>}><ViewerLive key={watching.id} room={watching} client={client} user={user} onExit={closeLive}/></Suspense>;
   const detail=Boolean(selected)||tab==='settings'||tab==='inbox';
   return <div className="community-app">
@@ -132,7 +136,7 @@ export function CommunityApp({ client, user }) {
       {selected ? <><button className="community-back" onClick={() => setSelected(null)}>‹ Back</button><NativeProfile key={selected.id} id={selected.id} data={data} own={selected.id===user.id} onInbox={()=>navigate('inbox')} onSettings={()=>navigate('settings')}/></> :
         tab === 'home' ? <Home data={data} userId={user.id} onOpen={openCreator} onWatch={setWatching} onDiscover={()=>navigate('discover')} onProfile={()=>navigate('profile')}/> :
         tab === 'discover' ? <Discover data={data} onOpen={openCreator} onWatch={setWatching}/> :
-        tab === 'live' ? <LiveSetup data={data} user={user}/> :
+        tab === 'live' ? <LiveSetup data={data} user={user} onBroadcast={setBroadcasting}/> :
         tab === 'profile' ? <NativeProfile key={user.id} data={data} id={user.id} own onInbox={()=>navigate('inbox')} onSettings={()=>navigate('settings')}/> :
         tab === 'settings' ? <NativeSettings data={data} client={client} user={user} onBack={()=>navigate('profile')}/> : <><button className="community-back" onClick={()=>navigate('profile')}>‹ Profile</button><Inbox data={data}/></>}
     </main>
