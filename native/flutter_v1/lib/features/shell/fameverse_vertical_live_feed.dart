@@ -140,8 +140,8 @@ class _FameverseVerticalLiveFeedState extends State<FameverseVerticalLiveFeed> {
     });
   }
 
-  void _onLeave() {
-    if (!mounted) return;
+  void _onLeave(String roomId) {
+    if (!mounted || roomId != _activeRoomId) return;
     // The viewer handles its own Stream call leave and transport cleanup.
     // Returning to Discover prevents an ended feed session looping.
     widget.onOpenDiscover();
@@ -256,7 +256,7 @@ class _FameverseVerticalLiveFeedState extends State<FameverseVerticalLiveFeed> {
               identity: widget.identity,
               viewerProfile: widget.profile,
               room: room,
-              onExitFeed: _onLeave,
+              onExitFeed: () => _onLeave(room.id),
               onLiveJoined: widget.onLiveJoined,
             );
           },
@@ -361,11 +361,6 @@ class _FeedActionChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-    decoration: BoxDecoration(
-      color: const Color(0xCB130D1B),
-      border: Border.all(color: const Color(0xFF68437D)),
-      borderRadius: BorderRadius.circular(20),
-    ),
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [

@@ -21,7 +21,9 @@ void main() {
     expect(feed, contains('onPageChanged: _onPageChanged'));
     expect(feed, contains('findChildIndexCallback: (key)'));
     expect(feed, contains('key: ValueKey(room.id)'));
-    expect(feed, contains('onExitFeed: _onLeave'));
+    expect(feed, contains('onExitFeed: () => _onLeave(room.id)'));
+    expect(feed, contains('roomId != _activeRoomId'));
+    expect(feed, isNot(contains('0xCB130D1B')));
     expect(feed, contains('if (index != _activeIndex)'));
     expect(shell, contains('if (_tab == 0 && _rooms.isNotEmpty)'));
     expect(shell, contains('FameverseVerticalLiveFeed('));
