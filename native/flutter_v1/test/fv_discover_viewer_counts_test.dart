@@ -12,6 +12,11 @@ void main() {
   test('missing or malformed counts remain unavailable, not zero', () {
     expect(fvParseDiscoverViewerCounts(null), isEmpty);
     expect(fvParseDiscoverViewerCounts({'counts': []}), isEmpty);
-    expect(fvParseDiscoverViewerCounts({'counts': {'x': 3.5}}), isEmpty);
+    expect(
+      fvParseDiscoverViewerCounts({
+        'counts': {'x': 3.5},
+      }),
+      isEmpty,
+    );
   });
 }

@@ -28,7 +28,7 @@ jobs:
         with:
           deno-version: v2.x
       - name: Type-check staged Edge Function without deploying
-        run: deno check supabase/functions/live-viewer-counts/index.ts
+        run: deno check --node-modules-dir=auto supabase/functions/live-viewer-counts/index.ts
 
   exact-format:
     runs-on: ubuntu-latest
