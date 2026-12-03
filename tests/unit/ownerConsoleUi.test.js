@@ -16,7 +16,8 @@ describe('Owner Command Center pages and controls',()=>{
     // The owner entry remains private to the signed-in account menu,
     // and backend owner + IP verification continues to protect /owner.
     expect(header).toContain('Owner Command Center')
-    expect(header).toContain("account.profile?.account_role === 'owner'")
+    expect(header).toContain('ownerMenuAllowed')
+    expect(read('src/components/web/useOwnerMenuAccess.js')).toContain("body:JSON.stringify({action:'access'})")
     expect(page).toContain('Return to Fameverse Home')
   })
   it('has original planned destinations as dedicated pages',()=>{

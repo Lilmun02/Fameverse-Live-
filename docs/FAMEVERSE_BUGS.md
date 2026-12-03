@@ -35,8 +35,8 @@ This law exists to catch bug cousins while the responsible system is already und
 ## Live statistics
 
 - Total tracked: **23**
-- Open: **5**
-- Fix candidates: **11**
+- Open: **4**
+- Fix candidates: **12**
 - Locked: **6**
 - Reopened right now: **0**
 - Legacy recheck: **1**
@@ -65,7 +65,7 @@ This law exists to catch bug cousins while the responsible system is already und
 | FVB-017 | FIX_CANDIDATE | Medium | Owner Command Center / identity lifecycle | In an isolated fixture, losing and restoring the owner session or profile could retain an unlocked state and automatically reopen after fresh server verification. | 2026-12-02 | Commit containing this record and regression test | `tests/owner-e2e/lock-persistence.spec.js` covers session loss, profile loss, and owner account switch without automatic access. | PENDING — Owner and COO review and applicable real-browser identity lifecycle acceptance. | 0 |
 | FVB-018 | FIX_CANDIDATE | Critical | Owner API / exact identity | Source previously authorized any verified owner-role account on the approved network rather than the one designated owner. | 2026-12-02 | Commit containing this record and regression tests | Both owner endpoints require a valid server-configured UUID, verified Auth identity, owner role and IP; mocked tests include another owner-role identity and missing configuration. | PENDING — COO approval of the exact identity, private configuration, live security review and Owner acceptance. | 0 |
 | FVB-019 | OPEN | High | Web Admin route / HTTP status | `/admin` is absent from the web route and server rewrites; the public SPA shell cannot provide an identity-conditional navigation HTTP 404. | 2026-12-02 | — | Server-readable existing-session integration and real status tests are required; a client-only 404 is not equivalent. | PENDING — COO-approved session and hosting design, isolated tests and release approval. | 0 |
-| FVB-020 | OPEN | High | Web account menu / Admin visibility | The old owner link depends on a client profile role and can be shown during a stale-profile account switch, without the complete server identity/IP gate. | 2026-12-02 | — | Current-session server-authorized visibility and auth-race regression coverage required. | PENDING — integrated route and real account/session acceptance. | 0 |
+| FVB-020 | FIX_CANDIDATE | High | Web account menu / Admin visibility | The old owner link depends on a client profile role and can be shown during a stale-profile account switch, without the complete server identity/IP gate. | 2026-12-02 | Commit containing this record and regression tests | Isolated StrictMode fixture checks server authorization, auth/menu transitions, invalid replies and abort-insensitive late responses for the existing `/owner` link. Visibility is a snapshot; every operation still requires server authorization. | PENDING — real account/IP and cross-browser acceptance; `/admin`, true navigation 404 and the requested Admin Panel label remain unimplemented under FVB-019. | 0 |
 | FVB-021 | FIX_CANDIDATE | High | Owner actions / preview controls | Some existing action forms perform validation-only previews rather than the administrative operation requested by their labels. | 2026-12-02 | Commit containing this record and regression tests | Unsupported operations are unavailable; the existing three conditional actions require server advertisement, explicit confirmation and strict applied/recorded/audit-ID response checks. | PENDING — COO backend contracts, real execution/reconciliation verification and Owner acceptance. | 0 |
 | FVB-022 | FIX_CANDIDATE | Medium | Support case / review eligibility | A review button was offered for linked cases already under review or of a non-support type, although the staged RPC only accepts open or awaiting-member support cases. | 2026-12-02 | Commit containing this record and regression tests | Isolated fixtures cover eligible support cases and ineligible statuses/types; server remains authoritative. | PENDING — COO confirmation of the deployed case contract and Owner acceptance. | 0 |
 | FVB-023 | OPEN | Critical | Owner commands / uncertain outcomes | Navigating away or losing a response can abort the browser request and discard its idempotency key even if the server commits the operation. | 2026-12-02 | — | COO must provide durable command status lookup, same-key replay and reconciliation across navigation/reload before real writes are approved. | PENDING — isolated backend concurrency, response-loss and Owner/COO acceptance; no real writes authorized. | 0 |
@@ -199,6 +199,16 @@ An independent isolated owner fixture reproduced automatic reopening after simul
 **SPRAY / LOCK**
 
 Re-lock when the owner identity or session is absent and when the user ID changes, but preserve the same-user token-refresh path. The web-only owner route also listens to existing `SIGNED_OUT` events and remounts the gate locked, retaining the event even if sign-out and restoration are batched. Isolated fixture tests cover session loss, profile loss, account switching, and a batched simulated `SIGNED_OUT` event; actual Supabase event ordering and real authentication remain unverified. An unobserved profile loss and restoration with no auth event cannot be detected if React never renders the intermediate state; COO must confirm the real account-event contract before acceptance. FVB-017 remains `FIX_CANDIDATE` pending review and applicable real-browser acceptance.
+
+## FVB-020 trace
+
+**VERIFY / TRACE**
+
+The old menu entry used the client profile role alone, so it could expose the owner link to a stale account/profile combination without an access decision from the server. Independent fixture review also reproduced close/reopen and account-lifecycle races in an early candidate; this was not evidence of a server-side authorization bypass.
+
+**SPRAY / LOCK**
+
+The existing `/owner` entry now appears only after the currently open menu receives the exact JSON access approval from the existing server endpoint for the current matching session/profile. Menu, token, profile and observed auth changes invalidate that visibility snapshot; closing and reopening requires a fresh check. Isolated Chromium/StrictMode tests cover denied, malformed, interrupted, timed-out and deliberately abort-insensitive late responses, batched sign-out and observable A→B→A transitions. A change from A to B back to the same A that React never commits and that produces no auth event cannot be observed here; policy changes while a menu stays open likewise are not continuously monitored. The backend remains responsible for authorizing every operation. FVB-020 remains `FIX_CANDIDATE` pending real-auth, approved-IP, cross-browser and Owner/COO acceptance; this does not implement `/admin` or the requested Admin Panel label.
 
 ## Reporting rule
 
