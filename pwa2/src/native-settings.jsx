@@ -67,7 +67,7 @@ function NotificationSettings({client,user}){
 }
 function LivePreferences(){
   return <section aria-label="Live preferences">
-    <p className="fv-settings-description">Camera, microphone and co-host controls are in the F menu during your Live.</p>
+    <p className="fv-settings-description">Use the F menu for controls during your Live.</p>
     <p className="fv-settings-description">Set your Live title and goal in Go Live setup.</p>
   </section>;
 }
@@ -88,18 +88,20 @@ function SettingsIcon({name}){
 export function NativeSettings({ data, client, user, onBack }) {
   const [page,setPage]=useState('');
   const [query,setQuery]=useState('');
-  const entries=settingsRows;
+  const [policy,retry]=useSection(data.policy);
+  const entries=settingsRows.filter(row=>row.key!=='live'||policy.value==='accepted');
   const needle=query.trim().toLowerCase();
   return <>
     <button className="community-back" onClick={()=>page?setPage(''):onBack()}>‹ {page?'Settings':'Profile'}</button>
     <h1>{entries.find(row=>row.key===page)?.label||'Settings'}</h1>
-    {page==='account'?<AccountSecurity client={client} user={user}/>:page==='legal'?<SafetyLegal data={data}/>:page==='notifications'?<NotificationSettings client={client} user={user}/>:page==='live'?<LivePreferences/>:<>
+    {page==='account'?<AccountSecurity client={client} user={user}/>:page==='legal'?<SafetyLegal data={data}/>:page==='notifications'?<NotificationSettings client={client} user={user}/>:page==='live'&&policy.value==='accepted'?<LivePreferences/>:<>
       <label className="fv-settings-search"><input aria-label="Search settings" type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search settings"/></label>
       <SettingsIdentity data={data} user={user}/>
       {['ACCOUNT','PREFERENCES','SAFETY & ACCOUNT'].map(section=>{
         const rows=entries.filter(row=>row.section===section&&[row.label,row.description,section].some(value=>value.toLowerCase().includes(needle)));
         return rows.length>0&&<section key={section} className="fv-settings-section"><h2>{section}</h2><div className="native-settings-group">{rows.map(row=><button key={row.key} onClick={()=>setPage(row.key)}><SettingsIcon name={row.icon}/><span className="fv-settings-row-text"><strong>{row.label}</strong><small>{row.description}</small></span><span aria-hidden="true">›</span></button>)}</div></section>;
       })}
+      {policy.error&&<button className="community-refresh" onClick={retry}>Retry policy check</button>}
     </>}
   </>;
 }
