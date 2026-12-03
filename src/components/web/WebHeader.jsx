@@ -1,23 +1,42 @@
 import { useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { webAccountIdentity } from '../../utils/webAccountIdentity.js'
+import { supabase } from '../../services/supabase.js'
 import WebIcon from './WebIcon.jsx'
+import useOwnerMenuAccess from './useOwnerMenuAccess.js'
 
 export default function WebHeader({ account, onSignIn, query = '', onQueryChange }) {
   const identity = webAccountIdentity(account)
   const menuRef = useRef(null)
+  const menuState = useRef({open:false,ready:false,epoch:0,userId:null})
+  const [menu, setMenu] = useState(menuState.current)
+  const ownerMenuAllowed = useOwnerMenuAccess(account, menu)
   const [signingOut, setSigningOut] = useState(false)
   const [signOutError, setSignOutError] = useState('')
 
+  const changeMenu = (open, ready = false) => {
+    const next = {open,ready,epoch:menuState.current.epoch+1,userId:account.session?.user?.id || null}
+    menuState.current = next
+    setMenu(next)
+  }
+
   useEffect(() => {
-    if (menuRef.current) menuRef.current.open = false
+    changeMenu(false)
   }, [account.session?.user?.id])
 
   useEffect(() => {
     const closeMenu = (event) => {
-      if (menuRef.current && !menuRef.current.contains(event.target)) menuRef.current.open = false
+      if (menuRef.current && !menuRef.current.contains(event.target)) changeMenu(false)
     }
     document.addEventListener('pointerdown', closeMenu)
     return () => document.removeEventListener('pointerdown', closeMenu)
+  }, [])
+
+  useEffect(() => {
+    const {data:{subscription}} = supabase.auth.onAuthStateChange(event => {
+      if (event === 'SIGNED_OUT') changeMenu(false)
+    })
+    return () => subscription.unsubscribe()
   }, [])
 
   const signOut = async () => {
@@ -43,8 +62,12 @@ export default function WebHeader({ account, onSignIn, query = '', onQueryChange
       <div className="fv-platform-auth-state" aria-live="polite">
         {identity.state === 'checking' && <span className="fv-platform-auth-checking">Checking account…</span>}
         {identity.state === 'guest' && <><span className="fv-platform-guest-label">Browsing as a guest</span><button className="fv-platform-signin" type="button" onClick={onSignIn}>Sign in</button></>}
-        {identity.state === 'signed-in' && <details className="fv-platform-account" ref={menuRef} onKeyDown={(event) => { if (event.key === 'Escape') { event.currentTarget.open = false; event.currentTarget.querySelector('summary')?.focus() } }}>
-          <summary aria-label={`Open your Fameverse account: ${identity.displayName}`}>
+        {identity.state === 'signed-in' && <details className="fv-platform-account" ref={menuRef}
+          open={menu.open && menu.userId === account.session?.user?.id}
+          onToggle={(event) => changeMenu(event.currentTarget.open, true)}
+          onKeyDown={(event) => { if (event.key === 'Escape') { changeMenu(false); event.currentTarget.querySelector('summary')?.focus() } }}>
+          <summary aria-label={`Open your Fameverse account: ${identity.displayName}`}
+            onClick={(event) => {event.preventDefault();flushSync(() => changeMenu(!menuState.current.open))}}>
             <span className="fv-platform-avatar"><span>{identity.initial}</span>{identity.avatarUrl && <img key={identity.avatarUrl} src={identity.avatarUrl} alt="" onError={(event) => { event.currentTarget.hidden = true }} />}</span>
             <span className="fv-platform-account-copy"><strong>{identity.displayName}</strong><small><i />Signed in{identity.handle ? ` · ${identity.handle}` : ''}</small></span>
             <WebIcon name="chevron" size={16} />
@@ -57,6 +80,8 @@ export default function WebHeader({ account, onSignIn, query = '', onQueryChange
             <p>Coin purchases are attached to this account.</p>
             <a href={`/profile/${encodeURIComponent(account.session.user.id)}`}><WebIcon name="people" size={18} />My profile</a>
             <a href="/settings"><WebIcon name="people" size={18} />Settings</a>
+            {ownerMenuAllowed &&
+              <a href="/owner"><WebIcon name="home" size={18} />Owner Command Center</a>}
             <button type="button" disabled={signingOut} onClick={signOut}><WebIcon name="logout" size={18} />{signingOut ? 'Signing out…' : 'Sign out'}</button>
             {signOutError && <small role="alert">{signOutError}</small>}
           </div>
