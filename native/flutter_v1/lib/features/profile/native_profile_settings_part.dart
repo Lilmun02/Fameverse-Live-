@@ -172,8 +172,22 @@ class _Build23SettingsScreenState extends State<_Build23SettingsScreen> {
         currentAccountSecurityUser(auth, accountId) == null) {
       return;
     }
-    await widget.onSignOut();
-    if (mounted) {
+    try {
+      await widget.onSignOut();
+    } catch (_) {
+      if (!mounted || widget.accountId != accountId) return;
+      if (currentAccountSecurityUser(auth, accountId) != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not sign out. Try again.')),
+        );
+        return;
+      }
+      // The auth client can clear the local session before a remote error.
+    }
+    final activeAccountId = auth.currentSession?.user.id;
+    if (mounted &&
+        widget.accountId == accountId &&
+        (activeAccountId == null || activeAccountId == accountId)) {
       Navigator.of(context).popUntil((route) => route.isFirst);
     }
   }

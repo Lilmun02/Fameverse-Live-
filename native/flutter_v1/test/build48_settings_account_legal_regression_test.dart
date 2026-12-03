@@ -116,6 +116,39 @@ void main() {
     expect(find.byKey(const Key('build23-settings-screen')), findsOneWidget);
   });
 
+  testWidgets('settings reports a failed sign-out and supports retry', (
+    tester,
+  ) async {
+    var signOuts = 0;
+    await _openSettings(
+      tester,
+      signOut: () async {
+        signOuts++;
+        if (signOuts == 1) throw StateError('offline');
+      },
+    );
+    await tester.tap(find.text('Account & security'));
+    await tester.pumpAndSettle();
+    final action = find.widgetWithText(ListTile, 'Sign out');
+    final confirm = find.widgetWithText(FilledButton, 'Sign out');
+
+    await tester.tap(action);
+    await tester.pumpAndSettle();
+    await tester.tap(confirm);
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('Could not sign out. Try again.'), findsOneWidget);
+    expect(find.text(_account.email), findsOneWidget);
+
+    await tester.tap(action);
+    await tester.pumpAndSettle();
+    await tester.tap(confirm);
+    await tester.pumpAndSettle();
+    expect(signOuts, 2);
+    expect(find.byKey(const Key('build23-profile-screen')), findsOneWidget);
+  });
+
   for (final (row, document) in [
     ('Terms of Use', 'Fameverse Beta Terms of Use'),
     ('Privacy Notice', 'Fameverse Beta Privacy Notice'),
