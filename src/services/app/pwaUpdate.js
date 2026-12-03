@@ -50,7 +50,6 @@ async function latestShellSignature() {
   const response = await fetch(url, {
     cache: 'no-store',
     headers: { 'Cache-Control': 'no-cache' },
-    signal: AbortSignal.timeout(RELEASE_CHECK_TIMEOUT_MS),
   })
   if (!response.ok) return null
 
@@ -134,8 +133,8 @@ export async function prepareFameverseBeforeMount() {
   const latestShellPromise = latestShellSignature().catch(() => null)
 
   const [registration, release, latestShell] = await Promise.all([
-    Promise.race([registrationPromise, sleep(RELEASE_CHECK_TIMEOUT_MS).then(() => null)]),
-    releasePromise.catch(() => null),
+    registrationPromise,
+    releasePromise,
     latestShellPromise,
   ])
 
