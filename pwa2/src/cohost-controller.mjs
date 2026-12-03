@@ -9,20 +9,21 @@ export function createCohostController({call,room,userId,data,policy,participant
   const scope={callCid:'livestream:fv_'+room.id,hostId};
   const requests=new Map(),eligible=new Set();
   const controller=new AbortController();
-  let invite=null,exchange=null,activeId=null,disposed=false,busy=false;
+  let invite=null,exchange=null,activeId=null,disposed=false,busy=false,operation=null;
   const send=(type,target,id,guest)=>sendCohostEvent(call,type,target,id,guest);
   const joined=id=>participants().some(p=>p.userId===id);
   const emit=()=>{if(!disposed)onChange({requests:[...requests.values()].filter(r=>joined(r.id)),eligible:[...eligible].filter(joined),invite,activeId,busy,exchange,ownActive:guest?.active??false});};
   const fail=error=>{if(!disposed)onError(error);};
   const host=isHost?createCohostHost({data,call,hostId,notify:(type,id)=>send(type,id,exchange.exchangeId)}):null;
-  const guest=isHost?null:createCohostGuest({data,call,userId,hostId,scheduler,onLeaseLost:fail,notify:(type)=>send(type,hostId,exchange.exchangeId)});
+  const guest=isHost?null:createCohostGuest({data,call,userId,hostId,scheduler,onLeaseLost:error=>{if(activeId===userId)activeId=null;emit();fail(error);},notify:(type)=>send(type,hostId,exchange.exchangeId)});
   async function check(){
     if(disposed||await policy(controller.signal)!=='accepted'||controller.signal.aborted)throw Error('Policy acceptance required');
   }
   async function run(action){
     if(disposed||busy)return;
     busy=true;emit();
-    try{await action();}catch(error){fail(error);}finally{busy=false;emit();}
+    operation=(async()=>{try{await action();}catch(error){fail(error);}finally{busy=false;emit();}})();
+    try{await operation;}finally{operation=null;}
   }
   async function state(target){
     await send('cohost-state',target,makeId(),activeId);
@@ -34,12 +35,13 @@ export function createCohostController({call,room,userId,data,policy,participant
     try{await host.approve(entry.id,controller.signal);}catch(error){if(!host.pending&&!host.active)exchange=null;throw error;}
   }
   async function receive(event){
+    if(operation)await operation;
     if(disposed)return;
     if(isHost){
       if(!joined(event.actor))return;
-      if(event.type==='cohost-state-request'){eligible.add(event.actor);emit();await state(event.actor);return;}
+      if(event.type==='cohost-state-request'){if(eligible.size<100||eligible.has(event.actor))eligible.add(event.actor);emit();await state(event.actor);return;}
       if(event.type==='cohost-request'){
-        eligible.add(event.actor);
+        if(eligible.size<100||eligible.has(event.actor))eligible.add(event.actor);
         if(!host.active&&!host.pending&&!invite&&!busy){
           if(!requests.has(event.actor)&&requests.size>=12)return;
           requests.set(event.actor,{id:event.actor,exchangeId:event.exchangeId,startedAt:Date.now()});
@@ -55,7 +57,11 @@ export function createCohostController({call,room,userId,data,policy,participant
       if(event.type==='cohost-active'&&exchange?.id===event.actor&&exchange.exchangeId===event.exchangeId&&host.confirm(event.actor)){
         activeId=event.actor;emit();await state(event.actor);return;
       }
-      if(event.type==='cohost-source-left'&&exchange?.id===event.actor&&exchange.exchangeId===event.exchangeId){await run(endHost);return;}
+      if(event.type==='cohost-source-left'){
+        if(requests.get(event.actor)?.exchangeId===event.exchangeId){requests.delete(event.actor);emit();}
+        if(exchange?.id===event.actor&&exchange.exchangeId===event.exchangeId)await run(endHost);
+        return;
+      }
       return;
     }
     if(event.type==='cohost-state'){
@@ -80,13 +86,23 @@ export function createCohostController({call,room,userId,data,policy,participant
   let queue=Promise.resolve();
   const unsubscribe=subscribeCohostEvents(call,scope,event=>{queue=queue.then(()=>receive(event)).catch(fail);});
   const timer=scheduler.setInterval(()=>{
-    if(disposed||busy||!isHost)return;
+    if(disposed||busy)return;
+    if(!isHost){if(exchange&&!guest.active&&Date.now()-exchange.startedAt>60000)void run(cancelGuest);return;}
+    for(const [id,entry] of requests)if(!joined(id)||Date.now()-entry.startedAt>60000)requests.delete(id);
+    for(const id of eligible)if(!joined(id))eligible.delete(id);
+    emit();
     if(activeId&&!joined(activeId))void run(endHost);
     else if(exchange&&!activeId&&Date.now()-exchange.startedAt>60000)void run(endHost);
     else if(invite&&Date.now()-invite.startedAt>60000)void run(cancelInvite);
   },5000);
   async function endHost(){
     await host.end();activeId=null;exchange=null;invite=null;emit();
+  }
+  async function cancelGuest(){
+    if(!exchange)return;
+    const current=exchange;
+    guest.decline();exchange=null;
+    await send('cohost-source-left',hostId,current.exchangeId);
   }
   async function cancelInvite(){
     const current=invite;if(!current)return;
@@ -111,12 +127,13 @@ export function createCohostController({call,room,userId,data,policy,participant
     approve(id){if(!isHost||!requests.has(id)||exchange||invite)return;return run(()=>approve({...requests.get(id),startedAt:Date.now()}));},
     decline(id){if(!isHost||!requests.has(id))return;return run(async()=>{const entry=requests.get(id);await send('cohost-decline',id,entry.exchangeId);requests.delete(id);});},
     end(){return run(isHost?async()=>invite?cancelInvite():endHost():async()=>{
-      if(exchange){if(guest.active)await guest.leave();else guest.decline();exchange=null;}
+      if(exchange){if(guest.active){await guest.leave();exchange=null;}else await cancelGuest();}
       activeId=null;invite=null;
     });},
     async dispose(){
       if(disposed)return;
       disposed=true;controller.abort();unsubscribe();scheduler.clearInterval(timer);
+      if(operation)await operation.catch(()=>{});
       if(isHost&&exchange){try{await host.end();}catch{}}
       else if(!isHost&&exchange){try{if(guest.active)await guest.leave();else guest.decline();}catch{}}
     }
