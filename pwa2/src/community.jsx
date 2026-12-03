@@ -4,6 +4,7 @@ import './community.css';
 import { NativeProfile } from './native-profile.jsx';
 import { NativeSettings } from './native-settings.jsx';
 import { RankingsSheet } from './rankings-sheet.jsx';
+import { LiveSetup } from './live-setup.jsx';
 
 const ViewerLive=lazy(()=>import('./viewer-live.jsx').then(module=>({default:module.ViewerLive})));
 const nav = [['home','Home'],['discover','Discover'],['live','Live'],['profile','Profile']];
@@ -131,7 +132,7 @@ export function CommunityApp({ client, user }) {
       {selected ? <><button className="community-back" onClick={() => setSelected(null)}>‹ Back</button><NativeProfile key={selected.id} id={selected.id} data={data} own={selected.id===user.id} onInbox={()=>navigate('inbox')} onSettings={()=>navigate('settings')}/></> :
         tab === 'home' ? <Home data={data} userId={user.id} onOpen={openCreator} onWatch={setWatching} onDiscover={()=>navigate('discover')} onProfile={()=>navigate('profile')}/> :
         tab === 'discover' ? <Discover data={data} onOpen={openCreator} onWatch={setWatching}/> :
-        tab === 'live' ? <><h1>Live</h1><p className="muted">Active livestreams</p><DataPanel load={data.rooms}>{rooms => <RoomList rooms={rooms} onOpen={openCreator} onWatch={setWatching}/>}</DataPanel><p className="community-message">Video playback and hosting are not enabled in this development build.</p></> :
+        tab === 'live' ? <LiveSetup data={data} user={user}/> :
         tab === 'profile' ? <NativeProfile key={user.id} data={data} id={user.id} own onInbox={()=>navigate('inbox')} onSettings={()=>navigate('settings')}/> :
         tab === 'settings' ? <NativeSettings data={data} client={client} user={user} onBack={()=>navigate('profile')}/> : <><button className="community-back" onClick={()=>navigate('profile')}>‹ Profile</button><Inbox data={data}/></>}
     </main>
