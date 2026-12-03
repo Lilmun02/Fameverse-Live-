@@ -105,12 +105,42 @@ function HomeTopBar({data,userId,onProfile}) {
   </header>;
 }
 function Home({data,userId,onOpen,onWatch,onDiscover,onProfile}) {
+  const [feed,setFeed]=useState('Live Feed'),[lane,setLane]=useState('For You'),[story,setStory]=useState(null);
+  const load=useMemo(()=>async signal=>{
+    const [rooms,creators,following]=await Promise.all([data.rooms(signal),data.discoverCreators('',signal),data.followingIds(signal)]);
+    return {rooms,creators,following};
+  },[data]);
+  function openStory(value){
+    setStory(value);
+    if(!value.mine)void data.viewStory(value.id,new AbortController().signal).catch(()=>{});
+  }
   return <><HomeTopBar data={data} userId={userId} onProfile={onProfile}/>
-    <div className="native-home-section"><small>LIVE NOW</small><h1>Happening right now</h1></div>
-    <DataPanel load={data.rooms}>{rooms=>rooms.length?<RoomList rooms={rooms} onOpen={onOpen} onWatch={onWatch}/>:<div className="community-message"><strong>Nobody is live yet</strong><p>Creators will appear here as soon as they go live.</p></div>}</DataPanel>
-    <div className="native-home-section"><small>DISCOVER PEOPLE</small><h2>Creators to know</h2></div>
-    <DataPanel load={data.creators}>{creators=>creators.length?<div className="community-list">{creators.map(profile=><CreatorRow key={profile.id} profile={profile} onOpen={onOpen}/>)}</div>:<p className="community-message">No recommended creators right now.</p>}</DataPanel>
-    <button className="community-link" onClick={onDiscover}>Discover creators</button>
+    <div className="fv-home-switch" role="group" aria-label="Feed">{['Live Feed','Story Feed'].map(label=><button type="button" key={label} aria-pressed={feed===label} onClick={()=>setFeed(label)}>{label==='Live Feed'?'▣':'▤'} {label}</button>)}</div>
+    <DataPanel load={data.stories}>{stories=>{
+      const newest=new Map();
+      for(const item of [...stories].sort((a,b)=>Date.parse(b.created)-Date.parse(a.created)))if(!newest.has(item.owner))newest.set(item.owner,item);
+      const groups=[...newest.values()].sort((a,b)=>Number(b.mine)-Number(a.mine)||Number(a.viewed)-Number(b.viewed));
+      return feed==='Live Feed'?<div className="fv-home-rail">{groups.map(item=><button type="button" className="fv-home-bubble" key={item.id} onClick={()=>openStory(item)}><Avatar profile={{id:item.owner,name:item.name,avatar:item.avatar}}/><small>{item.mine?'Your Story':item.name}</small></button>)}</div>:<>
+        <div className="native-home-section"><small>STORY FEED</small><h1>Stories from Fameverse</h1></div>
+        {groups.length?groups.map(item=><button key={item.id} type="button" className="fv-story-card" onClick={()=>openStory(item)}>{item.type==='photo'&&<img src={item.media} alt=""/>}<strong>{item.name}</strong><p>{item.caption}</p></button>):<div className="community-message">No active Stories yet</div>}
+      </>;
+    }}</DataPanel>
+    {feed==='Live Feed'&&<DataPanel load={load}>{({rooms,creators,following})=>{
+      const counts=new Map(creators.map(p=>[p.id,p.followerCount]));
+      const ranked=rooms.filter(room=>lane!=='Following'||following.has(room.host.id)).sort((a,b)=>{
+        const score=r=>lane==='Rising'?(r.taps??0)+(counts.has(r.host.id)&&counts.get(r.host.id)<1000?60:0):Math.min(r.taps??0,120)+(following.has(r.host.id)?90:0)+(counts.has(r.host.id)&&counts.get(r.host.id)<1000?18:0);
+        return score(b)-score(a);
+      });
+      return <>
+        <div className="native-home-section"><small>LIVE NOW</small><h1>Happening right now</h1></div>
+        {rooms.length?<div className="fv-home-rail">{rooms.map(room=><button type="button" key={room.id} className="fv-home-bubble" onClick={()=>onWatch(room)}><Avatar profile={room.host}/><span className="live-indicator">LIVE</span><small>{room.host.name}</small></button>)}</div>:<div className="community-message"><strong>Nobody is live yet</strong><p>Creators will appear here as soon as they go live.</p></div>}
+        <div className="fv-home-lanes" role="group" aria-label="Live recommendations">{['For You','Following','Rising'].map(label=><button type="button" key={label} aria-pressed={lane===label} onClick={()=>setLane(label)}>{label}</button>)}</div>
+        {ranked.length?<RoomList rooms={ranked.slice(0,8)} onOpen={onOpen} onWatch={onWatch}/>:<div className="community-message"><strong>{lane==='Following'?'Nobody you follow is live':'No recommendations yet'}</strong><p>Try another feed or discover more creators.</p></div>}
+        <div className="fv-home-section-row"><div className="native-home-section"><small>DISCOVER PEOPLE</small><h2>Creators to know</h2></div><button type="button" onClick={onDiscover}>See more</button></div>
+        {creators.length?<div className="fv-home-rail">{creators.slice(0,6).map(profile=><button type="button" className="fv-home-creator" key={profile.id} onClick={()=>onOpen(profile)}><Avatar profile={profile}/><strong>{profile.name}</strong><small>{profile.username?'@'+profile.username:''}</small></button>)}</div>:<p className="community-message">Suggestions are warming up</p>}
+      </>;
+    }}</DataPanel>}
+    {story&&<div className="fv-story-view" role="dialog" aria-modal="true" aria-label="Story"><button type="button" aria-label="Close story" onClick={()=>setStory(null)}>×</button>{story.type==='video'?<video src={story.media} controls autoPlay playsInline/>:<img src={story.media} alt="Story"/>}<p>{story.name} {story.caption}</p></div>}
   </>;
 }
 function Inbox({ data }) {
