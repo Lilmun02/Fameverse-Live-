@@ -75,8 +75,10 @@ extension _FameverseStartupView on _FameverseAppState {
         busy: _policyBusy,
         access: policy,
         error: _policyError,
-        onAccept: () => unawaited(_submitPolicyDecision(accept: true)),
-        onDecline: () => unawaited(_submitPolicyDecision(accept: false)),
+        onAccept: () =>
+            unawaited(_submitPolicyDecision(identity.id, accept: true)),
+        onDecline: () =>
+            unawaited(_submitPolicyDecision(identity.id, accept: false)),
         onBrowseRestricted: _browseRestricted,
       );
     }

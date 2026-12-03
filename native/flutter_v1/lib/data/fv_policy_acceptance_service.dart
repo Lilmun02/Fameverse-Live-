@@ -20,6 +20,36 @@ Future<dynamic> readOrStartPolicyNotice({
   return created;
 }
 
+/// Binds the decision to the account whose policy screen was displayed.
+Future<FvPolicyAccess> submitVerifiedPolicyDecision({
+  required bool accept,
+  required String expectedAccountId,
+  required String policyVersion,
+  required String? Function() currentAccountId,
+  required Future<void> Function(String accountId, bool accept) persist,
+  required Future<FvPolicyAccess> Function() refresh,
+}) async {
+  void verifySession() {
+    if (expectedAccountId.isEmpty || currentAccountId() != expectedAccountId) {
+      throw StateError('Policy account changed');
+    }
+  }
+
+  verifySession();
+  await persist(expectedAccountId, accept);
+  verifySession();
+  final verified = await refresh();
+  verifySession();
+  if (verified.accountId != expectedAccountId ||
+      verified.policyVersion != policyVersion ||
+      !verified.verifiedForAccount ||
+      verified.decision !=
+          (accept ? FvPolicyDecision.accepted : FvPolicyDecision.declined)) {
+    throw StateError('Policy decision could not be verified.');
+  }
+  return verified;
+}
+
 /// Per-account notice and policy decision. The first notice, 7-day warning,
 /// 3-day grace and 10-day restriction are calculated in Supabase server time.
 class FvPolicyAcceptanceService {
@@ -29,28 +59,24 @@ class FvPolicyAcceptanceService {
 
   static const requiredPolicyVersion = '2026-10';
 
-  Future<FvPolicyAccess> submitDecision({required bool accept}) async {
-    final user = client.auth.currentUser;
-    if (user == null) {
-      throw StateError('Sign in before responding to the policy.');
-    }
-    // This upsert never changes the original notice_started_at: SQL trigger
-    // guards that timestamp and blocks late acceptance without support.
-    await client.from('policy_acceptances').upsert({
-      'user_id': user.id,
-      'policy_version': requiredPolicyVersion,
-      'decision': accept ? 'accepted' : 'declined',
-    }, onConflict: 'user_id,policy_version');
-
-    final verified = await loadCurrent();
-    if (verified.accountId != user.id ||
-        !verified.verifiedForAccount ||
-        verified.decision !=
-            (accept ? FvPolicyDecision.accepted : FvPolicyDecision.declined)) {
-      throw StateError('Policy decision could not be verified.');
-    }
-    return verified;
-  }
+  Future<FvPolicyAccess> submitDecision({
+    required bool accept,
+    required String expectedAccountId,
+  }) => submitVerifiedPolicyDecision(
+    accept: accept,
+    expectedAccountId: expectedAccountId,
+    policyVersion: requiredPolicyVersion,
+    currentAccountId: () => client.auth.currentUser?.id,
+    persist: (accountId, decision) async {
+      // RLS independently checks the row against the authenticated account.
+      await client.from('policy_acceptances').upsert({
+        'user_id': accountId,
+        'policy_version': requiredPolicyVersion,
+        'decision': decision ? 'accepted' : 'declined',
+      }, onConflict: 'user_id,policy_version');
+    },
+    refresh: loadCurrent,
+  );
 
   Future<FvPolicyAccess> loadCurrent() async {
     final user = client.auth.currentUser;

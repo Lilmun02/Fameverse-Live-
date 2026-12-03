@@ -131,6 +131,7 @@ class _FameverseAppState extends State<FameverseApp>
     ++_policyRefreshRequest;
     if (mounted) {
       setState(() {
+        _policyBusy = false;
         _policyLoaded = false;
         _policyAccess = null;
         _policyPromptDismissed = false;
@@ -169,9 +170,14 @@ class _FameverseAppState extends State<FameverseApp>
     });
   }
 
-  Future<void> _submitPolicyDecision({required bool accept}) async {
-    final identity = _identity;
-    if (identity == null || _policyBusy) return;
+  Future<void> _submitPolicyDecision(
+    String expectedId, {
+    required bool accept,
+  }) async {
+    final epoch = _policyLoadEpoch;
+    bool isCurrent() =>
+        mounted && _identity?.id == expectedId && epoch == _policyLoadEpoch;
+    if (!isCurrent() || _policyBusy) return;
     ++_policyRefreshRequest;
     setState(() {
       _policyBusy = true;
@@ -180,9 +186,9 @@ class _FameverseAppState extends State<FameverseApp>
     try {
       final verified = await FvPolicyAcceptanceService(
         Supabase.instance.client,
-      ).submitDecision(accept: accept);
-      if (!mounted || _identity?.id != identity.id) return;
-      if (verified.accountId != identity.id) {
+      ).submitDecision(accept: accept, expectedAccountId: expectedId);
+      if (!isCurrent()) return;
+      if (verified.accountId != expectedId) {
         throw StateError('Policy account mismatch');
       }
       setState(() {
@@ -191,7 +197,7 @@ class _FameverseAppState extends State<FameverseApp>
         _acceptedBeforeRefreshFailure = false;
       });
     } catch (_) {
-      if (mounted && _identity?.id == identity.id) {
+      if (isCurrent()) {
         setState(() {
           _policyError =
               'The decision could not be saved. Check your '
@@ -199,7 +205,7 @@ class _FameverseAppState extends State<FameverseApp>
         });
       }
     } finally {
-      if (mounted) setState(() => _policyBusy = false);
+      if (isCurrent()) setState(() => _policyBusy = false);
     }
   }
 
