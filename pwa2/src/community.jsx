@@ -129,7 +129,7 @@ export function CommunityApp({ client, user }) {
   const openCreator = profile => setSelected(profile);
   const navigate = page => { setSelected(null); setTab(page); };
   if(broadcasting)return <Suspense fallback={<div role="status">Preparing live…</div>}><HostLive data={data} client={client} user={user} draft={broadcasting.draft} profile={broadcasting.profile} onExit={closeHost}/></Suspense>;
-  if(watching)return <Suspense fallback={<div role="status">Connecting…</div>}><ViewerLive key={watching.id} room={watching} client={client} user={user} onExit={closeLive}/></Suspense>;
+  if(watching)return <Suspense fallback={<div role="status">Connecting…</div>}><ViewerLive key={watching.id} room={watching} client={client} user={user} data={data} onExit={closeLive}/></Suspense>;
   const detail=Boolean(selected)||tab==='settings'||tab==='inbox';
   return <div className="community-app">
     <main className={'community-main'+(detail?' community-detail':'')}>
