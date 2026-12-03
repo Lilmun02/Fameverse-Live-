@@ -1379,3 +1379,60 @@ workflows:
             --dart-define=FAMEVERSE_BUILD_FAMILY=48 \
             --dart-define=FAMEVERSE_SOURCE_SHA=326bce72fe3c0ed165784be757775c81ddb8f915 \
             --dart-define=FAMEVERSE_PRIVATE_OTA=true
+
+  shorebird-android-patch004:
+    name: Fameverse Android - Private OTA Patch 003 Validation
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    working_directory: native/flutter_v1
+
+    # Validation only until viewer count and approved FYP are verified.
+    # No Shorebird publishing, store upload or database changes.
+    environment:
+      flutter: 3.47.9
+
+    scripts:
+      - name: Verify isolated OTA 004 source
+        script: |
+          set -euo pipefail
+          test "${CM_TRIGGER_SOURCE:-}" = api
+          test "${CM_BRANCH:-}" = "ota/android-patch004-live-feed-dec02"
+          : "${CM_COMMIT:?Missing exact source SHA}"
+          test "$(git rev-parse HEAD)" = "$CM_COMMIT"
+          git diff --exit-code ea88d2860e4440ae3834a411eb5649bb8cd4597f HEAD -- . ':!codemagic.yaml'
+          grep -Fxq 'name: fameverse_live' pubspec.yaml
+          grep -Fxq 'app_id: ea33cadb-6ccd-4491-af48-6a617223a462' shorebird.yaml
+
+      - name: Generate Android shell and run native regression checks
+        script: |
+          set -euo pipefail
+          FAMEVERSE_OTA_STAGE=android-dry-run bash tool/bootstrap_shorebird_android.sh
+          flutter pub get
+          dart run tool/check_native_contract.dart
+
+      - name: Produce exact Dart formatter diff
+        script: |
+          set -euo pipefail
+          dart format lib test tool
+          git --no-pager diff -- lib test tool
+          dart format --output=none --set-exit-if-changed lib test tool
+
+      - name: Run analyzer and tests on formatted candidate
+        script: |
+          set -euo pipefail
+          analysis_status=0
+          test_status=0
+          flutter analyze || analysis_status=$?
+          flutter test || test_status=$?
+          echo "Analyzer exit: $analysis_status; Flutter test exit: $test_status"
+          test "$analysis_status" -eq 0 && test "$test_status" -eq 0
+
+      - name: Confirm validation-only completion and exact source
+        script: |
+          set -euo pipefail
+          if ! git diff --quiet HEAD -- lib test tool; then
+            echo "BLOCKED: formatter changed committed Dart source. Commit the exact formatter diff before any publication."
+            git --no-pager diff HEAD -- lib test tool
+            exit 1
+          fi
+          echo "OTA 004 native checks passed. No patch has been published."
