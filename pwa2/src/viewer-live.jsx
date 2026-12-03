@@ -5,8 +5,9 @@ import {issueStreamCredentials} from './stream-credentials.mjs';
 import {createViewerTransport} from './viewer-transport.mjs';
 import './viewer-live.css';
 import {useLiveTaps,useLiveFollow} from './live-interactions.jsx';
+import {LiveComments} from './live-comments.jsx';
 
-function LiveVideo({room,data,user,onExit}){
+function LiveVideo({room,data,client,user,onExit}){
   const {useParticipants,useCallSession}=useCallStateHooks();
   const participants=useParticipants();
   const {total,tap}=useLiveTaps(data,room,true);
@@ -25,6 +26,7 @@ function LiveVideo({room,data,user,onExit}){
       <button className="fv-live-exit" type="button" aria-label="Leave live" onClick={onExit}>×</button>
     </header>
     <div className="fv-live-hearts" aria-label="Hearts">♥ {total??'—'}</div>
+    <LiveComments client={client} data={data} room={room} user={user}/>
     {follow.error&&<p className="fv-live-feedback" role="alert">{follow.error}</p>}
   </div>;
 }
@@ -42,5 +44,5 @@ export function ViewerLive({room,client,user,data,onExit}){
     return ()=>{void transport.dispose();};
   },[room.id,user.id,client,attempt]);
   if(!state.call)return <div className="fv-live-canvas"><div className="fv-live-wait">{state.error?<><p role="alert">Could not join this live.</p><button onClick={()=>setAttempt(n=>n+1)}>Retry</button></>:<p role="status">Connecting…</p>}<button onClick={onExit}>Back</button></div></div>;
-  return <StreamVideo client={state.client}><StreamCall call={state.call}><LiveVideo room={room} data={data} user={user} onExit={onExit}/></StreamCall></StreamVideo>;
+  return <StreamVideo client={state.client}><StreamCall call={state.call}><LiveVideo room={room} data={data} client={client} user={user} onExit={onExit}/></StreamCall></StreamVideo>;
 }
