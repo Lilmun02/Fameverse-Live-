@@ -5,20 +5,23 @@ import 'private_ota_service.dart';
 
 const _startupLookupTimeout = Duration(seconds: 5);
 
+bool get _isForeground =>
+    WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
+
 /// Explicit private QA update action. Does not terminate the process or sign out.
 Future<void> showPrivateOtaDialog(
   BuildContext context, {
   required PrivateOtaService service,
   required bool Function() canUpdate,
 }) async {
-  if (!service.isAvailable || !canUpdate()) return;
+  if (!_isForeground || !service.isAvailable || !canUpdate()) return;
   // Normal startup is waiting on this dialog, not on the staging network.
   // Ignore any late result so it cannot interrupt a screen opened afterward.
   final status = await service.check().timeout(
     _startupLookupTimeout,
     onTimeout: () => UpdateStatus.unavailable,
   );
-  if (!context.mounted || !canUpdate()) return;
+  if (!context.mounted || !_isForeground || !canUpdate()) return;
   if (status != UpdateStatus.outdated &&
       status != UpdateStatus.restartRequired) {
     return;
@@ -55,7 +58,8 @@ class _PrivateOtaDialogState extends State<_PrivateOtaDialog> {
   bool _deferred = false;
   String? _error;
 
-  bool _canContinueUpdate() => mounted && !_deferred && widget.canUpdate();
+  bool _canContinueUpdate() =>
+      mounted && !_deferred && _isForeground && widget.canUpdate();
 
   void _continueInApp() {
     _deferred = true;
@@ -78,7 +82,7 @@ class _PrivateOtaDialogState extends State<_PrivateOtaDialog> {
         if (!_ready) _error = 'Update not ready. Please try again.';
       });
     } catch (_) {
-      if (mounted && !_deferred) {
+      if (_canContinueUpdate()) {
         setState(() => _error = 'Update failed. Please try again.');
       }
     } finally {

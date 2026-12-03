@@ -63,6 +63,7 @@ Future<void> _mount(
   WidgetTester tester,
   Future<void> Function(BuildContext context) start,
 ) async {
+  tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
   await tester.pumpWidget(
     MaterialApp(
       home: Builder(
@@ -187,6 +188,51 @@ void main() {
       },
     );
   }
+
+  testWidgets('an OTA result while inactive does not interrupt app startup', (
+    tester,
+  ) async {
+    final updater = _Updater();
+    var startupContinued = false;
+    await _mount(tester, (context) async {
+      await showPrivateOtaDialog(
+        context,
+        service: PrivateOtaService(updater: updater),
+        canUpdate: () => true,
+      );
+      startupContinued = true;
+    });
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    updater.pendingCheck.complete(UpdateStatus.outdated);
+    await tester.pumpAndSettle();
+    expect(startupContinued, isTrue);
+    expect(find.text('Update available'), findsNothing);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+  });
+
+  testWidgets('a pending check cannot start a download after foreground loss', (
+    tester,
+  ) async {
+    final updater = _DeferredUpdater(pauseBeforeDownload: true);
+    await _mount(
+      tester,
+      (context) => showPrivateOtaDialog(
+        context,
+        service: PrivateOtaService(updater: updater),
+        canUpdate: () => true,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Update'));
+    await tester.pump();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    updater.secondCheck.complete(UpdateStatus.outdated);
+    await tester.pump();
+    updater.pendingDownload.complete();
+    await tester.pumpAndSettle();
+    expect(updater.downloads, 0);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+  });
 
   testWidgets('safety becoming false during lookup prevents the prompt', (
     tester,
