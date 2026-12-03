@@ -16,6 +16,6 @@ describe('Owner Command Center revoked-access regression lock', () => {
     expect(ui).toContain('setActionResult(null)')
     expect(ui).toContain('setActionOpen(false)')
     expect(ui).toContain('onLock()')
-    expect(gate).toContain("state:'locked'")
+    expect(gate).toMatch(/state:\s*'locked'/)
   })
 })

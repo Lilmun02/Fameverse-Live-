@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import WebIcon from './WebIcon.jsx'
 import OwnerCaseRecord from './OwnerCaseRecords.jsx'
 import '../../styles/web/owner-workspace.css'
@@ -34,11 +34,9 @@ const ACTIONS = {
 }
 const NEEDS_ID = new Set(['warn','suspend','ban','permanent_ban','unban','restrict','restore_access','review_activity','kick_live','end_live','mute_live','review_fraud','grant_test_coins','hold_payout','release_payout','approve_badge','reject_badge','review_support','staff_permission'])
 const EXECUTABLE_ACTIONS = new Set(['approve_badge','reject_badge','review_support'])
-
 function validAuditId(id) {
   return typeof id === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
 }
-
 function money(v) {
   return v == null || !Number.isFinite(Number(v)) ? 'Unavailable' :
     new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(Number(v) / 100)
@@ -136,7 +134,7 @@ function filtersFromLocation() {
   return {caseId:params.get('caseId') || '',targetId:params.get('targetId') || ''}
 }
 
-export default function OwnerConsoleWorkspace({ token, overview, onLock }) {
+export default function OwnerConsoleWorkspace({ token, overview, onLock, lease, leaseStatus, ensureCurrent, lockLease }) {
   const [section, setSection] = useState(sectionFromLocation)
   const info = OWNER_SECTIONS.find(([key]) => key === section)
   const [searchDraft, setSearchDraft] = useState('')
@@ -156,6 +154,9 @@ export default function OwnerConsoleWorkspace({ token, overview, onLock }) {
   const [actionResult, setActionResult] = useState(null)
   const pendingAction = useRef(null)
   const pendingCommandKey = useRef(null)
+  const observedStatus = leaseStatus(lease)
+  const displayAllowed = observedStatus === 'current'
+  useLayoutEffect(() => { if (['expired','hidden'].includes(observedStatus)) lockLease(lease); else ensureCurrent(lease) })
   const currentLabel = useMemo(() => info?.[1] || 'Overview',[info])
   const requestKey = JSON.stringify([section,page,query,kind,windowName,version,filters.caseId,filters.targetId])
   const currentControls = data.key === requestKey && data.state === 'ready' && !data.value?.availability ? data.value?.controls : null
@@ -164,7 +165,6 @@ export default function OwnerConsoleWorkspace({ token, overview, onLock }) {
   const availableOptions = options.filter(([key]) => executable.includes(key))
   const canApply = currentControls?.mode === 'restricted-execution' &&
     availableOptions.some(([key]) => key === choice.operation)
-
   const cancelAction = () => {
     pendingAction.current?.abort()
     pendingAction.current = null
@@ -175,7 +175,6 @@ export default function OwnerConsoleWorkspace({ token, overview, onLock }) {
     pendingAction.current?.abort()
     pendingAction.current = null
   }, [token])
-
   // Section transitions stay inside one signed-in workspace. Browser Back/Forward
   // updates the selected section without refreshing Supabase auth or remounting.
   useEffect(() => {
@@ -237,16 +236,20 @@ export default function OwnerConsoleWorkspace({ token, overview, onLock }) {
     let deadline
     setData({key:requestKey,state:'loading',value:null,error:''})
     const timer = window.setTimeout(() => {
+      if (!active || !ensureCurrent(lease)) return
       deadline = window.setTimeout(() => {
-        if (!active) return
+        if (!active || !ensureCurrent(lease)) return
         controller.abort()
         setData({key:requestKey,state:'error',value:null,error:'The protected section read timed out. Retry to verify access again.'})
       }, 10000)
-      fetch('/api/owner/console', {
+      const request = {
         method:'POST',credentials:'same-origin',cache:'no-store',signal:controller.signal,
         headers:{'Content-Type':'application/json',Authorization:'Bearer ' + token},
         body:JSON.stringify({action:'read',section,page,query,kind,window:windowName,...filters}),
-      }).then(async (response) => {
+      }
+      if (!ensureCurrent(lease)) return
+      fetch('/api/owner/console', request).then(async (response) => {
+        if (!active || controller.signal.aborted || !ensureCurrent(lease)) return
         if (response.status === 401 || response.status === 403) {
           if (active) lockWorkspace()
           return
@@ -254,15 +257,15 @@ export default function OwnerConsoleWorkspace({ token, overview, onLock }) {
         if (!String(response.headers.get('content-type') || '').includes('application/json')) throw new Error('Secure preview session unavailable.')
         const body = await response.json()
         if (!response.ok || !body?.authorized) throw new Error(body?.error || 'Owner records unavailable.')
-        if (active && !controller.signal.aborted) {
+        if (active && !controller.signal.aborted && ensureCurrent(lease)) {
           setData({key:requestKey,state:'ready',value:body,error:''})
         }
       }).catch((error) => {
-        if (active && error.name !== 'AbortError') setData({key:requestKey,state:'error',value:null,error:error.message})
+        if (active && error.name !== 'AbortError' && ensureCurrent(lease)) setData({key:requestKey,state:'error',value:null,error:error.message})
       }).finally(() => window.clearTimeout(deadline))
     }, 80)
     return () => {active=false;window.clearTimeout(timer);window.clearTimeout(deadline);controller.abort()}
-  }, [token,section,page,query,version,kind,windowName,requestKey])
+  }, [token,section,page,query,version,kind,windowName,requestKey,lease,ensureCurrent])
 
   const selectAction = (operation, targetId = '', targetIds = {}) => {
     if (!availableOptions.some(([key]) => key === operation)) return
@@ -273,9 +276,10 @@ export default function OwnerConsoleWorkspace({ token, overview, onLock }) {
   }
   const submitAction = async (event) => {
     event.preventDefault()
-    if (pendingAction.current) return
+    if (pendingAction.current || !ensureCurrent(lease)) return
     if (!canApply) return
     if (!window.confirm('Apply this change to the Fameverse backend and record an audit event?')) return
+    if (!ensureCurrent(lease)) return
     if (!pendingCommandKey.current) {
       pendingCommandKey.current = window.crypto?.randomUUID?.() || null
       if (!pendingCommandKey.current) {
@@ -288,7 +292,7 @@ export default function OwnerConsoleWorkspace({ token, overview, onLock }) {
     setActionBusy(true)
     setActionResult(null)
     try {
-      const response = await fetch('/api/owner/console',{
+      const request = {
         method:'POST',credentials:'same-origin',cache:'no-store',signal:controller.signal,
         headers:{'Content-Type':'application/json',Authorization:'Bearer ' + token},
         body:JSON.stringify({
@@ -296,14 +300,16 @@ export default function OwnerConsoleWorkspace({ token, overview, onLock }) {
           operation:choice.operation,targetId:choice.targetId,reason:choice.reason,
           confirmed:true,idempotencyKey:pendingCommandKey.current,
         }),
-      })
-      if (pendingAction.current !== controller) return
+      }
+      if (!ensureCurrent(lease)) return
+      const response = await fetch('/api/owner/console', request)
+      if (pendingAction.current !== controller || !ensureCurrent(lease)) return
       if (response.status === 401 || response.status === 403) {
         lockWorkspace()
         return
       }
       const body = await response.json()
-      if (pendingAction.current !== controller) return
+      if (pendingAction.current !== controller || !ensureCurrent(lease)) return
       if (!response.ok || body?.authorized !== true || body?.error != null) {
         setActionResult({error:'The outcome could not be confirmed. Contact the COO before retrying; the server may have applied the action.'})
         return
@@ -316,7 +322,7 @@ export default function OwnerConsoleWorkspace({ token, overview, onLock }) {
       pendingCommandKey.current = null
       setVersion(n => n + 1)
     } catch (error) {
-      if (pendingAction.current === controller && error.name !== 'AbortError') setActionResult({error:'The outcome could not be confirmed. Contact the COO before retrying; the server may have applied the action.'})
+      if (pendingAction.current === controller && error.name !== 'AbortError' && ensureCurrent(lease)) setActionResult({error:'The outcome could not be confirmed. Contact the COO before retrying; the server may have applied the action.'})
     } finally {
       if (pendingAction.current === controller) {pendingAction.current=null;setActionBusy(false)}
     }
@@ -392,6 +398,7 @@ export default function OwnerConsoleWorkspace({ token, overview, onLock }) {
     </>
   }
 
+  if (!displayAllowed) return null
   return <div className="fv-oc-shell">
     <aside className="fv-oc-sidebar" aria-label="Owner Command Center sections">
       <a href="/" className="fv-oc-return"><WebIcon name="home" size={17}/> Return to Fameverse Home</a>

@@ -266,6 +266,7 @@ test('batched sign-out and same-token restoration remounts the web owner gate lo
   await page.evaluate(() => {
     window.setOwnerTestAccount(null, null)
     window.emitOwnerTestAuthEvent('SIGNED_OUT')
+    window.emitOwnerTestAuthEvent('SIGNED_IN', 'fixture.owner.token')
     window.setOwnerTestAccount({ user: { id: '11111111-1111-4111-8111-111111111111' }, access_token: 'fixture.owner.token' }, { account_role: 'owner' })
   })
   await expect(page.getByRole('heading', { name: 'Owner dashboard locked' })).toBeVisible()
@@ -300,7 +301,7 @@ test('a same-task refresh and old successful response cannot reopen a pending un
   await page.getByRole('button', { name: 'Unlock secure access' }).click()
   await expect.poll(() => page.evaluate(() => window.ownerAccessCalls)).toBe(1)
   await page.evaluate(() => {
-    window.emitOwnerTestAuthEvent('TOKEN_REFRESHED')
+    window.emitOwnerTestAuthEvent('TOKEN_REFRESHED', 'fixture.owner.refreshed')
     window.setOwnerTestToken('fixture.owner.refreshed')
     window.resolveOwnerSuccess()
   })
@@ -328,12 +329,12 @@ test('two refreshes before a scheduled check require a new unlock', async ({ pag
   await page.clock.fastForward(100)
   await expect(page.getByText('Public profiles', { exact: true })).toBeVisible()
   await page.evaluate(() => {
-    window.emitOwnerTestAuthEvent('TOKEN_REFRESHED')
+    window.emitOwnerTestAuthEvent('TOKEN_REFRESHED', 'fixture.owner.refresh-one')
     window.setOwnerTestToken('fixture.owner.refresh-one')
   })
   await expect(page.getByRole('heading', { name: 'Checking account and IP…' })).toBeVisible()
   await page.evaluate(() => {
-    window.emitOwnerTestAuthEvent('TOKEN_REFRESHED')
+    window.emitOwnerTestAuthEvent('TOKEN_REFRESHED', 'fixture.owner.refresh-two')
     window.setOwnerTestToken('fixture.owner.refresh-two')
   })
   await expect(page.getByRole('heading', { name: 'Owner dashboard locked' })).toBeVisible()
