@@ -1,4 +1,5 @@
 import React from 'react';
+import './viewer-live.css';
 
 // Catch lazy import or rendering failures before React clears the entire live interface.
 export class LiveErrorBoundary extends React.Component{
