@@ -89,6 +89,20 @@ export function createCommunityData(client, userId) {
   return {
     connections,
     relationship,
+    async followingIds(signal) {
+      const ids=new Set();
+      for(let offset=0;offset<100000;offset+=500){
+        const rows=await read(()=>client.from('follows').select('following_id').eq('follower_id',userId).order('following_id').range(offset,offset+499),signal);
+        if(!Array.isArray(rows))throw Error('Following unavailable');
+        for(const row of rows){if(typeof row.following_id!=='string')throw Error('Invalid connection');ids.add(row.following_id);}
+        if(rows.length<500)return ids;
+      }
+      throw Error('Following exceeds safe limit');
+    },
+    async discoverCreators(query,signal) {
+      const profiles=query?await this.searchCreators(query,signal):await this.creators(signal);
+      return Promise.all(profiles.map(async profile=>({ ...profile, followerCount:(await connections(profile.id,signal)).followers })));
+    },
     async liveDraft(signal) {
       await requireAccepted(signal);
       const row = await read(() => client.from('creator_live_drafts').select('user_id,title,goal').eq('user_id',userId).maybeSingle(),signal);
