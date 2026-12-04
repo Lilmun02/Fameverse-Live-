@@ -32,7 +32,7 @@ Automated-only items are never LOCKED. Physical acceptance is owner-only on real
 - [open] Read-only wallet / transaction history wiring audit
 
 ## M5 Reliability
-- [open] Bundle size (~650 kB main chunk): code-split non-live screens
+- [done] Bundle size: vendor chunk split (main 570 kB -> 171 kB + 398 kB vendor); immutable cache header for /assets
 
 ## M6 Regression verification
 - [done] `npm run verify` + 18 Playwright mobile tests at each checkpoint

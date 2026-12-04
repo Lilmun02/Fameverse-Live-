@@ -61,7 +61,8 @@ Read this before starting any new session. Update it after every milestone.
 | Profile privacy + Settings gift badges | `ed68e5c` | verify pass; 14/14 Playwright mobile |
 | Password reset | `f83ac4b` | verify pass; 17/17 Playwright mobile |
 | Install icons | `d56b9c2` | verify pass (24 unit); 17/17 Playwright mobile |
-| Settings account/privacy | see git log | verify pass; 18/18 Playwright mobile |
+| Settings account/privacy | `9245d9e` | verify pass; 18/18 Playwright mobile |
+| M5 vendor split + asset caching | see git log | verify pass (24 unit); 18/18 Playwright mobile |
 
 ## Next executable tasks
 
