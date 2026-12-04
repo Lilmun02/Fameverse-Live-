@@ -16,6 +16,8 @@ export function useLiveSetup(setToast) {
   const [ownerUserId, setOwnerUserId] = useState(null)
   const hydratedUserIdRef = useRef(null)
   const saveTimerRef = useRef(null)
+  const persistedRef = useRef('')
+  const snapshot = (value) => JSON.stringify([value.title, value.goal, value.wishlistGiftIds])
 
   useEffect(() => {
     let alive = true
@@ -38,7 +40,9 @@ export function useLiveSetup(setToast) {
         setToast('Could not load saved Live setup')
         setDraft(createEmptySetup())
       } else {
-        setDraft(savedDraft || createEmptySetup())
+        const loaded = savedDraft || createEmptySetup()
+        persistedRef.current = snapshot(loaded)
+        setDraft(loaded)
       }
       hydratedUserIdRef.current = userId
     }
@@ -62,7 +66,10 @@ export function useLiveSetup(setToast) {
     if (!ownerUserId || hydratedUserIdRef.current !== ownerUserId) return undefined
 
     window.clearTimeout(saveTimerRef.current)
+    // Never echo back what was just loaded or saved; a stale echo could overwrite a newer Settings save.
+    if (snapshot(draft) === persistedRef.current) return undefined
     saveTimerRef.current = window.setTimeout(() => {
+      persistedRef.current = snapshot(draft)
       saveCreatorLiveDraft({ userId: ownerUserId, ...draft }).catch(() => {})
     }, 500)
 
@@ -112,6 +119,14 @@ export function useLiveSetup(setToast) {
     return started
   }
 
+  // Settings saved a verified draft for this account; adopt it without another write.
+  const applySaved = (userId, saved) => {
+    if (!saved || userId !== ownerUserId) return
+    const next = { title: saved.title, goal: saved.goal, wishlistGiftIds: [...saved.wishlistGiftIds] }
+    persistedRef.current = snapshot(next)
+    setDraft(next)
+  }
+
   const reset = () => {
     setDraft(createEmptySetup())
     setActive(null)
@@ -123,6 +138,7 @@ export function useLiveSetup(setToast) {
     updateField,
     toggleWishlistGift,
     beginLive,
+    applySaved,
     reset,
   }
 }

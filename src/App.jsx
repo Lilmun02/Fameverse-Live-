@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import AuthScreen from './components/auth/AuthScreen.jsx'
 import DiscoverScreen from './components/discover/DiscoverScreen.jsx'
 import GiftOverlay from './components/gifts/GiftOverlay.jsx'
-import HomeScreen from './components/home/HomeScreen.jsx'
+import InboxScreen from './components/inbox/InboxScreen.jsx'
+import { useSystemInbox } from './hooks/useSystemInbox.js'
 import FeedHome from './components/home/FeedHome.jsx'
 import PublicProfilePage from './components/live/LiveProfileSheet.jsx'
 import {useLiveProfileSheet} from './hooks/useLiveProfileSheet.js'
@@ -72,6 +73,8 @@ export default function App() {
     },
   })
   const actorId = account.session?.user?.id || null
+  const inbox = useSystemInbox(actorId)
+  const openSettings = (detail) => { setTab('profile'); setProfileMode('settings'); setPolicyPage(null); setSettingsDetail(detail) }
   useDailyOpen(actorId)
   const feed = useCommunityFeed(actorId)
   const publicProfile=useLiveProfileSheet()
@@ -337,15 +340,8 @@ export default function App() {
               <FeedHome onOpenProfile={publicProfile.open} feed={feed} userId={actorId} onOpenLiveRoom={setViewingRoom} initial={initial} followNetwork={followNetwork} setTab={setTab} standalone={pwa.standalone} installPwa={pwa.installPwa}/>
             )}
             {tab === 'inbox' && (
-              <HomeScreen onOpenProfile={publicProfile.open} userId={actorId}
-                displayName={displayName}
-                username={username}
-                initial={initial}
-                followNetwork={followNetwork}
-                setTab={setTab}
-                standalone={pwa.standalone}
-                installPwa={pwa.installPwa}
-              />
+              <InboxScreen inbox={inbox} initial={initial} setTab={setTab} standalone={pwa.standalone} installPwa={pwa.installPwa}
+                onReviewPolicy={() => openSettings('policyReview')} onOpenAlerts={() => openSettings('notifications')} />
             )}
 
             {tab === 'discover' && (
@@ -426,6 +422,8 @@ export default function App() {
                 setTab={setTab}
                 followNetwork={followNetwork}
                 recovery={recovery}
+                inbox={inbox}
+                liveSetup={liveSetup}
               />
             )}
           </main>

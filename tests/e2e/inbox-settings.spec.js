@@ -1,0 +1,118 @@
+import {test,expect} from '@playwright/test'
+test.use({serviceWorkers:'block'})
+
+const self='00000000-0000-4000-8000-000000000001'
+
+// Test-only network: every Supabase call is answered locally; nothing reaches production.
+async function signIn(page,{policy=[{user_id:self,policy_version:'2026-10',decision:'accepted'}],program=[],draft=null,onDraft}={}){
+  const user={id:self,aud:'authenticated',role:'authenticated',email:'reader@example.test',app_metadata:{},user_metadata:{}}
+  const jwt=[{alg:'HS256',typ:'JWT'},{sub:self,role:'authenticated',exp:Math.floor(Date.now()/1000)+3600},'local-test'].map(x=>Buffer.from(JSON.stringify(x)).toString('base64url')).join('.')
+  let stored=draft
+  await page.route('https://*.supabase.co/**',async route=>{
+    const req=route.request(),url=new URL(req.url()),name=url.pathname.split('/').pop()
+    let data=[]
+    if(name==='token')data={access_token:jwt,token_type:'bearer',expires_in:3600,refresh_token:'local-fixture',user}
+    if(name==='user')data=user
+    if(name==='profiles')data=url.searchParams.get('id')?.includes(self)?{id:self,display_name:'Reader'}:[]
+    if(name==='app_update_notices')data=[{id:'n1',title:'Version 2 is here',summary:'Faster loading.',version_label:'v2.0',published_at:'2026-12-03T10:00:00Z'},{id:'n2',title:'Older update',summary:'Earlier notes.',published_at:'2026-11-01T10:00:00Z'}]
+    if(name==='get_beta_program_status')data=program
+    if(name==='get_my_fameverse_policy_status')data=policy
+    if(name==='creator_live_drafts'){
+      if(req.method()==='POST'){const body=req.postDataJSON();onDraft?.(body);stored={title:body.title,goal:body.goal,wishlist_gift_ids:body.wishlist_gift_ids,updated_at:body.updated_at};data=stored}
+      else data=stored
+      if(!data)return route.fulfill({status:406,json:{code:'PGRST116',message:'none'}})
+    }
+    await route.fulfill({json:data})
+  })
+  await page.goto('/')
+  await page.getByLabel('Email',{exact:true}).fill('reader@example.test')
+  await page.getByLabel('Password',{exact:true}).fill('local-test-only')
+  await page.getByRole('button',{name:'Sign in',exact:true}).click()
+  return page.getByRole('navigation',{name:'Primary'})
+}
+
+test('Inbox lists private system notices newest first with persistent read state',async({page})=>{
+  const nav=await signIn(page,{program:[{enrolled:true,member_status:'earned',completed_required:5,required_total:5,badge_unlocked:true,badge_unlocked_at:'2026-12-04T09:00:00Z'}]})
+  await nav.getByRole('button',{name:'Profile',exact:true}).click()
+  await expect(page.getByRole('button',{name:'Inbox, 3 unread'})).toBeVisible()
+  await page.getByRole('button',{name:'Inbox, 3 unread'}).click()
+  const items=page.locator('.fv-inbox-list strong')
+  await expect(items).toHaveText(['First Verse unlocked','Version 2 is here','Older update'])
+  await expect(page.getByText('3 unread.')).toBeVisible()
+  await page.getByRole('button',{name:'Unread: Version 2 is here'}).click()
+  await expect(page.getByText('2 unread.')).toBeVisible()
+  await page.reload()
+  await nav.getByRole('button',{name:'Inbox',exact:true}).click()
+  await expect(page.getByText('2 unread.')).toBeVisible()
+  await expect(page.getByRole('button',{name:'Version 2 is here',exact:true})).toBeVisible()
+  await page.getByRole('button',{name:'Mark all read'}).click()
+  await expect(page.getByText('All caught up.')).toBeVisible()
+  await expect(page.getByRole('button',{name:'Mark all read'})).toHaveCount(0)
+  await expect(page.getByText('Mutual friends')).toHaveCount(0)
+})
+
+test('Inbox shows the policy notice for an unsigned account and opens the review',async({page})=>{
+  const nav=await signIn(page,{policy:[{user_id:self,policy_version:'2026-10',decision:'unsigned',requires_support:false,can_use_restricted:true,notice_ends_at:'2026-12-14T00:00:00Z'}]})
+  await nav.getByRole('button',{name:'Inbox',exact:true}).click()
+  const card=page.getByTestId('inbox-policy')
+  await expect(card.getByText('Policy response needed')).toBeVisible()
+  await card.getByRole('button',{name:'Review agreement'}).click()
+  await expect(page.getByRole('heading',{name:'Fameverse policy'})).toBeVisible()
+  await expect(page.getByText('Account status: unsigned')).toBeVisible()
+})
+
+test('Inbox hides the policy notice for an accepted account and rejects a mismatched record',async({page})=>{
+  const nav=await signIn(page,{policy:[{user_id:'00000000-0000-4000-8000-000000000009',policy_version:'2026-10',decision:'accepted'}]})
+  await nav.getByRole('button',{name:'Inbox',exact:true}).click()
+  await expect(page.getByRole('alert')).toContainText('temporarily unavailable')
+  await expect(page.getByTestId('inbox-policy')).toHaveCount(0)
+})
+
+test('Live preferences save the next Live title and goal to the account',async({page})=>{
+  const writes=[]
+  const nav=await signIn(page,{draft:{title:'Old title',goal:'',wishlist_gift_ids:['rose'],updated_at:'2026-12-01T00:00:00Z'},onDraft:b=>writes.push(b)})
+  await nav.getByRole('button',{name:'Profile',exact:true}).click()
+  await page.getByRole('button',{name:'Settings',exact:true}).click()
+  await page.getByRole('button',{name:/Live preferences/}).click()
+  const title=page.getByLabel('Live title')
+  await expect(title).toHaveValue('Old title')
+  const save=page.getByRole('button',{name:'Save live draft'})
+  await expect(save).toBeDisabled()
+  await title.fill('x'.repeat(81))
+  await expect(page.getByText('Shorten your live title.')).toBeVisible()
+  await expect(save).toBeDisabled()
+  await title.fill('Friday night set')
+  await page.getByLabel('Live goal · Optional').fill('Reach 500 taps')
+  await save.click()
+  await expect(page.getByText('Live draft saved.')).toBeVisible()
+  // Regression: the Live setup autosave must not echo a stale draft over the Settings save.
+  await page.waitForTimeout(1200)
+  expect(writes).toHaveLength(1)
+  expect(writes[0]).toMatchObject({user_id:self,title:'Friday night set',goal:'Reach 500 taps',wishlist_gift_ids:['rose']})
+})
+
+test('Notifications settings report real browser permission and never block Inbox delivery',async({page})=>{
+  // Mobile emulation has no Notification API; stand in a granted browser permission.
+  await page.addInitScript(()=>{globalThis.Notification=class{static permission='granted';static requestPermission(){return Promise.resolve('granted')}}})
+  const nav=await signIn(page)
+  await nav.getByRole('button',{name:'Profile',exact:true}).click()
+  await page.getByRole('button',{name:'Settings',exact:true}).click()
+  await page.getByRole('button',{name:/Notifications/}).click()
+  await expect(page.getByText('Status: On for this browser')).toBeVisible()
+  await expect(page.getByRole('button',{name:'Turn on browser alerts'})).toHaveCount(0)
+  await page.getByRole('button',{name:/Open Inbox/}).click()
+  await expect(page.getByText('Version 2 is here')).toBeVisible()
+})
+
+test('Notifications settings turn on alerts only through the browser permission prompt',async({page})=>{
+  await page.addInitScript(()=>{globalThis.__asked=0;globalThis.Notification=class{static permission='default';static requestPermission(){globalThis.__asked++;globalThis.Notification.permission='denied';return Promise.resolve('denied')}}})
+  const nav=await signIn(page)
+  await nav.getByRole('button',{name:'Profile',exact:true}).click()
+  await page.getByRole('button',{name:'Settings',exact:true}).click()
+  await page.getByRole('button',{name:/Notifications/}).click()
+  await expect(page.getByText('Status: Off')).toBeVisible()
+  await page.getByRole('button',{name:'Turn on browser alerts'}).click()
+  await expect(page.getByText('Status: Blocked in this browser')).toBeVisible()
+  await expect(page.getByText(/allow notifications for this site/)).toBeVisible()
+  expect(await page.evaluate(()=>globalThis.__asked)).toBe(1)
+})

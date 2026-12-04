@@ -9,6 +9,8 @@ import SettingsDetail from '../settings/SettingsDetail.jsx'
 import SettingsHome from '../settings/SettingsHome.jsx'
 import PolicyReview from '../settings/PolicyReview.jsx'
 import GiftBadgesSettings from '../settings/GiftBadgesSettings.jsx'
+import NotificationSettings from '../settings/NotificationSettings.jsx'
+import LivePreferences from '../settings/LivePreferences.jsx'
 
 const EMPTY_GIFTER_STATS = Object.freeze({ totalCoinsSent: 0, giftCount: 0, level: 1 })
 
@@ -36,6 +38,8 @@ export default function ProfileScreen({
   setTab,
   followNetwork,
   recovery,
+  inbox,
+  liveSetup,
 }) {
   const [gifterStats, setGifterStats] = useState(EMPTY_GIFTER_STATS)
 
@@ -76,6 +80,8 @@ export default function ProfileScreen({
         busyTargetId={followNetwork.busyTargetId}
         toggleFollow={followNetwork.toggleFollow}
         gifterStats={gifterStats}
+        inboxUnread={inbox?.unreadCount || 0}
+        openInbox={() => setTab('inbox')}
       />
     )
   }
@@ -109,8 +115,10 @@ export default function ProfileScreen({
   if (profileMode !== 'settings') return null
   if (policyPage) return <LegalPage page={legalPages[policyPage]} onBack={() => setPolicyPage(null)} />
   if (settingsDetail==='policyReview')return <PolicyReview key={session.user.id} userId={session.user.id} onBack={()=>setSettingsDetail(null)}/>
+  if (settingsDetail==='notifications') return <NotificationSettings onBack={()=>setSettingsDetail(null)} onOpenInbox={()=>setTab('inbox')}/>
+  if (settingsDetail==='livePreferences') return <LivePreferences key={session.user.id} userId={session.user.id} onSaved={liveSetup?.applySaved} onBack={()=>setSettingsDetail(null)}/>
   if (settingsDetail==='giftBadges') return <GiftBadgesSettings gifterStats={gifterStats} onBack={()=>setSettingsDetail(null)}/>
-  if (settingsDetail) return <SettingsDetail type={settingsDetail} userId={session.user.id} email={session.user.email} recovery={recovery} onBack={() => setSettingsDetail(null)} />
+  if (settingsDetail) return <SettingsDetail type={settingsDetail} email={session.user.email} recovery={recovery} onBack={() => setSettingsDetail(null)} />
 
   return (
     <SettingsHome

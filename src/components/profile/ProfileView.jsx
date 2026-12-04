@@ -5,7 +5,7 @@ import { isPrivilegedIdentityRole } from '../../services/accountRoles.js'
 import GifterBadge from './GifterBadge.jsx'
 import ProfileConnections from './ProfileConnections.jsx'
 
-export default function ProfileView({ userId, initial, displayName, username, profile, openProfileMode, followers, following, followerCount, followingCount, busyTargetId, toggleFollow, gifterStats, onOpenProfile }) {
+export default function ProfileView({ userId, initial, displayName, username, profile, openProfileMode, followers, following, followerCount, followingCount, busyTargetId, toggleFollow, gifterStats, onOpenProfile, inboxUnread = 0, openInbox }) {
   const [connectionsMode, setConnectionsMode] = useState(null)
   const totalCoinsSent = Math.max(0, Number(gifterStats?.totalCoinsSent || 0))
   const gifterLevel = Math.max(1, Number(gifterStats?.level || 1))
@@ -22,6 +22,7 @@ export default function ProfileView({ userId, initial, displayName, username, pr
 
         <ProfileConnections onOpenProfile={onOpenProfile} mode={connectionsMode} onMode={setConnectionsMode} followers={followers} following={following} busyTargetId={busyTargetId} toggleFollow={toggleFollow} onClose={() => setConnectionsMode(null)} />
 
+        {openInbox && <button type="button" className="fv-studio-row" onClick={openInbox} aria-label={inboxUnread ? `Inbox, ${inboxUnread} unread` : 'Inbox'}><div><span>PRIVATE</span><strong>Inbox</strong></div><b>{inboxUnread > 0 && <em className="fv-inbox-count">{inboxUnread}</em>}›</b></button>}
         <button type="button" className="fv-studio-row" onClick={() => openProfileMode('studio')}><div><span>CREATOR TOOLS</span><strong>Creator Studio</strong></div><b>›</b></button>
     </ProfileLayout>
   )

@@ -54,6 +54,8 @@ test('creator history, gift activity and notices read from their own backend fun
   await page.getByRole('button',{name:'← Profile'}).click()
   await page.getByRole('button',{name:'Settings',exact:true}).click()
   await page.getByRole('button',{name:/Notifications/}).click()
+  await expect(page.getByText('Browser alerts',{exact:true})).toBeVisible()
+  await page.getByRole('button',{name:/Open Inbox/}).click()
   await expect(page.getByText('Published fixture notice')).toBeVisible()
   expect(refills).toBe(0)
 })
@@ -199,7 +201,7 @@ test('gift badge collection lives in Settings, not on the profile',async({page})
   await expect(page.locator('.fv-gifter-tier-strip article')).toHaveCount(9)
 })
 
-test('owner can identify one-way follows, follow back, and see the new mutual friend in Inbox',async({page})=>{
+test('owner can identify one-way follows, follow back, and keep connection lists out of the system Inbox',async({page})=>{
   await signInFixture(page,'/',null,'split')
   const nav=page.getByRole('navigation',{name:'Primary'})
   await nav.getByRole('button',{name:'Profile',exact:true}).click()
@@ -216,10 +218,9 @@ test('owner can identify one-way follows, follow back, and see the new mutual fr
   await filters.getByRole('button',{name:'Friends',exact:true}).click()
   await expect(page.locator('.profile-connection-row').getByRole('button',{name:'Friends',exact:true})).toBeVisible()
   await nav.getByRole('button',{name:'Inbox',exact:true}).click()
-  await expect(page.getByRole('article').getByText('Profile Fixture',{exact:true})).toBeVisible()
-  await page.getByRole('button',{name:'Not following back',exact:true}).click()
-  await expect(page.getByRole('article').getByText('Outgoing Fixture',{exact:true})).toBeVisible()
-  await expect(page.getByRole('article').getByText('Profile Fixture',{exact:true})).toHaveCount(0)
+  await expect(page.getByRole('heading',{name:'Inbox',exact:true})).toBeVisible()
+  await expect(page.getByText('Profile Fixture',{exact:true})).toHaveCount(0)
+  await expect(page.getByRole('button',{name:'Not following back',exact:true})).toHaveCount(0)
 })
 
 test('native Fameboard windows, categories, retry, spotlight and empty results',async({page})=>{

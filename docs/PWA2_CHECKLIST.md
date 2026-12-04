@@ -24,8 +24,11 @@ Automated-only items are never LOCKED. Physical acceptance is owner-only on real
 ## M3 Governance
 - [done] Settings → Gift badges (nine tiers), profile shows earned badge + level only
 - [done] Settings: Account details sends a real password reset email; placeholder security row removed; Privacy states follower-list privacy
-- [done] Settings: Notifications shows real published in-app notices (SystemNotices); no decorative switches
-- [blocked] Settings: Live preferences + device push — native reference (build47 settings) is also "Coming soon"; no owner spec for which controls exist. Owner spec required
+- [done] Inbox (§11): unauthorized friends-list Inbox replaced by private system Inbox (app updates, First Verse unlock, recognition badges, policy notice) with per-account read/unread; reachable from Profile and the Inbox tab. Mirrors native Build 48 (recovery/build48-003-notifications)
+- [done] Settings → Notifications: Inbox delivery independent of browser; optional browser alerts via the real permission prompt
+- [done] Settings → Live preferences: next-Live title (80) and goal (60) saved to creator_live_drafts, as native Build 48
+- [done] Defect FIX_CANDIDATE: Live setup autosave echoed a stale draft over a newer save; no-echo guard + regression test
+- [blocked] Closed-app push delivery and account-synced alert opt-in need backend tables (native fv_system_user_notices / alert preferences are not in production DB); DB migration needs owner approval
 - [blocked] Policy replacement wording: draft `90c76ed` is not effective; needs owner-approved text
 - [blocked] First Verse mission list: needs owner-confirmed requirements; no awards issued
 

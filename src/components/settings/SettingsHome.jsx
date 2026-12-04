@@ -11,7 +11,12 @@ export default function SettingsHome({ session, openProfileMode, setSettingsDeta
         <button className="settings-row" onClick={() => openProfileMode('edit')}><span><b>Edit profile</b><small>Name, username and bio</small></span><i>›</i></button>
         <button className="settings-row" onClick={() => setSettingsDetail('privacyControls')}><span><b>Privacy</b><small>Beta privacy controls and status</small></span><i>›</i></button>
         <button className="settings-row" onClick={() => setSettingsDetail('giftBadges')}><span><b>Gift badges</b><small>Your gifter level, badge collection and next unlock</small></span><i>›</i></button>
-        <button className="settings-row" onClick={() => setSettingsDetail('notifications')}><span><b>Notifications</b><small>Live and creator alert status</small></span><i>›</i></button>
+      </div>
+
+      <div className="settings-section">
+        <strong className="settings-section-title">Preferences</strong>
+        <button className="settings-row" onClick={() => setSettingsDetail('notifications')}><span><b>Notifications</b><small>Inbox delivery and optional browser alerts</small></span><i>›</i></button>
+        <button className="settings-row" onClick={() => setSettingsDetail('livePreferences')}><span><b>Live preferences</b><small>Title and goal for your next Live</small></span><i>›</i></button>
       </div>
 
       <div className="settings-section">
