@@ -315,7 +315,9 @@ class SupabaseFameverseBackend implements FameverseBackend {
         .eq('id', userId)
         .select(_profileFields)
         .single();
-    return _profileFromMap(row);
+    final profile = _profileFromMap(row);
+    FvAvatarChanges.publish(profile.id, profile.avatarUrl);
+    return profile;
   }
 
   Future<List<FvProfile>> _profilesForIds(Set<String> ids) async {
