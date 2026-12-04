@@ -3,12 +3,18 @@ import AuthScreen from './components/auth/AuthScreen.jsx'
 import DiscoverScreen from './components/discover/DiscoverScreen.jsx'
 import GiftOverlay from './components/gifts/GiftOverlay.jsx'
 import HomeScreen from './components/home/HomeScreen.jsx'
+import FeedHome from './components/home/FeedHome.jsx'
+import PublicProfilePage from './components/live/LiveProfileSheet.jsx'
+import {useLiveProfileSheet} from './hooks/useLiveProfileSheet.js'
+import {useCommunityFeed} from './hooks/useCommunityFeed.js'
+import {useDailyOpen} from './hooks/useDailyOpen.js'
+import {isPrivilegedIdentityRole} from './services/accountRoles.js'
 import BottomNav from './components/layout/BottomNav.jsx'
 import HostLiveV2 from './components/live/HostLiveV2.jsx'
 import ViewerLiveScreen from './components/live/ViewerLiveScreen.jsx'
 import ProfileScreen from './components/profile/ProfileScreen.jsx'
 import { useAccount } from './hooks/useAccount.js'
-import { useCohostHost } from './hooks/useCohostHost.js'
+import { useCohostHost } from './hooks/releaseCohost.js'
 import { useCreatorDiscovery } from './hooks/useCreatorDiscovery.js'
 import { useFollowNetwork } from './hooks/useFollowNetwork.js'
 import { useGiftSystem } from './hooks/useGiftSystem.js'
@@ -39,11 +45,11 @@ function buildLiveShareUrl(roomId) {
 
 export default function App() {
   const [toast, setToast] = useState('')
-  const [tab, setTab] = useState('home')
+  const [tab, setTab] = useState(()=>new URLSearchParams(window.location.search).get('view')==='fameboard'?'discover':'home')
   const [profileMode, setProfileMode] = useState('view')
   const [policyPage, setPolicyPage] = useState(null)
   const [settingsDetail, setSettingsDetail] = useState(null)
-  const [creatorTab, setCreatorTab] = useState('clips')
+  const [creatorTab, setCreatorTab] = useState(null)
   const [chat, setChat] = useState([])
   const [commentText, setCommentText] = useState('')
   const [cohostTrayOpen, setCohostTrayOpen] = useState(false)
@@ -63,6 +69,9 @@ export default function App() {
     },
   })
   const actorId = account.session?.user?.id || null
+  useDailyOpen(actorId)
+  const feed = useCommunityFeed(actorId)
+  const publicProfile=useLiveProfileSheet()
   const presence = useLivePresence({ userId: actorId })
   const broadcast = useLiveBroadcast({
     roomId: presence.room?.id,
@@ -93,7 +102,7 @@ export default function App() {
     ? new Intl.DateTimeFormat('en-US', { month: 'short', year: 'numeric' }).format(new Date(account.profile.created_at))
     : 'Beta 2026'
   const activeActivityRoomId = live.isLive ? presence.room?.id : viewingRoom?.id
-  const wallet = useGiftWallet({ userId: actorId, setToast })
+  const wallet = useGiftWallet({ userId: actorId, canRefill: Boolean(actorId&&account.profile?.id===actorId&&isPrivilegedIdentityRole(account.profile.account_role)), setToast })
   const gifter = useGifterLevel({ userId: actorId, roomId: activeActivityRoomId })
 
   const gifts = useGiftSystem({
@@ -293,6 +302,7 @@ export default function App() {
     <div className={`app-shell ${tab === 'live' && live.isLive ? 'live-app-shell' : ''}`}>
       {toast && <div className="toast">{toast}</div>}
       <GiftOverlay giftOverlay={gifts.giftOverlay} />
+      <PublicProfilePage sheet={publicProfile} currentUserId={actorId} followNetwork={followNetwork}/>
 
       {viewingRoom ? (
         <ViewerLiveScreen
@@ -318,7 +328,10 @@ export default function App() {
         <>
           <main>
             {tab === 'home' && (
-              <HomeScreen
+              <FeedHome onOpenProfile={publicProfile.open} feed={feed} userId={actorId} onOpenLiveRoom={setViewingRoom} initial={initial} followNetwork={followNetwork} setTab={setTab} standalone={pwa.standalone} installPwa={pwa.installPwa}/>
+            )}
+            {tab === 'inbox' && (
+              <HomeScreen onOpenProfile={publicProfile.open} userId={actorId}
                 displayName={displayName}
                 username={username}
                 initial={initial}
@@ -330,7 +343,8 @@ export default function App() {
             )}
 
             {tab === 'discover' && (
-              <DiscoverScreen
+              <DiscoverScreen onOpenProfile={publicProfile.open}
+                feed={feed}
                 setTab={setTab}
                 liveDiscovery={liveDiscovery}
                 creatorDiscovery={creatorDiscovery}
@@ -341,7 +355,7 @@ export default function App() {
             )}
 
             {tab === 'live' && (
-              <HostLiveV2
+              <HostLiveV2 roomId={presence.room?.id}
                 isLive={live.isLive}
                 mediaStream={live.mediaStream}
                 cameraOff={live.cameraOff}
@@ -382,7 +396,7 @@ export default function App() {
             )}
 
             {tab === 'profile' && (
-              <ProfileScreen
+              <ProfileScreen onOpenProfile={publicProfile.open}
                 profileMode={profileMode}
                 setProfileMode={setProfileMode}
                 policyPage={policyPage}

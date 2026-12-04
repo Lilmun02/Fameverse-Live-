@@ -36,14 +36,13 @@ export async function loadLiveIdentity(userId) {
     { data: gifterStats, error: gifterError },
     accountRole,
   ] = await Promise.all([
-    loadSocialCounts(userId),
-    supabase.from('gifter_stats').select('total_coins_sent, level').eq('user_id', userId).maybeSingle(),
-    loadAccountRole(userId),
+    loadSocialCounts(userId).catch(()=>({})),
+    supabase.from('gifter_stats').select('total_coins_sent, gift_count, level').eq('user_id', userId).maybeSingle(),
+    loadAccountRole(userId).catch(()=> 'unknown'),
   ])
 
-  if (gifterError) throw gifterError
 
-  const totalCoinsSent = Math.max(0, Number(gifterStats?.total_coins_sent || 0))
+  const totalCoinsSent = gifterError||accountRole==='unknown'?0:Math.max(0, Number(gifterStats?.total_coins_sent || 0))
 
   return {
     id: profile.id,
@@ -55,6 +54,7 @@ export async function loadLiveIdentity(userId) {
     followingCount: socialCounts.followingCount,
     friendCount: socialCounts.friendCount,
     totalCoinsSent,
+    giftCount: gifterError?null:Number(gifterStats?.gift_count||0),
     gifterLevel: computeGifterLevel(totalCoinsSent),
     accountRole,
   }

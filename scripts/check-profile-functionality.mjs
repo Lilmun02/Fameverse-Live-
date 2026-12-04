@@ -19,11 +19,15 @@ const rules = [
   },
   {
     file: 'src/components/profile/ProfileView.jsx',
-    required: ["setConnectionsMode('following')", "setConnectionsMode('followers')", "setConnectionsMode('friends')", "openProfileMode('edit')", "openProfileMode('settings')", "openProfileMode('studio')", '<GifterBadge'],
+    required: ['following={followingCount} followers={followerCount} onOpen={setConnectionsMode}', "openProfileMode('settings')", "openProfileMode('studio')", '<GifterBadge'],
+  },
+  {
+    file: 'src/components/settings/SettingsHome.jsx',
+    required: ["openProfileMode('edit')", 'Edit profile'],
   },
   {
     file: 'src/components/profile/ProfileConnections.jsx',
-    required: ["mode === 'friends'", 'toggleFollow(item.id)', 'onClick={onClose}'],
+    required: ["friends:'Friends'", 'relationshipList(mode,followers,following)', 'toggleFollow(item.id)', 'onClick={onClose}'],
   },
   {
     file: 'supabase/migrations/20260903_profile_avatar_storage.sql',

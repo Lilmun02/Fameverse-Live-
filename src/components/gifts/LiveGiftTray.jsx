@@ -123,7 +123,7 @@ export default function LiveGiftTray({
 
         <div className="fv-gift-beta-row">
           <small>Beta tester balance</small>
-          <button type="button" onClick={() => void addTestCoins(10000)}>+10K</button>
+          {addTestCoins&&<button type="button" onClick={() => void addTestCoins(10000)}>+10K</button>}
         </div>
 
         {customOpen && !selectedGift.singleSendOnly && (

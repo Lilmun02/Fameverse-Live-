@@ -1,6 +1,9 @@
 import AlgorithmDiagnostics from './AlgorithmDiagnostics.jsx'
+import {useState} from 'react'
+import CreatorActivity from './CreatorActivity.jsx'
 
-export default function CreatorStudio({ openProfileMode, setTab, setCreatorTab, setProfileMode }) {
+export default function CreatorStudio({ openProfileMode, setTab }) {
+  const [activity,setActivity]=useState(null)
   return (
     <section className="panel full-panel account-panel creator-studio-page">
       <button className="account-back" onClick={() => openProfileMode('view')}>← Profile</button>
@@ -10,11 +13,11 @@ export default function CreatorStudio({ openProfileMode, setTab, setCreatorTab, 
 
       <div className="studio-grid">
         <button onClick={() => setTab('live')}><span>●</span><strong>Open live setup</strong><small>Camera, microphone, gifts and live controls</small></button>
-        <button onClick={() => { setCreatorTab('clips'); setProfileMode('view') }}><span>✦</span><strong>Clips</strong><small>Creator clips are being connected</small></button>
-        <button onClick={() => { setCreatorTab('replays'); setProfileMode('view') }}><span>↻</span><strong>Replays</strong><small>Replay library arrives with real rooms</small></button>
-        <button onClick={() => { setCreatorTab('gifts'); setProfileMode('view') }}><span>🎁</span><strong>Gift activity</strong><small>Test gifts now, production wallet later</small></button>
+        <button aria-pressed={activity==='history'} onClick={()=>setActivity('history')}><span>↻</span><strong>Live history</strong><small>Your recent Live sessions</small></button>
+        <button aria-pressed={activity==='gifts'} onClick={()=>setActivity('gifts')}><span>🎁</span><strong>Gift activity</strong><small>Gifts received in your rooms</small></button>
       </div>
 
+      {activity&&<CreatorActivity key={activity} mode={activity}/>}
       <AlgorithmDiagnostics />
 
       <div className="settings-info-card">

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { COHOST_ENABLED } from '../../config/cohostRelease.js'
 
 function stopLiveTap(event) {
   event.stopPropagation()
@@ -45,7 +46,7 @@ export default function LiveActions({
     <div className="fam-live-more" onPointerDown={stopLiveTap}>
       {menuOpen && (
         <div className="fam-live-control-menu has-cohost-controls" role="menu" aria-label="Host Live controls">
-          <div className="fam-live-control-section-label">CO-HOST</div>
+          {COHOST_ENABLED && <><div className="fam-live-control-section-label">CO-HOST</div>
 
           {activeCohost && (
             <div className="fam-live-cohost-row is-active">
@@ -106,7 +107,7 @@ export default function LiveActions({
             <div className="fam-live-cohost-empty">No eligible viewers are inside this Live yet.</div>
           )}
 
-          <div className="fam-live-control-divider" />
+          <div className="fam-live-control-divider" /></>}
           <div className="fam-live-control-section-label">LIVE CONTROLS</div>
 
           <button type="button" role="menuitem" onClick={() => runAction(toggleMic)}>

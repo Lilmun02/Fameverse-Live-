@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react'
+import Fameboard,{BoardIcon} from './Fameboard.jsx'
+import {readFameboard} from '../../services/discovery/fameboard.js'
 
-const FILTERS = ['For You', 'Following', 'Friends']
+const FILTERS = ['Follow', 'Following', 'Live', 'Creators', 'Rising']
 const compactNumber = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 })
 
 function formatStat(value) {
@@ -13,7 +15,7 @@ function creatorInitial(creator) {
 }
 
 function creatorHandle(creator) {
-  return creator?.username ? `@${creator.username}` : '@fameverse'
+  return creator?.username ? `@${creator.username}` : ''
 }
 
 function matchesQuery(query, values) {
@@ -26,13 +28,15 @@ export default function DiscoverScreen({
   liveDiscovery,
   creatorDiscovery,
   followNetwork,
-  currentProfile,
+  currentProfile, onOpenProfile,
+  feed,
   onOpenLiveRoom,
 }) {
-  const [filter, setFilter] = useState('For You')
+  const [filter, setFilter] = useState('Creators')
   const [query, setQuery] = useState('')
-  const normalizedQuery = query.trim().toLowerCase()
-  const rooms = liveDiscovery?.rooms || []
+  const [board,setBoard]=useState(()=>new URLSearchParams(globalThis.location?.search||'').get('view')==='fameboard')
+  const normalizedQuery = query.trim().replace(/^@/,'').toLowerCase()
+  const rooms = filter==='Rising' ? feed.rooms.slice(0,3) : (feed.ready ? feed.rooms : liveDiscovery?.rooms || [])
   const creators = creatorDiscovery?.creators || []
 
   const followingIds = useMemo(
@@ -50,7 +54,7 @@ export default function DiscoverScreen({
 
   const filterAllows = (userId) => {
     if (filter === 'Following') return followingIds.has(userId)
-    if (filter === 'Friends') return friendIds.has(userId)
+    if (filter === 'Follow') return !followingIds.has(userId) && userId!==currentProfile?.id
     return true
   }
 
@@ -86,13 +90,16 @@ export default function DiscoverScreen({
     <section className="fv-discover" aria-labelledby="discover-title">
       <header className="fv-discover-topbar">
         <div className="fv-discover-brand">
-          <span>FAMEVERSE</span>
-          <h1 id="discover-title">Discover</h1>
+          <span>DISCOVER</span>
+          <h1 id="discover-title">Fameverse Live</h1>
+          <small>Search on purpose. Find somebody new.</small>
         </div>
+        <button type="button" className="fv-native-ranks" aria-haspopup="dialog" aria-expanded={board} onClick={()=>setBoard(true)}><BoardIcon/><span>Ranks</span></button>
         <button type="button" className="fv-discover-profile" onClick={() => setTab('profile')} aria-label="Open profile">
           {currentProfile?.avatar_url ? <img src={currentProfile.avatar_url} alt="" /> : <span>{profileInitial}</span>}
         </button>
       </header>
+      {board&&<Fameboard load={readFameboard} onClose={()=>{setBoard(false);if(new URLSearchParams(window.location.search).get('view')==='fameboard'){const url=new URL(window.location.href);url.searchParams.delete('view');window.history.replaceState(window.history.state,'',url)}}}/>}
 
       <label className="fv-discover-search">
         <span aria-hidden="true">⌕</span>
@@ -123,11 +130,11 @@ export default function DiscoverScreen({
         ))}
       </div>
 
-      <section className="fv-discover-section" aria-labelledby="live-now-title">
+      {['Live','Rising'].includes(filter) && <section className="fv-discover-section" aria-labelledby="live-now-title">
         <div className="fv-discover-section-heading">
           <div>
             <span>LIVE NOW</span>
-            <h2 id="live-now-title">Streaming now</h2>
+            <h2 id="live-now-title">{filter==='Rising'?'Top of your live feed':'Streaming now'}</h2>
           </div>
           <small>{visibleRooms.length} live</small>
         </div>
@@ -171,16 +178,16 @@ export default function DiscoverScreen({
                     ? 'No creators are live right now'
                     : `No ${filter.toLowerCase()} creators are live right now`}
             </strong>
-            <p>Only real active rooms appear here. No demo streams or fake viewer counts.</p>
+            <p>{filter==='Rising'&&!feed.ready?'Your ranked feed is unavailable right now.':'Only real active rooms appear here. No demo streams or fake viewer counts.'}</p>
           </div>
         )}
-      </section>
+      </section>}
 
-      <section className="fv-discover-section fv-discover-recommended" aria-labelledby="recommended-title">
+      {!['Live','Rising'].includes(filter) && <section className="fv-discover-section fv-discover-recommended" aria-labelledby="recommended-title">
         <div className="fv-discover-section-heading">
           <div>
             <span>COMMUNITY</span>
-            <h2 id="recommended-title">Recommended creators</h2>
+            <h2 id="recommended-title">{filter==='Creators'?'All creators':filter==='Follow'?'Find people to follow':'Your following'}</h2>
           </div>
         </div>
 
@@ -190,23 +197,24 @@ export default function DiscoverScreen({
               const isFollowing = followingIds.has(creator.id)
               const busy = followNetwork?.busyTargetId === creator.id
               return (
-                <article className="fv-discover-creator" key={creator.id}>
+                <article className="fv-discover-creator fv-profile-link-row" key={creator.id}>
+                  <button type="button" className="fv-open-creator" aria-label={`View ${creator.displayName} profile`} onClick={()=>onOpenProfile(creator.id)}/>
                   <span className="fv-discover-creator-avatar">
                     {creator.avatarUrl ? <img src={creator.avatarUrl} alt="" /> : <b>{creatorInitial(creator)}</b>}
                   </span>
                   <div className="fv-discover-creator-copy">
                     <strong>{creator.displayName}</strong>
-                    <small>{creatorHandle(creator)} · {formatStat(creator.followerCount)} followers</small>
+                    <small>{[creatorHandle(creator),creator.followerCount!==null?`${formatStat(creator.followerCount)} followers`:''].filter(Boolean).join(' · ')}</small>
                     {creator.bio && <p>{creator.bio}</p>}
                   </div>
-                  <button
+                  {creator.id!==currentProfile?.id && <button
                     type="button"
                     className={isFollowing ? 'is-following' : ''}
                     disabled={busy}
                     onClick={() => followNetwork?.toggleFollow?.(creator.id)}
                   >
                     {isFollowing ? 'Following' : 'Follow'}
-                  </button>
+                  </button>}
                 </article>
               )
             })}
@@ -214,10 +222,10 @@ export default function DiscoverScreen({
         ) : (
           <div className="fv-discover-creators-empty">
             <strong>{creatorDiscovery?.state === 'degraded' ? 'Creator discovery is reconnecting…' : 'No matching creators yet'}</strong>
-            <small>Try another search or switch back to For You.</small>
+            <small>Try another search or switch to Creators.</small>
           </div>
         )}
-      </section>
+      </section>}
     </section>
   )
 }

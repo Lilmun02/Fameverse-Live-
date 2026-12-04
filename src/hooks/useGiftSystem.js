@@ -238,7 +238,7 @@ export function useGiftSystem({
     premiumRepeat,
     giftTrayOpen,
     setGiftTrayOpen,
-    addTestCoins: refillTestCoins,
+    addTestCoins: addTestCoins?refillTestCoins:undefined,
     sendGift,
     receiveGift,
     stopGiftPlayback,

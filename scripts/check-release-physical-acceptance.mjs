@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
+import { COHOST_ENABLED } from '../src/config/cohostRelease.js'
 
 const criticalFiles = [
   'src/App.jsx',
@@ -25,6 +26,14 @@ function fingerprint(files) {
   return hash.digest('hex')
 }
 
+if (COHOST_ENABLED === false) {
+  const files = readdirSync('dist', { recursive: true }).filter(path => path.endsWith('.js'))
+  const code = files.map(path => readFileSync('dist/' + path, 'utf8')).join('\n')
+  assert.ok(code.includes('get_fameverse_rankings_v2') && code.includes('record_daily_open'), 'Expected the built Fameverse application.')
+  assert.doesNotMatch(code, /cohost-(invite-accepted|invite-declined|request['"]|peer-list|offer['"]|answer['"]|ice-source|ice-target)|Request co-host|Leave co-host|Joining co-host/, 'Disabled release still contains executable co-host signaling or controls.')
+  console.log('Release allowed: co-host is disabled and the built app contains no co-host signaling or entry controls.')
+  process.exit(0)
+}
 const manifest = JSON.parse(readFileSync('docs/PHYSICAL_ACCEPTANCE.json', 'utf8'))
 const cohost = manifest?.cohost || {}
 const requiredChecks = [

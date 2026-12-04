@@ -1,15 +1,16 @@
 import { supabase } from './supabase.js'
+import {readFollowPages} from '../features/follows/readPages.js'
 
 export async function loadFollowNetwork(userId) {
   if (!userId) return { incoming: [], outgoing: [], profiles: [] }
 
-  const [{ data: incoming, error: incomingError }, { data: outgoing, error: outgoingError }] = await Promise.all([
-    supabase.from('follows').select('follower_id, created_at').eq('following_id', userId),
-    supabase.from('follows').select('following_id, created_at').eq('follower_id', userId),
+  const edges=(peer,owner)=>readFollowPages(peer,after=>{
+    const query=supabase.from('follows').select(peer+', created_at').eq(owner,userId).order(peer).limit(250)
+    return after===null?query:query.gt(peer,after)
+  })
+  const [incoming,outgoing] = await Promise.all([
+    edges('follower_id','following_id'),edges('following_id','follower_id'),
   ])
-
-  if (incomingError) throw incomingError
-  if (outgoingError) throw outgoingError
 
   const ids = [...new Set([
     ...(incoming || []).map((item) => item.follower_id),
@@ -18,12 +19,15 @@ export async function loadFollowNetwork(userId) {
 
   if (!ids.length) return { incoming: incoming || [], outgoing: outgoing || [], profiles: [] }
 
-  const { data: profiles, error: profilesError } = await supabase
+  const profiles=[]
+  for(let i=0;i<ids.length;i+=60){
+    const { data, error } = await supabase
     .from('profiles')
     .select('id, username, display_name, avatar_url')
-    .in('id', ids)
-
-  if (profilesError) throw profilesError
+    .in('id', ids.slice(i,i+60))
+    if(error)throw error
+    profiles.push(...(data||[]))
+  }
 
   return {
     incoming: incoming || [],

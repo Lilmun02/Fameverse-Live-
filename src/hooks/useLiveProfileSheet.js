@@ -32,7 +32,7 @@ export function useLiveProfileSheet(roomId = null) {
 
     Promise.all([
       loadLiveIdentity(userId),
-      loadLiveViewerIdentityStats(roomId, [userId]).catch(() => []),
+      roomId ? loadLiveViewerIdentityStats(roomId, [userId]).catch(() => []) : [],
     ])
       .then(([identity, roomStats]) => {
         if (!active) return
@@ -64,6 +64,7 @@ export function useLiveProfileSheet(roomId = null) {
     close,
     refresh,
     userId,
+    roomId,
     profile,
     status,
     isOpen: Boolean(userId),

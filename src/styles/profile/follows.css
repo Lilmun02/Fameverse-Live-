@@ -53,6 +53,9 @@
 }
 
 .profile-connections-list { display: grid; gap: 8px; }
+.profile-network-filters{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 14px}
+.profile-network-filters button{min-height:40px;padding:6px 12px;border:1px solid #554460;border-radius:20px;background:transparent;color:#d5c7dd;font:inherit;font-size:.74rem}
+.profile-network-filters button[aria-pressed=true]{background:#352041;border-color:#a66ac5;color:white}
 .profile-connection-row {
   display: grid;
   grid-template-columns: 38px minmax(0, 1fr) auto;

@@ -15,6 +15,7 @@ export default function SettingsHome({ session, openProfileMode, setSettingsDeta
 
       <div className="settings-section">
         <strong className="settings-section-title">Rules & legal</strong>
+        <button className="settings-row" onClick={() => setSettingsDetail('policyReview')}><span><b>Fameverse policy</b><small>Review the rules and your account’s decision</small></span><i>›</i></button>
         <button className="settings-row" onClick={() => setPolicyPage('terms')}><span><b>Terms of Service</b><small>Platform and account rules</small></span><i>›</i></button>
         <button className="settings-row" onClick={() => setPolicyPage('privacy')}><span><b>Privacy Policy</b><small>What the beta stores and uses</small></span><i>›</i></button>
         <button className="settings-row" onClick={() => setPolicyPage('use')}><span><b>Terms of Use</b><small>Responsible platform use</small></span><i>›</i></button>

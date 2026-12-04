@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { loadBetaWalletBalance, refillBetaWallet } from '../services/giftWallet.js'
 
-export function useGiftWallet({ userId, setToast }) {
+export function useGiftWallet({ userId, canRefill=false, setToast }) {
   const [balance, setBalance] = useState(0)
   const [ready, setReady] = useState(false)
 
@@ -37,6 +37,7 @@ export function useGiftWallet({ userId, setToast }) {
   }, [applyBalance, setToast, userId])
 
   const refill = useCallback(async (amount = 10000) => {
+    if(!canRefill)return null
     try {
       const nextBalance = await refillBetaWallet(amount)
       applyBalance(nextBalance)
@@ -47,12 +48,12 @@ export function useGiftWallet({ userId, setToast }) {
       setToast?.('Could not refill beta wallet')
       return null
     }
-  }, [applyBalance, setToast])
+  }, [applyBalance, setToast, canRefill])
 
   return {
     balance,
     ready,
     applyBalance,
-    refill,
+    refill:canRefill?refill:undefined,
   }
 }

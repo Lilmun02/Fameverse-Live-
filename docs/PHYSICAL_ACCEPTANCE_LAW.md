@@ -19,6 +19,8 @@ A source-code pattern check does not prove a user-visible behavior. Layout laws 
 ## Co-host release lock
 Co-host may not be promoted to `beta/vercel-ready` or a `release/**` branch until the physical acceptance manifest records a pass for the current co-host code fingerprint.
 
+A release excluding co-host can ship with the compile-time co-host switch off only when the production artifact passes the disabled-feature check. This does not mark physical acceptance passed. Re-enabling co-host restores the full physical acceptance requirement.
+
 Required physical checks:
 
 - Host can invite and viewer can accept.

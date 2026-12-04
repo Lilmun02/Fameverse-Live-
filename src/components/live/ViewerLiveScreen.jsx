@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import LiveGiftTray from '../gifts/LiveGiftTray.jsx'
+import Fameboard from '../discover/Fameboard.jsx'
+import {readFameboard} from '../../services/discovery/fameboard.js'
 import CohostInvitePrompt from './CohostInvitePrompt.jsx'
 import CohostVideoTile from './CohostVideoTile.jsx'
 import LiveChat from './LiveChat.jsx'
 import LiveProfileSheet from './LiveProfileSheet.jsx'
 import LiveViewerSheet from './LiveViewerSheet.jsx'
-import { useCohostViewer } from '../../hooks/useCohostViewer.js'
+import { useCohostViewer } from '../../hooks/releaseCohost.js'
+import { COHOST_ENABLED } from '../../config/cohostRelease.js'
 import { useLiveProfileSheet } from '../../hooks/useLiveProfileSheet.js'
 import { useLiveTapTotals } from '../../hooks/useLiveTapTotals.js'
 import { useLiveViewer } from '../../hooks/useLiveViewer.js'
@@ -29,6 +32,7 @@ export default function ViewerLiveScreen({ room, onClose, followNetwork, shareRo
   const particleTimersRef = useRef(new Set())
   const [needsPlay, setNeedsPlay] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
+  const [board,setBoard]=useState(false)
   const [viewerSheetOpen, setViewerSheetOpen] = useState(false)
   const [cohostCameraOn, setCohostCameraOn] = useState(true)
   const profileSheet = useLiveProfileSheet(room?.id || null)
@@ -160,18 +164,20 @@ export default function ViewerLiveScreen({ room, onClose, followNetwork, shareRo
         {!ended && <div className="fv-viewer-live-chat-layer" onPointerDown={stopLiveTap}><LiveChat liveMessages={liveMessages} commentText={commentText} setCommentText={setCommentText} submitComment={submitComment} onGiftClick={openGiftTray} onOpenIdentity={profileSheet.open} /></div>}
         {!ended && <div className="fv-viewer-live-more" onPointerDown={stopLiveTap}>
           {menuOpen && <div className="fv-viewer-live-menu" role="menu" aria-label="Live options">
-            {isSelfCohost ? <>
+            <button type="button" role="menuitem" onClick={()=>{setBoard(true);setMenuOpen(false)}}><b>Ranks</b></button>
+            {COHOST_ENABLED && (isSelfCohost ? <>
               <button type="button" role="menuitem" onPointerDown={stopLiveTap} onClick={toggleCohostCamera}><span aria-hidden="true">{cohostCameraOn ? '◉' : '○'}</span><b>{cohostCameraOn ? 'Turn camera off' : 'Turn camera on'}</b></button>
               <button type="button" role="menuitem" onPointerDown={stopLiveTap} onClick={leaveCohost}><span aria-hidden="true">◫</span><b>Leave co-host</b></button>
-            </> : <button type="button" role="menuitem" onPointerDown={stopLiveTap} onClick={requestCohost} disabled={cohost.status !== 'idle' || Boolean(cohost.activeCohost) || Boolean(cohost.incomingInvite)}><span aria-hidden="true">◫</span><b>{cohost.activeCohost && cohost.status === 'idle' ? 'Co-host occupied' : cohostMenuLabel}</b></button>}
+            </> : <button type="button" role="menuitem" onPointerDown={stopLiveTap} onClick={requestCohost} disabled={cohost.status !== 'idle' || Boolean(cohost.activeCohost) || Boolean(cohost.incomingInvite)}><span aria-hidden="true">◫</span><b>{cohost.activeCohost && cohost.status === 'idle' ? 'Co-host occupied' : cohostMenuLabel}</b></button>)}
             <button type="button" role="menuitem" onPointerDown={stopLiveTap} onClick={shareLive}><span aria-hidden="true">↗</span><b>Share Live</b></button>
           </div>}
           <button type="button" className="fv-viewer-live-f-menu" aria-label="Open Fameverse Live menu" aria-expanded={menuOpen} onPointerDown={stopLiveTap} onClick={() => setMenuOpen((open) => !open)}>F</button>
         </div>}
       </div>
-      <CohostInvitePrompt invite={cohost.incomingInvite} hostName={hostName} onAccept={cohost.acceptInvite} onDecline={cohost.declineInvite} />
+      {COHOST_ENABLED && <CohostInvitePrompt invite={cohost.incomingInvite} hostName={hostName} onAccept={cohost.acceptInvite} onDecline={cohost.declineInvite} />}
       <LiveViewerSheet open={viewerSheetOpen} onClose={() => setViewerSheetOpen(false)} roomId={room?.id || null} viewers={relay.viewerRoster} onOpenIdentity={openViewerProfile} />
       <LiveProfileSheet sheet={profileSheet} currentUserId={currentUserId} followNetwork={followNetwork} />
+      {board&&<Fameboard load={readFameboard} onClose={()=>setBoard(false)}/>}
       <LiveGiftTray open={giftTrayOpen} onClose={() => setGiftTrayOpen(false)} coins={coins} sendGift={sendGift} addTestCoins={addTestCoins} />
     </section>
   )

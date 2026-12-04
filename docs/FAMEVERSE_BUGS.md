@@ -2,6 +2,8 @@
 
 This file is the single bug registry for Fameverse. Bugs are never deleted from history. A bug may be closed, locked, or reopened, but its ID and record remain here so recurrence can be measured over time.
 
+Profile UI amendment (2026-12-04): the three-counter layout historically recorded in FVB-007 is superseded for the PWA. Owner, visitor and in-Live profiles show Following, then Followers. Friends is the follow-button state for mutual follows, not a third count. This does not change gifter progression, room activity, or follow permissions.
+
 ## Bug Spray Law
 
 **VERIFY → TRACE → SPRAY → LOCK ’EM UP FOREVER.**

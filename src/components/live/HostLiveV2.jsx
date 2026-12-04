@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
+import Fameboard from '../discover/Fameboard.jsx'
+import {readFameboard} from '../../services/discovery/fameboard.js'
 import { gifts as giftCatalog } from '../../config/gifts.js'
 import { useLiveProfileSheet } from '../../hooks/useLiveProfileSheet.js'
 import LiveGiftTray from '../gifts/LiveGiftTray.jsx'
 import CohostSheet from './CohostSheet.jsx'
+import { COHOST_ENABLED } from '../../config/cohostRelease.js'
 import CohostVideoTile from './CohostVideoTile.jsx'
 import EndLiveSummaryPanel from './EndLiveSummaryPanel.jsx'
 import LiveProfileSheet from './LiveProfileSheet.jsx'
@@ -40,7 +43,7 @@ function ViewerIcon() {
   )
 }
 
-export default function HostLiveV2({
+export default function HostLiveV2({ roomId,
   isLive,
   mediaStream,
   cameraOff,
@@ -79,9 +82,10 @@ export default function HostLiveV2({
   followNetwork,
 }) {
   const [fMenuOpen, setFMenuOpen] = useState(false)
+  const [board,setBoard]=useState(false)
   const [viewerSheetOpen, setViewerSheetOpen] = useState(false)
   const chatRef = useRef(null)
-  const profileSheet = useLiveProfileSheet()
+  const profileSheet = useLiveProfileSheet(roomId)
   const cohostStream = cohost?.remoteStream || null
 
   useEffect(() => {
@@ -186,10 +190,11 @@ export default function HostLiveV2({
 
       {fMenuOpen && (
         <div className="fv2-f-menu" role="menu" aria-label="F menu">
+          <button type="button" onClick={()=>{setBoard(true);setFMenuOpen(false)}}>Ranks</button>
           <button type="button" onClick={flipCamera}>Flip camera</button>
           <button type="button" onClick={toggleMic}>{micMuted ? 'Unmute mic' : 'Mute mic'}</button>
           <button type="button" onClick={toggleCamera}>{cameraOff ? 'Turn camera on' : 'Turn camera off'}</button>
-          <button type="button" onClick={() => { setFMenuOpen(false); setCohostTrayOpen(true) }}>Co-host</button>
+          {COHOST_ENABLED && <button type="button" onClick={() => { setFMenuOpen(false); setCohostTrayOpen(true) }}>Co-host</button>}
         </div>
       )}
 
@@ -206,7 +211,8 @@ export default function HostLiveV2({
 
       <LiveViewerSheet open={viewerSheetOpen} onClose={() => setViewerSheetOpen(false)} viewers={cohost?.viewers || []} onOpenIdentity={(userId) => { setViewerSheetOpen(false); profileSheet.open(userId) }} />
       <LiveProfileSheet sheet={profileSheet} currentUserId={currentUserId} followNetwork={followNetwork} />
-      <CohostSheet
+      {board&&<Fameboard load={readFameboard} onClose={()=>setBoard(false)}/>}
+      {COHOST_ENABLED && <CohostSheet
         open={cohostTrayOpen}
         onClose={() => setCohostTrayOpen(false)}
         shareRoom={shareRoom}
@@ -219,7 +225,7 @@ export default function HostLiveV2({
         onAccept={cohost?.acceptRequest}
         onDecline={cohost?.declineRequest}
         onEndCohost={cohost?.endCohost}
-      />
+      />}
       <LiveGiftTray open={giftTrayOpen} onClose={() => setGiftTrayOpen(false)} coins={coins} sendGift={sendGift} addTestCoins={addTestCoins} />
     </section>
   )
