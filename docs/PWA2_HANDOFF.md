@@ -64,6 +64,7 @@ Read this before starting any new session. Update it after every milestone.
 | Settings account/privacy | `9245d9e` | verify pass; 18/18 Playwright mobile |
 | M5 vendor split + asset caching | `c8a9389` | verify pass (24 unit); 18/18 Playwright mobile |
 | Follower RLS SQL recorded + wallet audit | `0900934` | docs/SQL only; verify pass |
+| Production deploy (owner-approved 2026-12-04 11:52 EST) | `9b7df35` | dpl_7hBTf1kfxBU6Zb9K4UjKdgFSAiqt on fameverse-pwa.vercel.app; served hashes = local build; verify pass; 18/18 Playwright mobile. Rollback: dpl_HyMKdVsYNiqrVCJ1ggdzMeb4tJZb |
 
 ## Next executable tasks
 

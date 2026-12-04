@@ -43,4 +43,4 @@ Automated-only items are never LOCKED. Physical acceptance is owner-only on real
 - [blocked] Android Chrome + iPhone Safari installed PWA (owner)
 
 ## M8 Release readiness
-- [blocked] Production deployment awaits owner approval
+- [done] Production deployment: dpl_7hBTf1kfxBU6Zb9K4UjKdgFSAiqt (owner-approved); physical phone acceptance still pending
