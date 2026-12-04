@@ -1,7 +1,7 @@
 /* FAM 1.1 Home: social surface, not a dashboard. */
 .fv-home {
   min-height: 100dvh;
-  padding: max(16px, env(safe-area-inset-top)) 18px 104px;
+  padding: 16px 18px 104px;
   background: var(--fv-bg);
 }
 .fv-home-topbar { display:flex; align-items:center; justify-content:space-between; gap:12px; }

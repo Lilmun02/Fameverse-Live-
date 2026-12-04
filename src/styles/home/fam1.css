@@ -2,7 +2,7 @@
 
 .community-home-shell {
   min-height: 100dvh;
-  padding: max(18px, env(safe-area-inset-top)) 6px 118px;
+  padding: 18px 6px 118px;
   color: #fff;
 }
 

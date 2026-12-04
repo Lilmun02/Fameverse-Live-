@@ -1,6 +1,6 @@
 .fv-live-setup {
   min-height: 100dvh;
-  padding: max(18px, env(safe-area-inset-top)) 18px 112px;
+  padding: 18px 18px 112px;
   background:
     radial-gradient(circle at 82% 8%, rgba(146, 69, 255, .09), transparent 18rem),
     #07070a;

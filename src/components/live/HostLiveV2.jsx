@@ -136,10 +136,12 @@ export default function HostLiveV2({ roomId,
       </div>
 
       <header className="fv2-topbar">
-        <button type="button" className="fv2-identity" onClick={() => profileSheet.open(currentUserId)}>
-          <span className="fv2-avatar">
-            {avatarUrl ? <img src={avatarUrl} alt="" /> : <span>{initial}</span>}
-          </span>
+        <div className="fv2-identity">
+          <button type="button" className="fv2-avatar-button" onClick={() => profileSheet.open(currentUserId)} aria-label={`Open ${displayName} profile`}>
+            <span className="fv2-avatar">
+              {avatarUrl ? <img src={avatarUrl} alt="" /> : <span>{initial}</span>}
+            </span>
+          </button>
           <span className="fv2-identity-copy">
             <span className="fv2-name-row">
               <strong>{displayName}</strong>
@@ -148,7 +150,7 @@ export default function HostLiveV2({ roomId,
             </span>
             <small>{liveSetup.active?.title || 'Live session'}</small>
           </span>
-        </button>
+        </div>
 
         <div className="fv2-top-actions">
           <button type="button" className="fv2-stats" onClick={() => setViewerSheetOpen(true)} aria-label={`${tapCount} Fame taps and ${viewerCount} viewers`}>
@@ -175,14 +177,14 @@ export default function HostLiveV2({ roomId,
                   aria-label={canOpenProfile ? `Open ${item.user} profile` : undefined}
                 >
                   <span className="fv2-chat-avatar">{initialFor(item.user)}</span>
-                  <span className="fv2-chat-copy">
-                    <span className="fam-chat-identity">
-                      <strong>{item.user}</strong>
-                      {level > 1 && <span className="fam-gifter-level" aria-label={`Gift level ${level}`}>Lv. {level}</span>}
-                    </span>
-                    <span className="fv2-chat-text">{item.text}</span>
-                  </span>
                 </button>
+                <span className="fv2-chat-copy">
+                  <span className="fam-chat-identity">
+                    <strong>{item.user}</strong>
+                    {level > 1 && <span className="fam-gifter-level" aria-label={`Gift level ${level}`}>Lv. {level}</span>}
+                  </span>
+                  <span className="fv2-chat-text">{item.text}</span>
+                </span>
               </div>
             )
           })}

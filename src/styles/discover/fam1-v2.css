@@ -2,7 +2,7 @@
 
 .fv-discover {
   min-height: 100dvh;
-  padding: max(16px, env(safe-area-inset-top)) 14px 108px;
+  padding: 16px 14px 108px;
   background:
     radial-gradient(circle at 82% 4%, rgba(126, 48, 222, .13), transparent 18rem),
     linear-gradient(180deg, #08040d 0%, #07040b 52%, #050308 100%);

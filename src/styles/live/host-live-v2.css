@@ -241,6 +241,7 @@
   max-width: 100%;
   display: flex;
   align-items: flex-start;
+  gap: 9px;
   padding: 2px;
   border: 0;
   background: transparent;
@@ -413,3 +414,6 @@
 }
 .fv2-chat-copy .fam-chat-identity strong { color: #fff; font-size: 13px; }
 .fv2-chat-copy .fam-gifter-level { padding: 2px 7px; border: .8px solid #af6dff; border-radius: 999px; background: #6e32b9; color: #fff; font-size: 9px; font-weight: 900; }
+
+/* Native parity: only the host avatar opens the profile; name and LIVE badge are inert. */
+.fv2-avatar-button { flex: 0 0 auto; padding: 0; border: 0; border-radius: 50%; background: transparent; color: inherit; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }

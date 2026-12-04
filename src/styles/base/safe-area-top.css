@@ -1,6 +1,11 @@
-/* Owner defect Dec 4: content scrolled under the translucent iPhone status bar
-   and looked blurry/cut off. An opaque band now covers the safe-area top on every
-   non-Live screen. Live rooms stay full-bleed (native parity). */
+/* Owner defect Dec 4: pages started underneath the iPhone status bar (blurry,
+   cut off headers). Every non-Live screen now begins below the real status-bar
+   inset, and an opaque band covers that inset while content scrolls.
+   Live rooms stay full-bleed (native parity). */
+.app-shell:not(.live-app-shell) > main {
+  padding-top: calc(env(safe-area-inset-top, 0px) + 6px);
+}
+
 body::after {
   content: '';
   position: fixed;

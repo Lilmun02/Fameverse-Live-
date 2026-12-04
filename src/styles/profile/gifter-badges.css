@@ -187,7 +187,7 @@
 
 .fv-gifter-gallery {
   min-height: 100dvh;
-  padding: max(24px, env(safe-area-inset-top)) 18px 48px;
+  padding: 24px 18px 48px;
   background: radial-gradient(circle at 50% -10%, rgba(139,54,224,.18), transparent 34rem), #07060a;
   color: #fff;
 }
