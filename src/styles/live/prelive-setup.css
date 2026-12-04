@@ -199,3 +199,5 @@
 @media (max-width: 370px) {
   .fv-wishlist-grid { grid-template-columns: 1fr; }
 }
+.fv-wishlist-symbol.fv-gift-poster-shell { overflow: hidden; }
+.fv-wishlist-symbol.fv-gift-poster-shell img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }

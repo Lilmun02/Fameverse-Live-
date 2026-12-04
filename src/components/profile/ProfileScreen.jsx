@@ -11,6 +11,9 @@ import PolicyReview from '../settings/PolicyReview.jsx'
 import GiftBadgesSettings from '../settings/GiftBadgesSettings.jsx'
 import NotificationSettings from '../settings/NotificationSettings.jsx'
 import LivePreferences from '../settings/LivePreferences.jsx'
+import CoinStore from '../settings/CoinStore.jsx'
+import FirstVerse from '../settings/FirstVerse.jsx'
+import { loadAccountRole, isPrivilegedIdentityRole } from '../../services/accountRoles.js'
 
 const EMPTY_GIFTER_STATS = Object.freeze({ totalCoinsSent: 0, giftCount: 0, level: 1 })
 
@@ -43,6 +46,7 @@ export default function ProfileScreen({
 }) {
   const [gifterStats, setGifterStats] = useState(EMPTY_GIFTER_STATS)
 
+  useEffect(() => { window.scrollTo(0, 0) }, [settingsDetail])
   useEffect(() => {
     let active = true
     loadGifterStats(profile?.id)
@@ -54,6 +58,13 @@ export default function ProfileScreen({
       })
     return () => { active = false }
   }, [profile?.id])
+
+  const [isOwner, setIsOwner] = useState(false)
+  useEffect(() => {
+    let active = true
+    loadAccountRole(session?.user?.id).then((role) => { if (active) setIsOwner(isPrivilegedIdentityRole(role)) }).catch(() => {})
+    return () => { active = false }
+  }, [session?.user?.id])
 
   const openProfileMode = (mode) => {
     setPolicyPage(null)
@@ -117,6 +128,8 @@ export default function ProfileScreen({
   if (settingsDetail==='policyReview')return <PolicyReview key={session.user.id} userId={session.user.id} onBack={()=>setSettingsDetail(null)}/>
   if (settingsDetail==='notifications') return <NotificationSettings onBack={()=>setSettingsDetail(null)} onOpenInbox={()=>setTab('inbox')}/>
   if (settingsDetail==='livePreferences') return <LivePreferences key={session.user.id} userId={session.user.id} onSaved={liveSetup?.applySaved} onBack={()=>setSettingsDetail(null)}/>
+  if (settingsDetail==='coinStore') return <CoinStore key={session.user.id} userId={session.user.id} onBack={()=>setSettingsDetail(null)}/>
+  if (settingsDetail==='firstVerse') return <FirstVerse isOwner={isOwner} onBack={()=>setSettingsDetail(null)} onReviewPolicy={()=>setSettingsDetail('policyReview')}/>
   if (settingsDetail==='giftBadges') return <GiftBadgesSettings gifterStats={gifterStats} onBack={()=>setSettingsDetail(null)}/>
   if (settingsDetail) return <SettingsDetail type={settingsDetail} email={session.user.email} recovery={recovery} onBack={() => setSettingsDetail(null)} />
 
@@ -124,8 +137,8 @@ export default function ProfileScreen({
     <SettingsHome
       session={session}
       openProfileMode={openProfileMode}
+      isOwner={isOwner}
       setSettingsDetail={setSettingsDetail}
-      setPolicyPage={setPolicyPage}
       signOut={signOut}
     />
   )

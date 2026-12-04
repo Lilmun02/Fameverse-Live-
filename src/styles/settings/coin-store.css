@@ -1,0 +1,21 @@
+.fv-coin-refresh { font-size: 22px !important; }
+.fv-coin-hero { display: grid; gap: 6px; padding: 20px; border: 1px solid #5a3a6e; border-radius: 24px; background: linear-gradient(135deg, #2d173a, #120c17); }
+.fv-coin-hero span { color: #b8abbd; font-size: 12px; font-weight: 800; }
+.fv-coin-hero strong { font-size: 34px; font-weight: 950; letter-spacing: -.02em; }
+.fv-coin-hero div { display: flex; gap: 8px; align-items: center; }
+.fv-coin-hero em { padding: 3px 8px; border-radius: 999px; background: #3b1f4d; color: #e2bfff; font-size: 9px; font-style: normal; font-weight: 900; letter-spacing: 1px; }
+.fv-coin-hero small { color: #9e91a5; font-size: 11px; }
+.fv-coin-head { display: flex; justify-content: space-between; align-items: center; margin: 24px 4px 6px; }
+.fv-coin-head b { font-size: 16px; font-weight: 900; }
+.fv-coin-head i { padding: 3px 8px; border-radius: 999px; background: #1f1a24; color: #c9b6d4; font-size: 9px; font-style: normal; font-weight: 900; letter-spacing: 1px; }
+.fv-coin-copy, .fv-coin-legal { margin: 0 4px 12px; color: #8e858f; font-size: 12px; line-height: 1.45; }
+.fv-coin-legal { margin-top: 18px; text-align: center; font-size: 10px; color: #817785; }
+.fv-coin-notice { margin: 12px 0; padding: 12px 14px; border: 1px solid #3a2d40; border-radius: 16px; background: #151417; color: #e6dfe9; font-size: 13px; line-height: 1.4; }
+.fv-coin-packs { display: grid; gap: 10px; }
+.fv-coin-pack { display: flex; align-items: center; gap: 12px; padding: 14px; border: 1px solid #2c242f; border-radius: 20px; background: #151417; }
+.fv-coin-gem { width: 42px; height: 42px; flex: 0 0 42px; display: grid; place-items: center; border-radius: 50%; background: linear-gradient(135deg, #a35cff, #5b1fa6); color: #fff; font-weight: 950; font-style: italic; }
+.fv-coin-pack-copy { flex: 1; min-width: 0; }
+.fv-coin-pack-copy b { display: block; font-size: 17px; font-weight: 950; }
+.fv-coin-pack-copy small { color: #9e91a5; font-size: 12px; }
+.fv-coin-pack button { min-width: 82px; min-height: 40px; border: 0; border-radius: 14px; background: linear-gradient(135deg, #9b4dff, #6b22c7); color: #fff; font: inherit; font-weight: 900; }
+.fv-coin-pack button:disabled { opacity: .45; }

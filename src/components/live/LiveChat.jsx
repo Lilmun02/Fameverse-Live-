@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { visibleChat } from '../../services/live/giftChatText.js'
 
 function initialFor(user) {
   return String(user || 'F').trim().charAt(0).toUpperCase() || 'F'
@@ -37,7 +38,7 @@ export default function LiveChat({
     <>
       {liveMessages.length > 0 && (
         <div ref={chatScrollRef} className="fam-chat-stack fv-live-chat-feed" aria-label="Live comments">
-          {liveMessages.map((item) => {
+          {visibleChat(liveMessages).map((item) => {
             const identityEnabled = Boolean(item.userId && onOpenIdentity)
             const level = Math.max(1, Number(item.gifterLevel || 1))
 
@@ -58,7 +59,7 @@ export default function LiveChat({
                         <span className="fam-gifter-level" aria-label={`Gift level ${level}`}>Lv. {level}</span>
                         <strong>{item.user}</strong>
                       </span>
-                      <small>{giftCountLabel(item.quantity)}</small>
+                      <small>{item.text || giftCountLabel(item.quantity)}</small>
                     </span>
                     <span className="fv-gifter-bubble-chevron" aria-hidden="true">›</span>
                   </button>

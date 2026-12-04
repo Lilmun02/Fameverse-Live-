@@ -71,7 +71,7 @@ test('signed-in Settings sends a password reset to the account email',async({pag
   await page.getByRole('button',{name:'Sign in',exact:true}).click()
   await page.getByRole('navigation',{name:'Primary'}).getByRole('button',{name:'Profile',exact:true}).click()
   await page.getByRole('button',{name:'Settings',exact:true}).click()
-  await page.getByRole('button',{name:/Account details/}).click()
+  await page.getByRole('button',{name:/Account & security/}).click()
   await expect(page.getByText('Security controls expand before public testing')).toHaveCount(0)
   await page.getByRole('button',{name:'Send password reset email'}).click()
   await expect(page.getByText(/check your email/)).toBeVisible()

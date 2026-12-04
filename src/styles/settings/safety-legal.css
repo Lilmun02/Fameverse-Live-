@@ -1,0 +1,32 @@
+/* Native FameversePolicyScreen palette and geometry (Build 48). */
+.fv-legal-screen { min-height: 100dvh; padding: calc(env(safe-area-inset-top) + 4px) 18px calc(env(safe-area-inset-bottom) + 110px); background: #000; color: #fff; }
+.fv-legal-bar { position: sticky; top: env(safe-area-inset-top); z-index: 5; display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; min-height: 52px; margin: 0 -18px 12px; padding: 0 8px; background: #000; }
+.fv-legal-bar h2 { margin: 0; text-align: center; font-size: 18px; font-weight: 900; letter-spacing: 0; }
+.fv-legal-bar button { width: 44px; height: 44px; border: 0; background: transparent; color: #fff; font-size: 30px; line-height: 1; }
+.fv-legal-hero { display: flex; gap: 13px; padding: 18px; border: 1px solid #4a3056; border-radius: 22px; background: linear-gradient(135deg, #271334, #130d17); }
+.fv-legal-hero i { color: #c47cff; font-size: 26px; font-style: normal; line-height: 1; }
+.fv-legal-hero strong { display: block; font-size: 17px; font-weight: 900; }
+.fv-legal-hero small { display: block; margin-top: 5px; color: #b2a6b6; font-size: 12px; line-height: 1.4; }
+.fv-legal-label { display: block; margin: 24px 0 8px 4px; color: #8e8192; font-size: 11px; font-weight: 900; letter-spacing: 1.15px; }
+.fv-legal-group { overflow: hidden; border: 1px solid #2c242f; border-radius: 22px; background: #151417; }
+.fv-legal-row { width: 100%; display: flex; align-items: center; gap: 12px; padding: 14px 12px 14px 15px; border: 0; background: transparent; color: #fff; text-align: left; font: inherit; }
+.fv-legal-row + .fv-legal-row { border-top: 1px solid #221c25; }
+.fv-legal-row i { width: 40px; height: 40px; flex: 0 0 40px; display: grid; place-items: center; border-radius: 13px; background: #291833; color: #c783ff; font-size: 18px; font-style: normal; }
+.fv-legal-row span { flex: 1; min-width: 0; }
+.fv-legal-row b { display: block; font-size: 15px; font-weight: 900; }
+.fv-legal-row small { display: block; margin-top: 3px; color: #8e858f; font-size: 11px; }
+.fv-legal-row em { color: #8e858f; font-style: normal; font-size: 22px; }
+.fv-legal-status { display: grid; gap: 10px; padding: 16px; }
+.fv-legal-status p { margin: 0; font-size: 14px; font-weight: 800; line-height: 1.4; }
+.fv-legal-status p.is-accepted { color: #9ff0bd; }
+.fv-legal-status p.is-declined { color: #ffb4c0; }
+.fv-legal-status small { color: #8e858f; font-size: 12px; line-height: 1.4; }
+.fv-legal-check { display: flex; gap: 10px; align-items: center; font-size: 14px; font-weight: 700; }
+.fv-legal-check input { width: 20px; height: 20px; accent-color: #b05cff; }
+.fv-legal-primary, .fv-legal-secondary { min-height: 48px; border-radius: 16px; font: inherit; font-weight: 900; }
+.fv-legal-primary { border: 0; background: linear-gradient(135deg, #9b4dff, #6b22c7); color: #fff; }
+.fv-legal-primary:disabled { opacity: .45; }
+.fv-legal-secondary { border: 1px solid #3a2d40; background: transparent; color: #d9cde2; }
+.fv-legal-doc p { margin: 0 0 16px; color: #e6dfe9; font-size: 15px; line-height: 1.6; }
+.fv-legal-doc h3 { margin: 0 0 4px; font-size: 1.15rem; font-weight: 800; color: #fff; }
+.fv-legal-doc > small { display: block; margin-bottom: 14px; color: rgba(255,255,255,.55); font-size: .75rem; letter-spacing: .04em; }

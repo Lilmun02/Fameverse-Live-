@@ -1,45 +1,109 @@
-import {useEffect,useState} from 'react'
-import {supabase} from '../../services/supabase.js'
-import {policyDocuments} from '../../config/nativePolicyDocuments.js'
+import { useEffect, useState } from 'react'
+import { supabase } from '../../services/supabase.js'
+import { policyDocuments } from '../../config/nativePolicyDocuments.js'
 
-const version='2026-10'
-export default function PolicyReview({userId,onBack}){
-  const [record,setRecord]=useState(null),[busy,setBusy]=useState(false),[agree,setAgree]=useState(false),[error,setError]=useState(''),[retry,setRetry]=useState(0)
-  async function read(){
-    const {data,error}=await supabase.rpc('get_my_fameverse_policy_status',{p_policy_version:version})
-    if(error)throw error
-    const row=data?.[0]
-    if(row&&(row.user_id!==userId||row.policy_version!==version))throw Error('Policy account mismatch')
-    return row||{decision:'not-started'}
+// Native parity: FameversePolicyScreen ("Safety & legal") + consent status, Build 48.
+const version = '2026-10'
+const rows = [
+  ['Terms of Use', 'Rules for using Fameverse', '§'],
+  ['Privacy Notice', 'How beta information is used', '◐'],
+  ['Community Standards', 'What Fameverse will and will not tolerate', '◎'],
+  ['Creator Beta Terms', 'Live, monetization and payout responsibilities', '▶'],
+]
+
+function statusLabel(record) {
+  if (!record) return ''
+  if (record.decision === 'accepted') return 'Signed — thank you. You will not be asked again for this version.'
+  if (record.decision === 'declined') return 'Declined — hosting, coin purchases, gifts and badges are restricted.'
+  if (record.decision === 'not-started') return 'No policy notice on this account yet.'
+  return 'Awaiting your signature.'
+}
+
+export default function PolicyReview({ userId, onBack }) {
+  const [record, setRecord] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [agree, setAgree] = useState(false)
+  const [error, setError] = useState('')
+  const [retry, setRetry] = useState(0)
+  const [doc, setDoc] = useState(null)
+
+  async function read() {
+    const { data, error: rpcError } = await supabase.rpc('get_my_fameverse_policy_status', { p_policy_version: version })
+    if (rpcError) throw rpcError
+    const row = data?.[0]
+    if (row && (row.user_id !== userId || row.policy_version !== version)) throw Error('Policy account mismatch')
+    return row || { decision: 'not-started' }
   }
-  useEffect(()=>{
-    let active=true;setRecord(null);setError('');setAgree(false)
-    read().then(row=>{if(active)setRecord(row)}).catch(()=>{if(active)setError('Could not verify policy status.')})
-    return ()=>{active=false}
-  },[userId,retry])
-  async function save(decision){
-    if(busy||!record||(decision==='accepted'&&(!agree||record.requires_support)))return
-    setBusy(true);setError('')
-    try{
-      const {data:auth,error:authError}=await supabase.auth.getUser()
-      if(authError||auth?.user?.id!==userId)throw Error('session')
-      const {error}=await supabase.from('policy_acceptances').upsert({user_id:userId,policy_version:version,decision},{onConflict:'user_id,policy_version',ignoreDuplicates:decision==='unsigned'})
-      if(error)throw error
-      const verified=await read()
-      if(verified.decision!==decision)throw Error('unconfirmed')
-      setRecord(verified);setAgree(false)
-    }catch{setRecord(null);setError('Decision not confirmed. Check your account status before retrying.')}finally{setBusy(false)}
+
+  useEffect(() => { window.scrollTo(0, 0) }, [doc])
+
+  useEffect(() => {
+    let active = true
+    setRecord(null); setError(''); setAgree(false)
+    read().then((row) => { if (active) setRecord(row) }).catch(() => { if (active) setError('Could not verify policy status.') })
+    return () => { active = false }
+  }, [userId, retry])
+
+  async function save(decision) {
+    if (busy || !record || (decision === 'accepted' && (!agree || record.requires_support))) return
+    setBusy(true); setError('')
+    try {
+      const { data: auth, error: authError } = await supabase.auth.getUser()
+      if (authError || auth?.user?.id !== userId) throw Error('session')
+      const { error: saveError } = await supabase.from('policy_acceptances').upsert(
+        { user_id: userId, policy_version: version, decision },
+        { onConflict: 'user_id,policy_version', ignoreDuplicates: decision === 'unsigned' },
+      )
+      if (saveError) throw saveError
+      const verified = await read()
+      if (verified.decision !== decision) throw Error('unconfirmed')
+      setRecord(verified); setAgree(false)
+    } catch {
+      setRecord(null); setError('Decision not confirmed. Check your account status before retrying.')
+    } finally { setBusy(false) }
   }
-  return <section className="panel full-panel account-panel"><button className="account-back" onClick={onBack}>← Settings</button><h2>Fameverse policy</h2><p>Version {version}. Review the rules before choosing whether to agree.</p>
-    {policyDocuments.map(doc=>{const [title,...body]=doc.split('\n\n');return <details key={title}><summary>{title}</summary>{body.map(p=><p key={p}>{p}</p>)}</details>})}
-    {error&&<p role="alert">{error} <button onClick={()=>setRetry(n=>n+1)}>Check again</button></p>}
-    {!record&&!error&&<p role="status">Checking your account…</p>}
-    {record&&<p role="status">{record.decision==='not-started'?'No policy notice on this account yet.':'Account status: '+record.decision}</p>}
-    {record?.decision==='not-started'?<><p>Starting your review begins the server’s 10-day notice period. It does not record agreement.</p><button disabled={busy} onClick={()=>save('unsigned')}>Start policy review</button></>:record?.requires_support?<p>The notice period has expired. Contact Fameverse support for review.</p>:record&&record.decision!=='accepted'&&<div className="settings-section">
-      {record.notice_ends_at&&<p>Notice deadline: {new Date(record.notice_ends_at).toLocaleString()}</p>}
-      <label><input type="checkbox" checked={agree} onChange={e=>setAgree(e.target.checked)}/> I have read and agree to these policies</label>
-      <button disabled={busy||!agree} onClick={()=>save('accepted')}>Accept policy</button>
-      {record.decision!=='declined'&&<><small>Declining restricts features such as Go Live.</small><button disabled={busy} onClick={()=>save('declined')}>Decline agreement</button></>}
-    </div>}
-  </section>
+
+  if (doc !== null) {
+    const [title, ...body] = policyDocuments[doc].split('\n\n')
+    return (
+      <section className="fv-legal-screen">
+        <header className="fv-legal-bar"><button type="button" onClick={() => setDoc(null)} aria-label="Back to Safety & legal">‹</button><h2>{rows[doc][0]}</h2><span /></header>
+        <article className="fv-legal-doc"><h3>{title}</h3><small>Version {version}</small>{body.map((p) => <p key={p}>{p}</p>)}</article>
+      </section>
+    )
+  }
+
+  const needsDecision = record && !['accepted', 'not-started'].includes(record.decision) && !record.requires_support
+  return (
+    <section className="fv-legal-screen">
+      <header className="fv-legal-bar"><button type="button" onClick={onBack} aria-label="Back to Settings">‹</button><h2>Safety &amp; legal</h2><span /></header>
+      <div className="fv-legal-hero">
+        <i aria-hidden="true">⛨</i>
+        <div><strong>Know the rules before you go live</strong><small>Fameverse policy, privacy, community safety and creator beta terms live here.</small></div>
+      </div>
+      <span className="fv-legal-label">FAMEVERSE POLICIES</span>
+      <div className="fv-legal-group">
+        {rows.map(([title, subtitle, icon], index) => (
+          <button type="button" key={title} className="fv-legal-row" onClick={() => setDoc(index)}>
+            <i aria-hidden="true">{icon}</i><span><b>{title}</b><small>{subtitle}</small></span><em aria-hidden="true">›</em>
+          </button>
+        ))}
+      </div>
+      <span className="fv-legal-label">YOUR AGREEMENT · VERSION {version}</span>
+      <div className="fv-legal-group fv-legal-status">
+        {error && <p role="alert">{error} <button type="button" onClick={() => setRetry((n) => n + 1)}>Check again</button></p>}
+        {!record && !error && <p role="status">Checking your account…</p>}
+        {record && <p role="status" className={`is-${record.decision}`}>{statusLabel(record)}</p>}
+        {record?.decision === 'not-started' && <><small>Starting your review begins the server’s 10-day notice period. It does not record agreement.</small><button type="button" className="fv-legal-primary" disabled={busy} onClick={() => save('unsigned')}>Start policy review</button></>}
+        {record?.requires_support && <small>The notice period has expired. Contact Fameverse support for review.</small>}
+        {needsDecision && <>
+          {record.notice_ends_at && <small>Notice deadline: {new Date(record.notice_ends_at).toLocaleString()}</small>}
+          <label className="fv-legal-check"><input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} /> I have read and agree to these policies</label>
+          <button type="button" className="fv-legal-primary" disabled={busy || !agree} onClick={() => save('accepted')}>Accept policy</button>
+          {record.decision !== 'declined' && <button type="button" className="fv-legal-secondary" disabled={busy} onClick={() => save('declined')}>Decline agreement</button>}
+          {record.decision !== 'declined' && <small>Declining restricts features such as Go Live.</small>}
+        </>}
+      </div>
+    </section>
+  )
 }

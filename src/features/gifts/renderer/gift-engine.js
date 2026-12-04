@@ -94,6 +94,7 @@ function destroyActiveScene() {
   clearTimeout(activeGift.timer)
   if (activeGift.video) {
     activeGift.video.onended = null
+    clearInterval(activeGift.watchdog)
     activeGift.video.onplaying = null
     try { activeGift.video.pause() } catch {}
     try { activeGift.video.currentTime = 0 } catch {}
@@ -190,21 +191,48 @@ function startGiftScene(config, meta) {
   }
 
   let playbackStarted = false
+  let lastTime = -1
+  let stalledTicks = 0
+  let recoveredMuted = false
+  const isCurrent = () => activeGift && activeGift.video === scene.video
   const markPlaybackStarted = () => {
-    if (playbackStarted || !activeGift || activeGift.video !== scene.video) return
+    if (playbackStarted || !isCurrent()) return
     playbackStarted = true
     scene.root.classList.add('is-playing')
     clearTimeout(activeGift.timer)
     activeGift.timer = window.setTimeout(finish, config.duration + 1200)
   }
+  // iOS can resolve play() yet freeze on one frame (mic capture + unmuted media).
+  // Only reveal the scene once frames advance; retry muted, then close instead of
+  // leaving a frozen picture over the Live room.
+  const watchdog = window.setInterval(() => {
+    if (!isCurrent()) { clearInterval(watchdog); return }
+    const now = scene.video.currentTime || 0
+    if (now > lastTime + 0.04) {
+      lastTime = now
+      stalledTicks = 0
+      if (now > 0.08) markPlaybackStarted()
+      return
+    }
+    stalledTicks += 1
+    if (stalledTicks === 3 && !recoveredMuted) {
+      recoveredMuted = true
+      scene.video.muted = true
+      scene.video.play().catch(() => {})
+    } else if (stalledTicks >= 6) {
+      finish()
+    }
+  }, 250)
+  activeGift.watchdog = watchdog
+  activeGift.timer = window.setTimeout(finish, config.duration + 2600)
 
   scene.video.onended = finish
-  scene.video.onplaying = markPlaybackStarted
 
   const start = scene.video.play()
-  start?.then?.(markPlaybackStarted).catch?.(() => {
+  start?.catch?.(() => {
+    recoveredMuted = true
     scene.video.muted = true
-    scene.video.play().then(markPlaybackStarted).catch(finish)
+    scene.video.play().catch(finish)
   })
   return true
 }

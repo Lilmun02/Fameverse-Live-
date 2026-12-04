@@ -57,8 +57,8 @@ test('Inbox shows the policy notice for an unsigned account and opens the review
   const card=page.getByTestId('inbox-policy')
   await expect(card.getByText('Policy response needed')).toBeVisible()
   await card.getByRole('button',{name:'Review agreement'}).click()
-  await expect(page.getByRole('heading',{name:'Fameverse policy'})).toBeVisible()
-  await expect(page.getByText('Account status: unsigned')).toBeVisible()
+  await expect(page.getByRole('heading',{name:'Safety & legal'})).toBeVisible()
+  await expect(page.getByText('Awaiting your signature.')).toBeVisible()
 })
 
 test('Inbox hides the policy notice for an accepted account and rejects a mismatched record',async({page})=>{

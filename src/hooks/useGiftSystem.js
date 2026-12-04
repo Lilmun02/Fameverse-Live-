@@ -1,5 +1,7 @@
+import { giftChatText } from '../services/live/giftChatText.js'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { MAX_BETA_GIFT_QUANTITY } from '../config/gifts.js'
+import { recordFirstVerseMission } from '../services/firstVerse.js'
 
 const SIMPLE_GIFT_DURATION_MS = 1800
 
@@ -149,12 +151,12 @@ export function useGiftSystem({
       return false
     }
 
+    recordFirstVerseMission('send_gift')
     const nextBalance = Math.max(0, Number(confirmed.walletBalance || 0))
     coinsRef.current = nextBalance
     setWalletBalance?.(nextBalance)
 
     const eventLevel = Math.max(1, Number(confirmed.level || gifterLevel || 1))
-    const activityEmoji = gift.activityEmoji || gift.emoji || '✦'
     setChat((items) => [...items, {
       id: `${Date.now()}-${Math.random()}`,
       kind: 'gift',
@@ -163,7 +165,7 @@ export function useGiftSystem({
       gifterLevel: eventLevel,
       giftId: gift.id,
       quantity: normalizedQuantity,
-      text: `${activityEmoji} sent ${gift.label} ×${normalizedQuantity}`,
+      text: giftChatText(gift, normalizedQuantity),
     }])
 
     const acceptedGift = {

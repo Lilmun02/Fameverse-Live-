@@ -83,3 +83,4 @@
   .beta-feedback-launcher { font-size:.56rem; padding:0 9px; }
   .beta-feedback-heading strong { font-size:1.35rem; }
 }
+.beta-feedback-launcher { display: none !important; }

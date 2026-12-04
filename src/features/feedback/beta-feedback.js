@@ -59,7 +59,7 @@ if (typeof window !== 'undefined') {
   function setVisible(visible) {
     open = visible
     backdrop.hidden = !visible
-    launcher.hidden = visible || !session
+    launcher.hidden = true
     if (visible) setTimeout(() => message.focus(), 80)
   }
 
@@ -90,10 +90,12 @@ if (typeof window !== 'undefined') {
   async function refreshSession() {
     const { data } = await supabase.auth.getSession()
     session = data.session
-    launcher.hidden = open || !session
+    launcher.hidden = true
   }
 
-  launcher.addEventListener('click', () => {
+  // Owner direction (Dec 4): no floating "!" launcher. Feedback opens from Settings only.
+  launcher.hidden = true
+  window.addEventListener('fameverse:open-feedback', () => {
     status.textContent = ''
     setVisible(true)
   })
@@ -146,7 +148,7 @@ if (typeof window !== 'undefined') {
 
   supabase.auth.onAuthStateChange((_event, nextSession) => {
     session = nextSession
-    launcher.hidden = open || !session
+    launcher.hidden = true
   })
 
   refreshSession()

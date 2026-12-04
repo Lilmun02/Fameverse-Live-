@@ -32,6 +32,7 @@ import { useLiveTapTotals } from './hooks/useLiveTapTotals.js'
 import { usePwaInstall } from './hooks/usePwaInstall.js'
 import { usePasswordRecovery } from './hooks/usePasswordRecovery.js'
 import PasswordResetScreen from './components/auth/PasswordResetScreen.jsx'
+import { recordFirstVerseMission } from './services/firstVerse.js'
 
 const SPLASH_MINIMUM_MS = 1800
 
@@ -78,6 +79,13 @@ export default function App() {
   useDailyOpen(actorId)
   const feed = useCommunityFeed(actorId)
   const publicProfile=useLiveProfileSheet()
+  useEffect(() => {
+    if (!actorId) return
+    if (tab === 'home') recordFirstVerseMission('browse_home')
+    if (tab === 'discover') recordFirstVerseMission('browse_discover')
+  }, [tab, actorId])
+  useEffect(() => { if (actorId && viewingRoom) recordFirstVerseMission('join_live') }, [viewingRoom, actorId])
+  useEffect(() => { if (actorId && publicProfile.profile && publicProfile.userId && publicProfile.userId !== actorId) recordFirstVerseMission('open_public_profile') }, [publicProfile.profile, publicProfile.userId, actorId])
   const presence = useLivePresence({ userId: actorId })
   const broadcast = useLiveBroadcast({
     roomId: presence.room?.id,
@@ -235,6 +243,7 @@ export default function App() {
       return
     }
     setCommentText('')
+    recordFirstVerseMission('send_comment')
   }
 
   const shareRoom = async (roomOverride = null) => {

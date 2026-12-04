@@ -1,4 +1,5 @@
 import { gifts } from '../../config/gifts.js'
+import GiftVisual from '../gifts/GiftVisual.jsx'
 import { startGiftAudioSession } from '../../features/gifts/renderer/gift-audio.js'
 
 export default function PreLiveSetupPanel({
@@ -68,7 +69,6 @@ export default function PreLiveSetupPanel({
           <div className="fv-wishlist-grid" role="group" aria-label="Wishlist gifts">
             {gifts.map((gift) => {
               const selected = draft.wishlistGiftIds.includes(gift.id)
-              const symbol = gift.activityEmoji || gift.emoji || '✦'
               return (
                 <button
                   key={gift.id}
@@ -77,7 +77,7 @@ export default function PreLiveSetupPanel({
                   aria-pressed={selected}
                   onClick={() => toggleWishlistGift(gift.id)}
                 >
-                  <span className="fv-wishlist-symbol">{symbol}</span>
+                  <GiftVisual gift={gift} className="fv-wishlist-symbol" />
                   <span className="fv-wishlist-copy">
                     <strong>{gift.label}</strong>
                     <small>{gift.cost.toLocaleString()} coin{gift.cost === 1 ? '' : 's'}</small>

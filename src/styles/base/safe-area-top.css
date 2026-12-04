@@ -1,0 +1,16 @@
+/* Owner defect Dec 4: content scrolled under the translucent iPhone status bar
+   and looked blurry/cut off. An opaque band now covers the safe-area top on every
+   non-Live screen. Live rooms stay full-bleed (native parity). */
+body::after {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: env(safe-area-inset-top, 0px);
+  background: #07010d;
+  z-index: 10001;
+  pointer-events: none;
+}
+body:has(.fv2-host-live)::after,
+body:has(.fv-viewer-live)::after { display: none; }

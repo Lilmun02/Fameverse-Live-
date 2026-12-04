@@ -11,6 +11,7 @@ import EndLiveSummaryPanel from './EndLiveSummaryPanel.jsx'
 import LiveProfileSheet from './LiveProfileSheet.jsx'
 import LiveViewerSheet from './LiveViewerSheet.jsx'
 import PreLiveSetupPanel from './PreLiveSetupPanel.jsx'
+import { visibleChat } from '../../services/live/giftChatText.js'
 
 const ROSE_GIFT = giftCatalog.find((gift) => gift.id === 'rose')
 
@@ -161,7 +162,7 @@ export default function HostLiveV2({ roomId,
 
       {liveMessages.length > 0 && (
         <div className="fv2-chat" ref={chatRef} aria-label="Live comments">
-          {liveMessages.map((item) => {
+          {visibleChat(liveMessages).map((item) => {
             const level = Math.max(1, Number(item.gifterLevel || 1))
             const canOpenProfile = Boolean(item.userId)
             return (
@@ -177,9 +178,9 @@ export default function HostLiveV2({ roomId,
                   <span className="fv2-chat-copy">
                     <span className="fam-chat-identity">
                       <strong>{item.user}</strong>
-                      <span className="fam-gifter-level" aria-label={`Gift level ${level}`}>Lv. {level}</span>
+                      {level > 1 && <span className="fam-gifter-level" aria-label={`Gift level ${level}`}>Lv. {level}</span>}
                     </span>
-                    <span>{item.kind === 'gift' ? `sent ${Math.max(1, Number(item.quantity) || 1)} gift${Number(item.quantity) === 1 ? '' : 's'}` : item.text}</span>
+                    <span className="fv2-chat-text">{item.text}</span>
                   </span>
                 </button>
               </div>

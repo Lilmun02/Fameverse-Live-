@@ -1,3 +1,4 @@
+import { giftChatText } from '../services/live/giftChatText.js'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   createLiveActivityChannel,
@@ -53,7 +54,6 @@ export function useLiveActivity({
         if (!active || !payload?.gift?.id || !payload?.sender) return
         const quantity = Math.max(1, Number(payload.quantity) || 1)
         const gift = payload.gift
-        const activityEmoji = gift.activityEmoji || gift.emoji || '✦'
         setMessages((items) => [...items, {
           id: payload.id || makeActivityId('gift'),
           kind: 'gift',
@@ -62,7 +62,7 @@ export function useLiveActivity({
           gifterLevel: Math.max(1, Number(payload.gifterLevel || 1)),
           giftId: gift.id,
           quantity,
-          text: `${activityEmoji} sent ${gift.label} ×${quantity}`,
+          text: giftChatText(gift, quantity),
         }])
         remoteGiftRef.current?.(gift, quantity, payload.sender)
       })
