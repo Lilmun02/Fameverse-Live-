@@ -22,7 +22,8 @@ Automated-only items are never LOCKED. Physical acceptance is owner-only on real
 
 ## M3 Governance
 - [done] Settings → Gift badges (nine tiers), profile shows earned badge + level only
-- [open] Settings sections functional, no placeholder copy presented as features
+- [done] Settings: Account details sends a real password reset email; placeholder security row removed; Privacy states follower-list privacy
+- [open] Settings: Notifications push, live preferences — no backend for push in this PWA; recover owner-approved spec before building
 - [blocked] Policy replacement wording: draft `90c76ed` is not effective; needs owner-approved text
 - [blocked] First Verse mission list: needs owner-confirmed requirements; no awards issued
 
@@ -34,7 +35,7 @@ Automated-only items are never LOCKED. Physical acceptance is owner-only on real
 - [open] Bundle size (~650 kB main chunk): code-split non-live screens
 
 ## M6 Regression verification
-- [done] `npm run verify` + 17 Playwright mobile tests at each checkpoint
+- [done] `npm run verify` + 18 Playwright mobile tests at each checkpoint
 
 ## M7 Physical acceptance
 - [blocked] Android Chrome + iPhone Safari installed PWA (owner)

@@ -35,6 +35,7 @@ export default function ProfileScreen({
   signOut,
   setTab,
   followNetwork,
+  recovery,
 }) {
   const [gifterStats, setGifterStats] = useState(EMPTY_GIFTER_STATS)
 
@@ -109,7 +110,7 @@ export default function ProfileScreen({
   if (policyPage) return <LegalPage page={legalPages[policyPage]} onBack={() => setPolicyPage(null)} />
   if (settingsDetail==='policyReview')return <PolicyReview key={session.user.id} userId={session.user.id} onBack={()=>setSettingsDetail(null)}/>
   if (settingsDetail==='giftBadges') return <GiftBadgesSettings gifterStats={gifterStats} onBack={()=>setSettingsDetail(null)}/>
-  if (settingsDetail) return <SettingsDetail type={settingsDetail} userId={session.user.id} email={session.user.email} onBack={() => setSettingsDetail(null)} />
+  if (settingsDetail) return <SettingsDetail type={settingsDetail} userId={session.user.id} email={session.user.email} recovery={recovery} onBack={() => setSettingsDetail(null)} />
 
   return (
     <SettingsHome

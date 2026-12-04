@@ -425,6 +425,7 @@ export default function App() {
                 signOut={signOut}
                 setTab={setTab}
                 followNetwork={followNetwork}
+                recovery={recovery}
               />
             )}
           </main>

@@ -12,6 +12,7 @@ async function fixture(page){
     const req=route.request(),url=new URL(req.url()),name=url.pathname.split('/').pop()
     if(name==='recover'){calls.recover.push({body:req.postDataJSON(),redirect:url.searchParams.get('redirect_to')});return route.fulfill({json:{}})}
     if(name==='user'&&req.method()==='PUT'){calls.update.push(req.postDataJSON());return route.fulfill({json:user})}
+    if(name==='token')return route.fulfill({json:{access_token:jwt,token_type:'bearer',expires_in:3600,refresh_token:'local-fixture',user}})
     if(name==='user')return route.fulfill({json:user})
     if(name==='profiles')return route.fulfill({json:url.searchParams.has('id')?{id:self,display_name:'Reader'}:[]})
     await route.fulfill({json:[]})
@@ -60,4 +61,19 @@ test('a recovery marker without a recovery session cannot change a password',asy
   const card=page.getByRole('region',{name:'Set a new password'})
   await expect(card.getByRole('button',{name:'Update password'})).toBeDisabled()
   expect(calls.update).toHaveLength(0)
+})
+
+test('signed-in Settings sends a password reset to the account email',async({page})=>{
+  const calls=await fixture(page)
+  await page.goto('/')
+  await page.getByLabel('Email',{exact:true}).fill('reader@example.test')
+  await page.getByLabel('Password',{exact:true}).fill('local-test-only')
+  await page.getByRole('button',{name:'Sign in',exact:true}).click()
+  await page.getByRole('navigation',{name:'Primary'}).getByRole('button',{name:'Profile',exact:true}).click()
+  await page.getByRole('button',{name:'Settings',exact:true}).click()
+  await page.getByRole('button',{name:/Account details/}).click()
+  await expect(page.getByText('Security controls expand before public testing')).toHaveCount(0)
+  await page.getByRole('button',{name:'Send password reset email'}).click()
+  await expect(page.getByText(/check your email/)).toBeVisible()
+  expect(calls.recover.map(c=>c.body.email)).toEqual(['reader@example.test'])
 })
