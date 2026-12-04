@@ -8,9 +8,10 @@ Automated-only items are never LOCKED. Physical acceptance is owner-only on real
 - [done] Preserve abandoned Stream candidate as bundle backup
 
 ## M1 Foundation and parity
-- [open] Install: raster icons (180/192/512) in manifest; iOS apple-touch-icon
-- [open] Service worker: no forced skipWaiting during live; private data never cached
-- [open] Offline fallback page without private data
+- [done] Install: PNG 180/192/512 rasterized from the original `icon.svg` crown; manifest + apple-touch-icon
+- [done] Service worker reviewed: no fetch handler, caches nothing (no private data cached); updates only before mount. `sw.js` is shell-locked; activation navigates open windows, so any future `sw.js` edit must be scheduled outside live broadcasts
+- [open] `scripts/check-one-pwa-shell.mjs` already fails at baseline `79cd92a` (not in `verify`); reconcile with owner before relying on it
+- [n/a] Offline fallback: no fetch handler by shell law; adding one needs owner approval
 
 ## M2 Core functionality
 - [done] Profile privacy: visitor counts only, "This list is private."
