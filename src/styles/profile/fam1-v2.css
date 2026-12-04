@@ -16,7 +16,9 @@
 .fv-profile-identity{margin-top:8px;text-align:center;overflow-wrap:anywhere}
 .fv-profile-identity h1{margin:0;font-size:1.55rem;letter-spacing:-.04em}
 .fv-profile-identity>span{display:block;margin-top:2px;color:#8f8996;font-size:.72rem}
-.fv-profile-badges{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin-top:10px}
+.fv-profile-name-row{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px}
+.fv-profile-badges{display:flex;justify-content:center;flex-wrap:wrap;gap:6px}
+.fv-profile-private-list{margin:8px 0 0;text-align:center;color:#a99fb3;font-size:.72rem}
 .fv-profile-level{display:inline-flex;align-items:center;min-height:30px;padding:0 11px;border:1px solid rgba(166,76,255,.32);border-radius:999px;background:linear-gradient(135deg,rgba(166,76,255,.16),rgba(80,27,126,.12));color:#e1bcff;font-size:.62rem;font-weight:900}
 .fv-profile-bio{max-width:430px;margin:6px auto;text-align:center;overflow-wrap:anywhere;color:#ddd7e2;font-size:.78rem;line-height:1.48}
 .fv-streak{display:flex;align-items:center;justify-content:center;gap:18px;padding:8px;margin:6px auto;color:#f5eef9}

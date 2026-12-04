@@ -173,15 +173,30 @@ test('a story posted in Home survives a reload and opens on the owner profile',a
   expect(profileReads).toBeGreaterThanOrEqual(2)
 })
 
-test('Friends is the mutual follow action, never a profile count',async({page})=>{
+test('mutual follow shows Following on a profile and visitor lists stay private',async({page})=>{
   await signInFixture(page,'/',null,true)
   await page.getByRole('button',{name:'Discover',exact:true}).click()
   await page.getByRole('button',{name:'View Profile Fixture profile'}).click()
   const profile=page.getByRole('main',{name:'Creator profile'})
   await expect(profile.locator('.fv-profile-stats span')).toHaveText(['Following','Followers'])
-  await profile.getByRole('button',{name:'Friends',exact:true}).click()
-  await profile.getByRole('button',{name:'Follow Back',exact:true}).click()
-  await expect(profile.getByRole('button',{name:'Friends',exact:true})).toBeVisible()
+  await expect(profile.getByRole('button',{name:'Friends',exact:true})).toHaveCount(0)
+  await profile.locator('.fv-live-profile-follow').click()
+  await expect(profile.locator('.fv-live-profile-follow')).toHaveText('Follow Back')
+  await profile.locator('.fv-live-profile-follow').click()
+  await expect(profile.locator('.fv-live-profile-follow')).toHaveText('Following')
+  await profile.locator('.fv-profile-stats').getByRole('button',{name:/Followers/}).click()
+  await expect(profile.getByText('This list is private.')).toBeVisible()
+  await expect(profile.locator('.profile-connections')).toHaveCount(0)
+})
+
+test('gift badge collection lives in Settings, not on the profile',async({page})=>{
+  await signInFixture(page,'/')
+  await page.getByRole('navigation',{name:'Primary'}).getByRole('button',{name:'Profile',exact:true}).click()
+  await expect(page.locator('.fv-gifter-profile-section')).toHaveCount(0)
+  await expect(page.getByText('Gifts Sent')).toHaveCount(0)
+  await page.getByRole('button',{name:'Settings',exact:true}).click()
+  await page.getByRole('button',{name:/Gift badges/}).click()
+  await expect(page.locator('.fv-gifter-tier-strip article')).toHaveCount(9)
 })
 
 test('owner can identify one-way follows, follow back, and see the new mutual friend in Inbox',async({page})=>{

@@ -43,9 +43,11 @@ const profileBadgeOccurrences = profileView.match(/<GifterBadge/g) || []
 assert.equal(profileBadgeOccurrences.length, 1, 'Main profile identity must render at most one earned gifter badge.')
 assert.match(profileView, /totalCoinsSent > 0 && !hideGifterBadge && \(/, 'Owner/admin identity must stay separate from the normal earned gifter identity badge.')
 assert.match(profileView, /isPrivilegedIdentityRole\(profile\?\.account_role\)/, 'Main profile must derive privileged identity from the backend role.')
-assert.match(profileView, /<GifterProgressSection gifterStats=\{gifterStats\}/, 'Main profile must mount the approved gifter progression surface.')
+// Owner decision Dec 4 2026: the full badge collection lives in Settings -> Gift badges.
+assert.doesNotMatch(profileView, /GifterProgressSection|Gifts Sent/, 'Profile shows only the earned badge and level beside the name.')
+assert.match(read('src/components/settings/GiftBadgesSettings.jsx'), /<GifterProgressSection gifterStats=\{gifterStats\}/, 'Settings must mount the full gifter badge collection.')
+assert.match(read('src/components/settings/SettingsHome.jsx'), /setSettingsDetail\('giftBadges'\)/, 'Settings must link to Gift badges.')
 assert.match(profileView, /connections=\{<ProfileCounts following=\{followingCount\} followers=\{followerCount\} onOpen=\{setConnectionsMode\}/, 'Owner profile must use the shared two counters with access to connection lists.')
-assert.match(profileView, /giftCount\.toLocaleString\(\)[\s\S]*Gifts Sent/, 'Main self profile must lead with Gifts Sent without adding FameTaps.')
 assert.doesNotMatch(profileView, /FameTaps/, 'Host/self main profile must not show FameTaps by default.')
 
 assert.match(progressSection, /getGifterProgress\(totalCoinsSent\)/, 'Profile progression must use the approved authoritative level curve.')
@@ -62,7 +64,7 @@ assert.match(liveProfileData, /accountRole/, 'In-Live profile data must expose b
 assert.match(liveProfile, /profile\.totalCoinsSent > 0 && !hideGifterBadge && \(/, 'In-Live profile must hide unearned badges and suppress user gifter identity badges for owner/admin identities.')
 assert.match(liveProfile, /isPrivilegedIdentityRole\(profile\?\.accountRole\)/, 'In-Live owner/admin identity suppression must use the backend account role.')
 assert.match(liveProfile, /'Follow Back'/, 'In-Live profile must retain Follow Back state from the existing follow network.')
-assert.match(liveProfile, /'Friends'/, 'In-Live profile must retain Friends state from the existing follow network.')
+assert.doesNotMatch(liveProfile, /'Friends'/, 'Profiles show Following for mutual follows; Friends appears only on rows in your own lists.')
 
 assert.doesNotMatch(liveChat, /GifterBadge|fam-gifter-badge|item\.badge/, 'Live chat must show levels only, never gifter badges.')
 assert.doesNotMatch(liveActivity, /badge:/, 'Realtime Live activity must not broadcast gifter badge identity.')

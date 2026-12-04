@@ -21,9 +21,8 @@ export default function LiveProfileSheet({ sheet, currentUserId, followNetwork }
   const isFollower = Boolean(followNetwork?.followers?.some((item) => item.id === sheet.userId))
   const busy = followNetwork?.busyTargetId === sheet.userId
   const hideGifterBadge = isPrivilegedIdentityRole(profile?.accountRole)
-  const relationshipLabel = isFollowing && isFollower
-    ? 'Friends'
-    : isFollowing
+  // Friends appears only on rows in your own lists; a profile shows Following.
+  const relationshipLabel = isFollowing
       ? 'Following'
       : isFollower
         ? 'Follow Back'
@@ -39,11 +38,10 @@ export default function LiveProfileSheet({ sheet, currentUserId, followNetwork }
     <ProfilePageFrame userId={sheet.userId} onClose={sheet.close}>{back=>sheet.status==='ready' && profile?.id===sheet.userId ? (
       <ProfileLayout userId={profile.id} viewerId={currentUserId} displayName={profile.displayName} username={profile.username?'@'+profile.username:''}
         initial={initialFor(profile.displayName)} avatar={profile.avatarUrl} bio={profile.bio||'No bio yet.'} topAction={back}
-        connections={<ProfileCounts following={profile.followingCount} followers={profile.followerCount}/>}
+        connections={<ProfileCounts following={profile.followingCount} followers={profile.followerCount} isPrivate={!isSelf}/>}
         badge={profile.totalCoinsSent > 0 && !hideGifterBadge && (
               <GifterBadge level={profile.gifterLevel} size="small" totalCoinsSent={profile.totalCoinsSent} />
             )}>
-            {profile.giftCount!=null && <div className="fv-profile-gift-stat" aria-label="Lifetime gifts sent"><strong>{profile.giftCount.toLocaleString()}</strong><span>Gifts Sent</span></div>}
             {sheet.roomId && <div className={`fv-live-profile-room-stats ${isSelf ? 'is-self' : ''}`} aria-label="Activity in this Live">
               <span><b>{Math.max(0, Number(profile.roomGiftCount || 0)).toLocaleString()}</b><small>Gifts Sent</small></span>
               {!isSelf && (
@@ -51,7 +49,7 @@ export default function LiveProfileSheet({ sheet, currentUserId, followNetwork }
               )}
             </div>}
             {!isSelf && (
-              <button type="button" className={`fv-live-profile-follow ${isFollowing ? 'is-following' : ''} ${isFollowing && isFollower ? 'is-friend' : ''}`} disabled={busy} onClick={toggleFollow}>
+              <button type="button" className={`fv-live-profile-follow ${isFollowing ? 'is-following' : ''}`} disabled={busy} onClick={toggleFollow}>
                 {busy ? '…' : relationshipLabel}
               </button>
             )}

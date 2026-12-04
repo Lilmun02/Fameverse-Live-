@@ -10,6 +10,7 @@ export default function SettingsHome({ session, openProfileMode, setSettingsDeta
         <button className="settings-row" onClick={() => setSettingsDetail('account')}><span><b>Account details</b><small>{session.user.email}</small></span><i>›</i></button>
         <button className="settings-row" onClick={() => openProfileMode('edit')}><span><b>Edit profile</b><small>Name, username and bio</small></span><i>›</i></button>
         <button className="settings-row" onClick={() => setSettingsDetail('privacyControls')}><span><b>Privacy</b><small>Beta privacy controls and status</small></span><i>›</i></button>
+        <button className="settings-row" onClick={() => setSettingsDetail('giftBadges')}><span><b>Gift badges</b><small>Your gifter level, badge collection and next unlock</small></span><i>›</i></button>
         <button className="settings-row" onClick={() => setSettingsDetail('notifications')}><span><b>Notifications</b><small>Live and creator alert status</small></span><i>›</i></button>
       </div>
 

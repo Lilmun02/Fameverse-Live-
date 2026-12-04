@@ -8,6 +8,7 @@ import LegalPage from '../settings/LegalPage.jsx'
 import SettingsDetail from '../settings/SettingsDetail.jsx'
 import SettingsHome from '../settings/SettingsHome.jsx'
 import PolicyReview from '../settings/PolicyReview.jsx'
+import GiftBadgesSettings from '../settings/GiftBadgesSettings.jsx'
 
 const EMPTY_GIFTER_STATS = Object.freeze({ totalCoinsSent: 0, giftCount: 0, level: 1 })
 
@@ -107,6 +108,7 @@ export default function ProfileScreen({
   if (profileMode !== 'settings') return null
   if (policyPage) return <LegalPage page={legalPages[policyPage]} onBack={() => setPolicyPage(null)} />
   if (settingsDetail==='policyReview')return <PolicyReview key={session.user.id} userId={session.user.id} onBack={()=>setSettingsDetail(null)}/>
+  if (settingsDetail==='giftBadges') return <GiftBadgesSettings gifterStats={gifterStats} onBack={()=>setSettingsDetail(null)}/>
   if (settingsDetail) return <SettingsDetail type={settingsDetail} userId={session.user.id} email={session.user.email} onBack={() => setSettingsDetail(null)} />
 
   return (
