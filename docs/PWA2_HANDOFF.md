@@ -71,3 +71,8 @@ Read this before starting any new session. Update it after every milestone.
 ## Next executable tasks
 
 See `docs/PWA2_CHECKLIST.md`.
+
+## Dec 04 owner-defect pass (15f60d6)
+- Production dpl_8xUfFgGshFRnSLFEP94szgyHj8Vn, aliased fameverse-pwa.vercel.app; served assets index-DwO-REqn.js / vendor-BZ0VQB_x.js / index-B6S1uSEz.css match the tested build.
+- verify passed (35 unit, all laws); Playwright 28/28.
+- Not physically verified: iPhone safe-area band, gift video stall recovery.
