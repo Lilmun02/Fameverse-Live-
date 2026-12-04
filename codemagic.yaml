@@ -1379,3 +1379,101 @@ workflows:
             --dart-define=FAMEVERSE_BUILD_FAMILY=48 \
             --dart-define=FAMEVERSE_SOURCE_SHA=326bce72fe3c0ed165784be757775c81ddb8f915 \
             --dart-define=FAMEVERSE_PRIVATE_OTA=true
+
+  shorebird-android-patch003-avatar-validate:
+    name: Fameverse Android - OTA 003 Avatar Recovery Validation
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    working_directory: native/flutter_v1
+
+    # Owner-run validation only; no patch upload, store upload or database changes.
+    environment:
+      flutter: 3.47.9
+      android_signing:
+        - fameverse_android
+      groups:
+        - shorebird
+      vars:
+        FAMEVERSE_OTA_STAGE: "android-dry-run"
+        FAMEVERSE_APP_NAME: "Fameverse"
+
+    scripts:
+      - name: Enforce owner-run source and credential gate
+        script: |
+          set -euo pipefail
+          if [ "${CM_TRIGGER_SOURCE:-}" != "api" ]; then
+            echo "BLOCKED: run Android Shorebird dry-run manually."
+            exit 1
+          fi
+          if [ "${CM_BRANCH:-}" != "ota/android-003-avatar-recovery-dec04" ]; then
+            echo "BLOCKED: unapproved source branch."
+            exit 1
+          fi
+          : "${CM_COMMIT:?BLOCKED: source commit is missing}"
+          if [ "$(git rev-parse HEAD)" != "$CM_COMMIT" ]; then
+            echo "BLOCKED: mismatched GitHub source SHA."
+            exit 1
+          fi
+          if [ -z "${SHOREBIRD_TOKEN:-}" ]; then
+            echo "BLOCKED: secure Shorebird token is missing."
+            exit 1
+          fi
+          git diff --exit-code 1c0af11ce6ba233f8852c55275e8de7250b17770 HEAD -- . ':!codemagic.yaml'
+          grep -Fxq 'name: fameverse_live' pubspec.yaml
+          grep -Fxq 'app_id: ea33cadb-6ccd-4491-af48-6a617223a462' shorebird.yaml
+          grep -Fxq '    - shorebird.yaml' pubspec.yaml
+          echo "Dry-run source verified (secret value not logged)."
+
+      - name: Generate locked Android shell and run native checks
+        script: |
+          set -euo pipefail
+          bash tool/bootstrap_shorebird_android.sh
+          flutter pub get
+          dart run tool/check_native_contract.dart
+          dart format --output=none --set-exit-if-changed lib test tool
+          flutter analyze
+          flutter test
+
+      - name: Install Shorebird CLI
+        script: |
+          set -euo pipefail
+          curl -fsSL https://shorebird.dev/install.sh | bash
+          echo "PATH=$HOME/.shorebird/bin:$PATH" >> "$CM_ENV"
+
+      - name: Configure persistent Android upload signing
+        script: |
+          set -euo pipefail
+          : "${CM_KEYSTORE_PATH:?Missing keystore}"
+          : "${CM_KEYSTORE_PASSWORD:?Missing store password}"
+          : "${CM_KEY_ALIAS:?Missing alias}"
+          : "${CM_KEY_PASSWORD:?Missing key password}"
+          test -s "$CM_KEYSTORE_PATH"
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/app/build.gradle.kts")
+          s = p.read_text()
+          old = 'signingConfig = signingConfigs.getByName("debug")'
+          assert s.count(old) == 1, "Unexpected generated signing configuration"
+          assert s.count("    buildTypes {") == 1
+          s = s.replace("    buildTypes {", """    signingConfigs {
+                  create("release") {
+                      storeFile = file(System.getenv("CM_KEYSTORE_PATH"))
+                      storePassword = System.getenv("CM_KEYSTORE_PASSWORD")
+                      keyAlias = System.getenv("CM_KEY_ALIAS")
+                      keyPassword = System.getenv("CM_KEY_PASSWORD")
+                  }
+              }
+              buildTypes {""").replace(old, 'signingConfig = signingConfigs.getByName("release")')
+          p.write_text(s)
+          PY
+
+      - name: List existing staging patches and dry-run the avatar repair
+        script: |
+          set -euo pipefail
+          shorebird --version
+          shorebird patches list --release-version 0.2.0+48
+          shorebird patch android --dry-run --release-version=0.2.0+48 --track=staging \
+            --build-number=48 \
+            --dart-define=FAMEVERSE_BUILD_FAMILY=48 \
+            --dart-define=FAMEVERSE_SOURCE_SHA=326bce72fe3c0ed165784be757775c81ddb8f915 \
+            --dart-define=FAMEVERSE_PRIVATE_OTA=true
