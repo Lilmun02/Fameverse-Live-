@@ -15,7 +15,8 @@ Automated-only items are never LOCKED. Physical acceptance is owner-only on real
 ## M2 Core functionality
 - [done] Profile privacy: visitor counts only, "This list is private."
 - [done] Follow Back / Following on profiles, Friends on own list rows
-- [open] Password reset via Supabase `PASSWORD_RECOVERY` event (not URL flag)
+- [done] Password reset: Forgot password (60 s cooldown, rate-limit aware), recovery-session-bound new password + confirm (ported from `review/cto-password-reset-recovery-guard-oct31`)
+- [blocked] Owner: confirm Supabase Auth redirect allow-list includes the PWA origin; one real reset email on a phone
 - [blocked] Co-host: two-phone physical acceptance before enabling in production
 
 ## M3 Governance
@@ -32,7 +33,7 @@ Automated-only items are never LOCKED. Physical acceptance is owner-only on real
 - [open] Bundle size (~650 kB main chunk): code-split non-live screens
 
 ## M6 Regression verification
-- [done] `npm run verify` + 14 Playwright mobile tests at each checkpoint
+- [done] `npm run verify` + 17 Playwright mobile tests at each checkpoint
 
 ## M7 Physical acceptance
 - [blocked] Android Chrome + iPhone Safari installed PWA (owner)

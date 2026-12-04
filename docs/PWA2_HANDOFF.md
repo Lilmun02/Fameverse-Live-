@@ -58,7 +58,8 @@ Read this before starting any new session. Update it after every milestone.
 | Milestone | Commit | Evidence |
 |---|---|---|
 | M0 baseline recovered | `385cf79` | build hash = production; 21 unit pass |
-| Profile privacy + Settings gift badges | see git log | verify pass; 14/14 Playwright mobile |
+| Profile privacy + Settings gift badges | `ed68e5c` | verify pass; 14/14 Playwright mobile |
+| Password reset | see git log | verify pass; 17/17 Playwright mobile |
 
 ## Next executable tasks
 

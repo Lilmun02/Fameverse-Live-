@@ -1,4 +1,4 @@
-export default function AuthScreen({ authMode, setAuthMode, authForm, setAuthForm, authMessage, setAuthMessage, submitAuth }) {
+export default function AuthScreen({ authMode, setAuthMode, authForm, setAuthForm, authMessage, setAuthMessage, submitAuth, recovery }) {
   return (
     <div className="auth-shell">
       <div className="auth-brand"><span>FAMEVERSE</span> LIVE <b>BETA 0.2</b></div>
@@ -44,6 +44,10 @@ export default function AuthScreen({ authMode, setAuthMode, authForm, setAuthFor
           {authMessage && <div className="auth-message">{authMessage}</div>}
           <button className="auth-primary" type="submit">{authMode === 'signup' ? 'Create account' : 'Sign in'}</button>
         </form>
+        {authMode === 'signin' && recovery && <>
+          <button className="auth-switch" type="button" disabled={recovery.busy} onClick={() => recovery.requestReset(authForm.email)}>{recovery.busy ? 'Sending reset email…' : 'Forgot password?'}</button>
+          {recovery.message && <div className="auth-message" role="status">{recovery.message}</div>}
+        </>}
         <button
           className="auth-switch"
           onClick={() => {

@@ -29,6 +29,8 @@ import { useLiveSessionSummary } from './hooks/useLiveSessionSummary.js'
 import { useLiveSetup } from './hooks/useLiveSetup.js'
 import { useLiveTapTotals } from './hooks/useLiveTapTotals.js'
 import { usePwaInstall } from './hooks/usePwaInstall.js'
+import { usePasswordRecovery } from './hooks/usePasswordRecovery.js'
+import PasswordResetScreen from './components/auth/PasswordResetScreen.jsx'
 
 const SPLASH_MINIMUM_MS = 1800
 
@@ -61,6 +63,7 @@ export default function App() {
   const live = useLiveMedia(setToast)
   const liveSetup = useLiveSetup(setToast)
   const sessionSummary = useLiveSessionSummary()
+  const recovery = usePasswordRecovery()
   const account = useAccount({
     setToast,
     onBeforeSignOut: () => {
@@ -284,6 +287,8 @@ export default function App() {
     )
   }
 
+  if (recovery.active) return <PasswordResetScreen recovery={recovery} session={account.session} onDone={setToast}/>
+
   if (!account.session) {
     return (
       <AuthScreen
@@ -294,6 +299,7 @@ export default function App() {
         authMessage={account.authMessage}
         setAuthMessage={account.setAuthMessage}
         submitAuth={account.submitAuth}
+        recovery={recovery}
       />
     )
   }

@@ -4,6 +4,11 @@ const supabaseUrl = 'https://lwasmvzsagowgmiqssph.supabase.co'
 const supabasePublishableKey = 'sb_publishable_Zukw53JQ0R_rMuxxC1eeRg_28_QavNC'
 const AUTH_STARTUP_TIMEOUT_MS = 10000
 
+// Capture a recovery link before Supabase consumes the URL fragment at startup.
+// The marker alone never authorizes a password change; a recovery session must follow.
+const startupHash = new URLSearchParams(window.location.hash.slice(1))
+export const recoveryLinkPresented = startupHash.get('type') === 'recovery' && Boolean(startupHash.get('access_token'))
+
 const client = createClient(supabaseUrl, supabasePublishableKey)
 
 // iOS standalone PWAs can occasionally stall while Supabase restores the
