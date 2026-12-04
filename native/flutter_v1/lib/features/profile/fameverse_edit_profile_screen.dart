@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../data/fameverse_backend.dart';
+import '../../data/fv_avatar_upload.dart';
 
 class FameverseEditProfileScreen extends StatefulWidget {
   const FameverseEditProfileScreen({
@@ -32,10 +35,15 @@ class _FameverseEditProfileScreenState
   late final TextEditingController _username;
   late final TextEditingController _bio;
   bool _busy = false;
+  String? _avatarUrl;
+  late final StreamSubscription<String?> _avatarSubscription;
 
   @override
   void initState() {
     super.initState();
+    _avatarUrl = widget.profile.avatarUrl;
+    final changes = FvAvatarChanges.forUser(widget.profile.id);
+    _avatarSubscription = changes.listen(_onAvatarChanged);
     _displayName = TextEditingController(text: widget.profile.displayName);
     _username = TextEditingController(text: widget.profile.username ?? '');
     final currentBio = widget.profile.bio.trim();
@@ -44,8 +52,14 @@ class _FameverseEditProfileScreenState
     );
   }
 
+  void _onAvatarChanged(String? url) {
+    if (!mounted) return;
+    setState(() => _avatarUrl = url);
+  }
+
   @override
   void dispose() {
+    unawaited(_avatarSubscription.cancel());
     _displayName.dispose();
     _username.dispose();
     _bio.dispose();
@@ -109,7 +123,10 @@ class _FameverseEditProfileScreenState
                       ],
                     ),
                     child: ClipOval(
-                      child: _ProfileAvatar(profile: widget.profile),
+                      child: _ProfileAvatar(
+                        profile: widget.profile,
+                        avatarUrl: _avatarUrl,
+                      ),
                     ),
                   ),
                   Positioned(
@@ -349,13 +366,14 @@ class _EditField extends StatelessWidget {
 }
 
 class _ProfileAvatar extends StatelessWidget {
-  const _ProfileAvatar({required this.profile});
+  const _ProfileAvatar({required this.profile, required this.avatarUrl});
 
   final FvProfile profile;
+  final String? avatarUrl;
 
   @override
   Widget build(BuildContext context) {
-    final avatar = profile.avatarUrl?.trim();
+    final avatar = avatarUrl?.trim();
     if (avatar != null && avatar.isNotEmpty) {
       return Image.network(
         avatar,
