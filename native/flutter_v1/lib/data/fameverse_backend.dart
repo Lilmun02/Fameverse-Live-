@@ -2,6 +2,8 @@ import 'dart:typed_data';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'fv_avatar_upload.dart';
+
 class FvIdentity {
   const FvIdentity({required this.id, required this.email});
 
@@ -293,30 +295,23 @@ class SupabaseFameverseBackend implements FameverseBackend {
     required String extension,
     required String contentType,
   }) async {
-    if (bytes.isEmpty || bytes.length > 5 * 1024 * 1024) {
-      throw Exception('Avatar must be 5 MB or smaller');
+    if (_client.auth.currentUser?.id != userId) {
+      throw StateError('Profile photo requires the signed-in account');
     }
-    const allowedContentTypes = {'image/jpeg', 'image/png', 'image/webp'};
-    if (!allowedContentTypes.contains(contentType)) {
-      throw Exception('Avatar must be JPG, PNG, or WEBP');
-    }
-    final normalizedExtension = switch (extension.toLowerCase()) {
-      'png' => 'png',
-      'webp' => 'webp',
-      _ => 'jpg',
-    };
-    final path = '$userId/avatar.$normalizedExtension';
+    final upload = FvAvatarUpload.prepare(userId: userId, bytes: bytes);
     final bucket = _client.storage.from('profile-avatars');
     await bucket.uploadBinary(
-      path,
+      upload.path,
       bytes,
-      fileOptions: FileOptions(contentType: contentType, upsert: true),
+      fileOptions: FileOptions(contentType: upload.contentType, upsert: false),
     );
-    final publicUrl = bucket.getPublicUrl(path);
-    final cacheBusted = '$publicUrl?v=${DateTime.now().millisecondsSinceEpoch}';
+    if (_client.auth.currentUser?.id != userId) {
+      throw StateError('Account changed during profile photo upload');
+    }
+    final publicUrl = bucket.getPublicUrl(upload.path);
     final row = await _client
         .from('profiles')
-        .update({'avatar_url': cacheBusted})
+        .update({'avatar_url': publicUrl})
         .eq('id', userId)
         .select(_profileFields)
         .single();
