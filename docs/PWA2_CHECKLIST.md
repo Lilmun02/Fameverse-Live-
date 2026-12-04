@@ -6,6 +6,7 @@ Automated-only items are never LOCKED. Physical acceptance is owner-only on real
 ## M0 Baseline preservation
 - [done] Recover production source of `dpl_HyMKdVsYNiqrVCJ1ggdzMeb4tJZb` → `385cf79`
 - [done] Preserve abandoned Stream candidate as bundle backup
+- [done] Live follower-list RLS (20261204094834) recorded in supabase/migrations/20261204_private_follow_lists.sql (already applied; not re-run)
 
 ## M1 Foundation and parity
 - [done] Install: PNG 180/192/512 rasterized from the original `icon.svg` crown; manifest + apple-touch-icon
@@ -29,7 +30,7 @@ Automated-only items are never LOCKED. Physical acceptance is owner-only on real
 
 ## M4 Economy
 - [blocked] Any payment infrastructure change requires separate authorization
-- [open] Read-only wallet / transaction history wiring audit
+- [done] Read-only wallet / transaction history wiring audit (docs/PWA2_WALLET_AUDIT.md); history screen awaits owner spec
 
 ## M5 Reliability
 - [done] Bundle size: vendor chunk split (main 570 kB -> 171 kB + 398 kB vendor); immutable cache header for /assets

@@ -62,7 +62,8 @@ Read this before starting any new session. Update it after every milestone.
 | Password reset | `f83ac4b` | verify pass; 17/17 Playwright mobile |
 | Install icons | `d56b9c2` | verify pass (24 unit); 17/17 Playwright mobile |
 | Settings account/privacy | `9245d9e` | verify pass; 18/18 Playwright mobile |
-| M5 vendor split + asset caching | see git log | verify pass (24 unit); 18/18 Playwright mobile |
+| M5 vendor split + asset caching | `c8a9389` | verify pass (24 unit); 18/18 Playwright mobile |
+| Follower RLS SQL recorded + wallet audit | see git log | docs/SQL only; verify pass |
 
 ## Next executable tasks
 
