@@ -11,7 +11,7 @@ Automated-only items are never LOCKED. Physical acceptance is owner-only on real
 ## M1 Foundation and parity
 - [done] Install: PNG 180/192/512 rasterized from the original `icon.svg` crown; manifest + apple-touch-icon
 - [done] Service worker reviewed: no fetch handler, caches nothing (no private data cached); updates only before mount. `sw.js` is shell-locked; activation navigates open windows, so any future `sw.js` edit must be scheduled outside live broadcasts
-- [open] `scripts/check-one-pwa-shell.mjs` already fails at baseline `79cd92a` (not in `verify`); reconcile with owner before relying on it
+- [blocked] `scripts/check-one-pwa-shell.mjs` already fails at baseline `79cd92a` (not in `verify`); reconcile with owner before relying on it
 - [n/a] Offline fallback: no fetch handler by shell law; adding one needs owner approval
 
 ## M2 Core functionality
@@ -24,7 +24,8 @@ Automated-only items are never LOCKED. Physical acceptance is owner-only on real
 ## M3 Governance
 - [done] Settings → Gift badges (nine tiers), profile shows earned badge + level only
 - [done] Settings: Account details sends a real password reset email; placeholder security row removed; Privacy states follower-list privacy
-- [open] Settings: Notifications push, live preferences — no backend for push in this PWA; recover owner-approved spec before building
+- [done] Settings: Notifications shows real published in-app notices (SystemNotices); no decorative switches
+- [blocked] Settings: Live preferences + device push — native reference (build47 settings) is also "Coming soon"; no owner spec for which controls exist. Owner spec required
 - [blocked] Policy replacement wording: draft `90c76ed` is not effective; needs owner-approved text
 - [blocked] First Verse mission list: needs owner-confirmed requirements; no awards issued
 
