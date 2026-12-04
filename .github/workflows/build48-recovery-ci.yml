@@ -43,7 +43,12 @@ jobs:
       - name: Native foundation and deterministic formatting
         run: |
           dart run tool/check_native_contract.dart
-          dart format --output=none --set-exit-if-changed lib test tool
+          if ! dart format --output=none --set-exit-if-changed lib test tool; then
+            # Show exact formatter changes; this is still a hard failure.
+            dart format lib test tool
+            git --no-pager diff -- lib test tool
+            exit 1
+          fi
       - name: Static analysis
         run: flutter analyze --no-pub
       - name: Native unit and widget tests

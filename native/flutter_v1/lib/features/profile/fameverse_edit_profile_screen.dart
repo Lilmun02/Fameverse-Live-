@@ -42,17 +42,19 @@ class _FameverseEditProfileScreenState
   void initState() {
     super.initState();
     _avatarUrl = widget.profile.avatarUrl;
-    _avatarSubscription = FvAvatarChanges.forUser(widget.profile.id).listen(
-      (url) {
-        if (mounted) setState(() => _avatarUrl = url);
-      },
-    );
+    final changes = FvAvatarChanges.forUser(widget.profile.id);
+    _avatarSubscription = changes.listen(_onAvatarChanged);
     _displayName = TextEditingController(text: widget.profile.displayName);
     _username = TextEditingController(text: widget.profile.username ?? '');
     final currentBio = widget.profile.bio.trim();
     _bio = TextEditingController(
       text: currentBio.toLowerCase() == 'admin - owner' ? '' : currentBio,
     );
+  }
+
+  void _onAvatarChanged(String? url) {
+    if (!mounted) return;
+    setState(() => _avatarUrl = url);
   }
 
   @override
