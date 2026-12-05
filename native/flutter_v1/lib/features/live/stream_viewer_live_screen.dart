@@ -55,7 +55,7 @@ class _NativeViewerLiveScreenState extends State<NativeViewerLiveScreen> {
   final Stopwatch _tapClock = Stopwatch();
   Call? _call;
   Future<void>? _transportCleanup;
-  final Completer<void> _connectFinished = Completer<void>();
+  Completer<void> _connectFinished = Completer<void>();
   bool _joinedOnce = false;
   FvLiveActivitySession? _activity;
   StreamSubscription<CallState>? _callStateSubscription;
@@ -217,6 +217,25 @@ class _NativeViewerLiveScreenState extends State<NativeViewerLiveScreen> {
     } finally {
       _connectFinished.complete();
     }
+  }
+
+  Future<void> _retryConnect() async {
+    if (_connecting || _leaving || !mounted) return;
+    final cleanup = _transportCleanup;
+    if (cleanup != null) {
+      try {
+        await cleanup;
+      } catch (_) {}
+    }
+    if (!mounted) return;
+    _transportCleanup = null;
+    _connectFinished = Completer<void>();
+    setState(() {
+      _connecting = true;
+      _leaving = false;
+      _error = null;
+    });
+    unawaited(_connect());
   }
 
   Future<void> _hydrateViewerState() async {
@@ -1640,11 +1659,20 @@ class _NativeViewerLiveScreenState extends State<NativeViewerLiveScreen> {
                             icon: Icons.wifi_tethering_rounded,
                             text: 'Joining live…',
                           ),
-                        if (_error != null)
+                        if (_error != null) ...[
                           FvLiveStatusCard(
                             icon: Icons.error_outline_rounded,
                             text: _error!,
                           ),
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: TextButton.icon(
+                              onPressed: _connecting ? null : _retryConnect,
+                              icon: const Icon(Icons.refresh_rounded, size: 16),
+                              label: const Text('Try again'),
+                            ),
+                          ),
+                        ],
                       ],
                       if (!keyboardVisible) ...[
                         if (cohostActive)
