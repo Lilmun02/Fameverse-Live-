@@ -1100,7 +1100,9 @@ class SupabaseFameverseLiveBackend extends FvCohostGiftBackend {
       classification: (row['classification'] as String?) ?? 'unknown',
       totalRawTaps: (row['total_raw_taps'] as num?)?.toInt() ?? 0,
       totalEligibleTaps: (row['total_eligible_taps'] as num?)?.toInt() ?? 0,
-      reasons: (row['reasons'] as List? ?? const []).map((value) => value.toString()).toList(),
+      reasons: (row['reasons'] as List? ?? const [])
+          .map((value) => value.toString())
+          .toList(),
     );
   }
 
