@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -6,6 +8,9 @@ import 'profile_recognition_badges.dart';
 import '../../data/fameverse_beta_backend.dart';
 import 'fame_coin_store_screen.dart';
 import 'fv_running_patch_title.dart';
+import 'fv_profile_activity.dart';
+import 'fv_profile_highlights.dart';
+import '../../data/fameverse_story_backend.dart';
 
 part 'native_profile_settings_part.dart';
 part 'native_profile_widgets_part.dart';
@@ -24,6 +29,10 @@ class NativeProfileBuild23Screen extends StatelessWidget {
     required this.onFirstVerse,
     required this.onPolicies,
     this.onOpenInbox,
+    this.onStream,
+    this.onOpenStories,
+    this.avatarPreview,
+    this.stories = const [],
     required this.onSignOut,
     super.key,
   });
@@ -40,10 +49,11 @@ class NativeProfileBuild23Screen extends StatelessWidget {
   final VoidCallback? onFirstVerse;
   final VoidCallback onPolicies;
   final VoidCallback? onOpenInbox;
+  final VoidCallback? onStream;
+  final VoidCallback? onOpenStories;
+  final Uint8List? avatarPreview;
+  final List<FvCreatorStory> stories;
   final Future<void> Function() onSignOut;
-
-  int get _friends =>
-      network.followingIds.intersection(network.followerIds).length;
 
   String get _publicBio {
     final value = profile.bio.trim();
@@ -102,13 +112,6 @@ class NativeProfileBuild23Screen extends StatelessWidget {
                   ],
                 ),
               ),
-              if (onOpenInbox != null)
-                IconButton(
-                  key: const Key('profile-inbox-button'),
-                  tooltip: 'Inbox',
-                  onPressed: onOpenInbox,
-                  icon: const Icon(Icons.mail_outline_rounded),
-                ),
               IconButton(
                 key: const Key('profile-settings-button'),
                 onPressed: () => _openSettings(context),
@@ -117,7 +120,13 @@ class NativeProfileBuild23Screen extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 18),
-          _PremiumHero(profile: profile, isOwner: isOwner),
+          _PremiumHero(
+            profile: profile,
+            isOwner: isOwner,
+            avatarBusy: avatarBusy,
+            onChangePhoto: onChangePhoto,
+            avatarPreview: avatarPreview,
+          ),
           const SizedBox(height: 18),
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -179,21 +188,60 @@ class NativeProfileBuild23Screen extends StatelessWidget {
           _Stats(
             followers: network.followers.length,
             following: network.following.length,
-            friends: _friends,
           ),
           const SizedBox(height: 14),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-              key: const Key('edit-profile-button'),
-              onPressed: onEdit,
-              icon: const Icon(Icons.edit_rounded, size: 18),
-              label: const Text('Edit profile'),
-              style: FilledButton.styleFrom(
-                minimumSize: const Size.fromHeight(50),
-              ),
-            ),
+          FvProfileStreak(userId: profile.id),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              if (onStream != null)
+                Expanded(
+                  child: FilledButton.icon(
+                    key: const Key('profile-stream-button'),
+                    onPressed: onStream,
+                    icon: const Icon(Icons.videocam_outlined),
+                    label: const Text('Stream'),
+                  ),
+                ),
+              if (onStream != null && onOpenInbox != null)
+                const SizedBox(width: 10),
+              if (onOpenInbox != null)
+                Expanded(
+                  child: OutlinedButton.icon(
+                    key: const Key('profile-inbox-button'),
+                    onPressed: onOpenInbox,
+                    icon: const Icon(Icons.mail_outline_rounded),
+                    label: const Text('Inbox'),
+                  ),
+                ),
+            ],
           ),
+          if (onOpenStories != null) ...[
+            const SizedBox(height: 18),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: FvProfileStoryTile(
+                    key: const Key('profile-stories-button'),
+                    stories: stories
+                        .where((story) => story.creatorUserId == profile.id)
+                        .toList(),
+                    isMine: true,
+                    onTap: onOpenStories,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: FvProfileHighlights(
+                    key: ValueKey(profile.id),
+                    userId: profile.id,
+                    viewerId: identity.id,
+                  ),
+                ),
+              ],
+            ),
+          ],
         ],
       ),
     );
@@ -201,96 +249,62 @@ class NativeProfileBuild23Screen extends StatelessWidget {
 }
 
 class _PremiumHero extends StatelessWidget {
-  const _PremiumHero({required this.profile, required this.isOwner});
+  const _PremiumHero({
+    required this.profile,
+    required this.isOwner,
+    required this.avatarBusy,
+    required this.onChangePhoto,
+    this.avatarPreview,
+  });
 
   final FvProfile profile;
   final bool isOwner;
+  final bool avatarBusy;
+  final VoidCallback onChangePhoto;
+  final Uint8List? avatarPreview;
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 182,
+    return Center(
       child: Stack(
-        alignment: Alignment.bottomCenter,
+        clipBehavior: Clip.none,
         children: [
-          Positioned(
-            left: 0,
-            right: 0,
-            top: 0,
-            bottom: 54,
+          Semantics(
+            label: isOwner ? 'OWNER PREMIUM PROFILE' : 'Profile photo',
             child: Container(
+              width: 100,
+              height: 100,
+              padding: const EdgeInsets.all(3),
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(26),
+                shape: BoxShape.circle,
+                color: Colors.black,
                 border: Border.all(
                   color: isOwner
-                      ? const Color(0xFFB98543)
-                      : const Color(0xFF6E348A),
-                  width: 1.2,
-                ),
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: isOwner
-                      ? const [
-                          Color(0xFF4B2B16),
-                          Color(0xFF251426),
-                          Color(0xFF0B080E),
-                        ]
-                      : const [
-                          Color(0xFF321342),
-                          Color(0xFF1A0D22),
-                          Color(0xFF0B080E),
-                        ],
+                      ? const Color(0xFFFFC96C)
+                      : const Color(0xFFB45FFF),
+                  width: 2,
                 ),
               ),
-              child: Padding(
-                padding: const EdgeInsets.all(17),
-                child: Align(
-                  alignment: Alignment.topLeft,
-                  child: Text(
-                    isOwner ? 'OWNER PREMIUM PROFILE' : 'YOUR FAMEVERSE',
-                    style: TextStyle(
-                      color: isOwner
-                          ? const Color(0xFFFFD99A)
-                          : const Color(0xFFBFA5CB),
-                      fontSize: 9,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 1.6,
-                    ),
-                  ),
-                ),
+              child: ClipOval(
+                child: _Avatar(profile: profile, preview: avatarPreview),
               ),
             ),
           ),
-          Stack(
-            clipBehavior: Clip.none,
-            children: [
-              Container(
-                width: 118,
-                height: 118,
-                padding: const EdgeInsets.all(4),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Colors.black,
-                  border: Border.all(
-                    color: isOwner
-                        ? const Color(0xFFFFC96C)
-                        : const Color(0xFFB45FFF),
-                    width: 3,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: isOwner
-                          ? const Color(0x66C9862F)
-                          : const Color(0x665B1688),
-                      blurRadius: 24,
-                      spreadRadius: 2,
-                    ),
-                  ],
-                ),
-                child: ClipOval(child: _Avatar(profile: profile)),
-              ),
-            ],
+          Positioned(
+            right: -4,
+            bottom: -2,
+            child: IconButton.filledTonal(
+              key: const Key('profile-photo-pencil'),
+              tooltip: 'Change profile photo',
+              onPressed: avatarBusy ? null : onChangePhoto,
+              icon: avatarBusy
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.edit_rounded, size: 17),
+            ),
           ),
         ],
       ),
@@ -299,16 +313,29 @@ class _PremiumHero extends StatelessWidget {
 }
 
 class _Avatar extends StatelessWidget {
-  const _Avatar({required this.profile});
+  const _Avatar({required this.profile, this.preview});
   final FvProfile profile;
+  final Uint8List? preview;
 
   @override
   Widget build(BuildContext context) {
+    final pending = preview;
+    if (pending != null) {
+      return Image.memory(
+        pending,
+        key: const Key('profile-local-photo-preview'),
+        fit: BoxFit.cover,
+        cacheWidth: 400,
+        errorBuilder: (_, __, ___) => _Fallback(initial: profile.initial),
+      );
+    }
     final url = profile.avatarUrl?.trim();
     if (url != null && url.isNotEmpty) {
       return Image.network(
         url,
+        key: ValueKey(url),
         fit: BoxFit.cover,
+        cacheWidth: 400,
         errorBuilder: (_, __, ___) => _Fallback(initial: profile.initial),
       );
     }
@@ -335,15 +362,10 @@ class _Fallback extends StatelessWidget {
 }
 
 class _Stats extends StatelessWidget {
-  const _Stats({
-    required this.followers,
-    required this.following,
-    required this.friends,
-  });
+  const _Stats({required this.followers, required this.following});
 
   final int followers;
   final int following;
-  final int friends;
 
   @override
   Widget build(BuildContext context) {
@@ -358,15 +380,11 @@ class _Stats extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: _Stat(value: followers, label: 'Followers'),
-          ),
-          const _Divider(),
-          Expanded(
             child: _Stat(value: following, label: 'Following'),
           ),
           const _Divider(),
           Expanded(
-            child: _Stat(value: friends, label: 'Friends'),
+            child: _Stat(value: followers, label: 'Followers'),
           ),
         ],
       ),
