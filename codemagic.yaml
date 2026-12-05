@@ -1592,7 +1592,7 @@ workflows:
       groups:
         - shorebird
       vars:
-        FAMEVERSE_OTA_STAGE: "android-profile-combined"
+        FAMEVERSE_OTA_STAGE: "android-dry-run"
         FAMEVERSE_APP_NAME: "Fameverse"
 
     scripts:
