@@ -439,15 +439,15 @@ class _PublicStat extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         child: Column(
           children: [
-          Text(
-            value == null ? '—' : '$value',
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
-          ),
-          const SizedBox(height: 3),
-          Text(
-            label,
-            style: const TextStyle(color: Color(0xFF9E92A2), fontSize: 11),
-          ),
+            Text(
+              value == null ? '—' : '$value',
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
+            ),
+            const SizedBox(height: 3),
+            Text(
+              label,
+              style: const TextStyle(color: Color(0xFF9E92A2), fontSize: 11),
+            ),
           ],
         ),
       ),
