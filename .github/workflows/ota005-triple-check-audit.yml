@@ -1,0 +1,133 @@
+name: OTA 005 - Triple Check Audit (No Publish)
+on:
+  push:
+    branches:
+      - audit/ota005-triple-check
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  workflow-source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Parse every workflow and report write permissions
+        run: |
+          ruby -ryaml -e '
+            paths = Dir.glob(".github/workflows/*.{yml,yaml}").sort + ["codemagic.yaml"]
+            paths.each do |path|
+              config = YAML.safe_load_file(path, aliases: true)
+              abort "Invalid workflow: #{path}" unless config.is_a?(Hash)
+              puts "YAML_PASS #{path}"
+              puts "REVIEW_WRITE_PERMISSION #{path}" if config.fetch("permissions", {}).is_a?(Hash) && config.fetch("permissions", {})["contents"] == "write"
+            end
+            workflows = YAML.safe_load_file("codemagic.yaml").fetch("workflows")
+            abort "Unexpected Codemagic workflows" unless workflows.keys.sort == %w[android-validation ios-validation]
+            workflows.each do |id, entry|
+              abort "Publication/automatic triggering forbidden: #{id}" if entry.key?("publishing") || entry.key?("triggering")
+              abort "Missing test gate: #{id}" unless entry.fetch("scripts").map { |s| s.fetch("script") }.join.include?("flutter test")
+            end
+          '
+          bash -n native/flutter_v1/tool/verify_recovery_build_source.sh
+      - name: Test source guard accepts correct commit and rejects unsafe inputs
+        run: |
+          set -euo pipefail
+          guard=native/flutter_v1/tool/verify_recovery_build_source.sh
+          sha="$(git rev-parse HEAD)"
+          CM_BRANCH=repair/ota005-01-format CM_COMMIT="$sha" FAMEVERSE_OTA_STAGE=android-dry-run bash "$guard"
+          if CM_BRANCH=main CM_COMMIT="$sha" FAMEVERSE_OTA_STAGE=android-dry-run bash "$guard"; then exit 1; fi
+          if CM_BRANCH=repair/ota005-01-format CM_COMMIT=wrong FAMEVERSE_OTA_STAGE=android-dry-run bash "$guard"; then exit 1; fi
+          if CM_BRANCH=repair/ota005-01-format CM_COMMIT="$sha" FAMEVERSE_OTA_STAGE=publish bash "$guard"; then exit 1; fi
+  laws:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Execute every independent source law and native file limit
+        run: node scripts/audit-ota005-laws.mjs
+  web-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install pinned dependencies
+        run: npm ci --no-audit --no-fund
+      - name: ESLint
+        run: npm run lint
+      - name: TypeScript
+        if: always()
+        run: npm run typecheck
+      - name: All web unit tests
+        if: always()
+        run: npm run test:unit
+      - name: Local preview compilation
+        if: always()
+        run: npx --no-install vite build
+      - name: Browser smoke tests
+        if: always()
+        run: |
+          npx --no-install playwright install --with-deps chromium
+          npm run test:e2e
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            stage: android-dry-run
+          - os: macos-latest
+            stage: ios-dry-run
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: native/flutter_v1
+    env:
+      FAMEVERSE_OTA_STAGE: ${{ matrix.stage }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+          channel: stable
+          cache: true
+      - name: Prepare Android shell
+        if: matrix.stage == 'android-dry-run'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y librsvg2-bin
+          bash tool/bootstrap_shorebird_android.sh
+      - name: Prepare iOS shell
+        if: matrix.stage == 'ios-dry-run'
+        run: bash tool/bootstrap_shorebird_ios.sh
+      - name: Resolve packages
+        run: flutter pub get
+      - name: Native foundation law
+        run: dart run tool/check_native_contract.dart
+      - name: Strict formatting
+        if: always()
+        run: dart format --output=none --set-exit-if-changed lib test tool
+      - name: Static analysis
+        if: always()
+        run: flutter analyze
+      - name: All native unit and widget tests
+        if: always()
+        run: flutter test --reporter expanded
+      - name: Android debug compile
+        if: always() && matrix.stage == 'android-dry-run'
+        run: flutter build apk --debug
+      - name: iOS unsigned debug compile
+        if: always() && matrix.stage == 'ios-dry-run'
+        run: flutter build ios --debug --no-codesign
