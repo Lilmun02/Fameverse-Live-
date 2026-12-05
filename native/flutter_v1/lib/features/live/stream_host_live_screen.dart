@@ -129,8 +129,6 @@ class _NativeHostLiveScreenState extends State<NativeHostLiveScreen> {
         ),
         'Could not join the livestream',
       );
-      fvRequireSuccess(await call.goLive(), 'Could not start the livestream');
-
       // Do not emit join messages for the initial Stream roster.
       _arrivalTracker.observe(
         call.state.value.callParticipants.map(
@@ -151,6 +149,11 @@ class _NativeHostLiveScreenState extends State<NativeHostLiveScreen> {
         onGift: _receiveGift,
         onCohost: (payload) => unawaited(_handleCohostEvent(payload)),
       );
+
+      // Publish only after the host has a confirmed Realtime subscription so
+      // viewers cannot enter a room whose comment receiver is not listening.
+      await _activity!.ready;
+      fvRequireSuccess(await call.goLive(), 'Could not start the livestream');
 
       _heartbeat = Timer.periodic(const Duration(seconds: 15), (_) {
         unawaited(
@@ -179,6 +182,7 @@ class _NativeHostLiveScreenState extends State<NativeHostLiveScreen> {
         if (mounted) setState(() => _fameTaps = taps);
       } catch (_) {}
     } catch (error) {
+      debugPrint('Fameverse host Live startup failed: $error');
       await _markRoomEnded();
       await _disposeTransport();
       if (!mounted) return;
