@@ -346,10 +346,7 @@ class _Fallback extends StatelessWidget {
 }
 
 class _Stats extends StatelessWidget {
-  const _Stats({
-    required this.followers,
-    required this.following,
-  });
+  const _Stats({required this.followers, required this.following});
 
   final int followers;
   final int following;
