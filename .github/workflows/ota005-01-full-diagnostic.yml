@@ -1,0 +1,44 @@
+name: OTA 005 01 - Android Full Diagnostic
+on:
+  push:
+    branches:
+      - repair/ota005-01-format
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ota005-01-full-diagnostic-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: native/flutter_v1
+    env:
+      FAMEVERSE_OTA_STAGE: android-dry-run
+      FAMEVERSE_APP_NAME: Fameverse
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+          channel: stable
+          cache: true
+      - name: Install branding rasterizer
+        run: sudo apt-get update && sudo apt-get install -y librsvg2-bin
+      - name: Prepare Android shell
+        run: bash tool/bootstrap_shorebird_android.sh
+      - name: Resolve packages
+        run: flutter pub get
+      - name: Native architecture law
+        run: dart run tool/check_native_contract.dart
+      - name: Strict Dart formatting
+        run: dart format --output=none --set-exit-if-changed lib test tool
+      - name: Static analysis
+        run: flutter analyze
+      - name: Functional tests
+        run: flutter test --reporter expanded
+      - name: Compile Android debug APK
+        run: flutter build apk --debug
