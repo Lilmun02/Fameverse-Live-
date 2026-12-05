@@ -1577,14 +1577,14 @@ workflows:
             --dart-define=FAMEVERSE_SOURCE_SHA=326bce72fe3c0ed165784be757775c81ddb8f915 \
             --dart-define=FAMEVERSE_PRIVATE_OTA=true
 
-  shorebird-android-patch005-profile-combined:
-    name: Fameverse Android - OTA 005 Profile Validation and Publish
+  shorebird-android-patch005-profile-validate-only:
+    name: Fameverse Android - OTA 005 Profile Validation Only
     instance_type: mac_mini_m2
     max_build_duration: 60
     working_directory: native/flutter_v1
 
-    # Owner-run combined workflow. Explicit backend migration approval required.
-    # Publishes only to Shorebird staging; no store upload or database changes.
+    # Owner-run validation-only workflow; no patch publication.
+    # Strict Shorebird dry-run; no store upload or database changes.
     environment:
       flutter: 3.47.9
       android_signing:
@@ -1610,7 +1610,7 @@ workflows:
         script: |
           set -euo pipefail
           if [ "${CM_TRIGGER_SOURCE:-}" != "api" ]; then
-            echo "BLOCKED: owner must launch the private staging publish manually."
+            echo "BLOCKED: owner must launch validation manually."
             exit 1
           fi
           if [ "${CM_BRANCH:-}" != "ota/android-005-profile-dec04" ]; then
@@ -1626,7 +1626,7 @@ workflows:
             echo "BLOCKED: secure Shorebird token is missing."
             exit 1
           fi
-          git -C "$(git rev-parse --show-toplevel)" diff --exit-code 469d349014a45facda4842cd2cb8c988ab851950 HEAD -- . ':(exclude)codemagic.yaml'
+          git -C "$(git rev-parse --show-toplevel)" diff --exit-code c7ca638eed84aa0ca0c34dc74121981416602b9a HEAD -- . ':(exclude)codemagic.yaml'
           grep -Fxq 'name: fameverse_live' pubspec.yaml
           grep -Fxq 'app_id: ea33cadb-6ccd-4491-af48-6a617223a462' shorebird.yaml
           grep -Fxq '    - shorebird.yaml' pubspec.yaml
@@ -1675,7 +1675,7 @@ workflows:
           p.write_text(s)
           PY
 
-      - name: Validate then publish Android profile to staging only
+      - name: Validate Android profile asset compatibility only
         script: |
           set -euo pipefail
           shorebird --version
@@ -1685,8 +1685,4 @@ workflows:
             --dart-define=FAMEVERSE_BUILD_FAMILY=48 \
             --dart-define=FAMEVERSE_SOURCE_SHA=326bce72fe3c0ed165784be757775c81ddb8f915 \
             --dart-define=FAMEVERSE_PRIVATE_OTA=true
-          shorebird patch android --release-version=0.2.0+48 --track=staging \
-            --build-number=48 \
-            --dart-define=FAMEVERSE_BUILD_FAMILY=48 \
-            --dart-define=FAMEVERSE_SOURCE_SHA=326bce72fe3c0ed165784be757775c81ddb8f915 \
-            --dart-define=FAMEVERSE_PRIVATE_OTA=true
+          echo "Strict Shorebird dry-run passed. No patch published."
