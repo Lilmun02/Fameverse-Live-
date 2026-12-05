@@ -198,7 +198,7 @@ class _CreatorStoriesScreenState extends State<CreatorStoriesScreen> {
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
         fullscreenDialog: true,
-        builder: (context) => _StoryViewer(
+        builder: (context) => FvStoryViewer(
           backend: widget.backend,
           stories: stories,
           viewerUserId: widget.identity.id,
@@ -575,22 +575,22 @@ class _StoryInfoCard extends StatelessWidget {
   }
 }
 
-class _StoryViewer extends StatefulWidget {
-  const _StoryViewer({
+class FvStoryViewer extends StatefulWidget {
+  const FvStoryViewer({
     required this.backend,
     required this.stories,
     required this.viewerUserId,
+    super.key,
   });
-
   final SupabaseFameverseStoryBackend backend;
   final List<FvCreatorStory> stories;
   final String viewerUserId;
 
   @override
-  State<_StoryViewer> createState() => _StoryViewerState();
+  State<FvStoryViewer> createState() => _StoryViewerState();
 }
 
-class _StoryViewerState extends State<_StoryViewer> {
+class _StoryViewerState extends State<FvStoryViewer> {
   int _index = 0;
   Timer? _photoTimer;
   VideoPlayerController? _videoController;

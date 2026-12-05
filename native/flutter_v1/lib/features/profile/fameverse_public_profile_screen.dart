@@ -3,6 +3,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../data/fameverse_backend.dart';
 import 'profile_recognition_badges.dart';
+import 'fv_profile_activity.dart';
+import 'fv_profile_highlights.dart';
 
 class FameversePublicProfileScreen extends StatefulWidget {
   const FameversePublicProfileScreen({
@@ -35,12 +37,6 @@ class _FameversePublicProfileScreenState
   String? _error;
 
   bool get _isSelf => widget.viewerUserId == widget.targetUserId;
-
-  int get _friendCount {
-    final network = _network;
-    if (network == null) return 0;
-    return network.followingIds.intersection(network.followerIds).length;
-  }
 
   String get _publicBio {
     final value = _profile?.bio.trim() ?? '';
@@ -201,8 +197,9 @@ class _FameversePublicProfileScreenState
               _PublicConnectionStats(
                 followers: _network?.followers.length,
                 following: _network?.following.length,
-                friends: _network == null ? null : _friendCount,
               ),
+              const SizedBox(height: 12),
+              FvProfileStreak(userId: profile.id),
               const SizedBox(height: 20),
               if (_isSelf)
                 Container(
@@ -246,6 +243,27 @@ class _FameversePublicProfileScreenState
                     style: const TextStyle(fontWeight: FontWeight.w900),
                   ),
                 ),
+              const SizedBox(height: 18),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: FvPublicProfileStories(
+                      key: ValueKey(profile.id),
+                      userId: profile.id,
+                      viewerId: widget.viewerUserId,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: FvProfileHighlights(
+                      key: ValueKey('highlights-${profile.id}'),
+                      userId: profile.id,
+                      viewerId: widget.viewerUserId,
+                    ),
+                  ),
+                ],
+              ),
               if (_loading) ...[
                 const SizedBox(height: 18),
                 const Center(
@@ -291,7 +309,7 @@ class _PublicAvatar extends StatelessWidget {
         boxShadow: const [BoxShadow(color: Color(0x665D1D8E), blurRadius: 24)],
       ),
       child: CircleAvatar(
-        radius: 54,
+        radius: 46,
         backgroundColor: const Color(0xFF291934),
         foregroundImage: avatar == null || avatar.isEmpty
             ? null
@@ -309,12 +327,10 @@ class _PublicConnectionStats extends StatelessWidget {
   const _PublicConnectionStats({
     required this.followers,
     required this.following,
-    required this.friends,
   });
 
   final int? followers;
   final int? following;
-  final int? friends;
 
   @override
   Widget build(BuildContext context) {
@@ -327,11 +343,9 @@ class _PublicConnectionStats extends StatelessWidget {
       ),
       child: Row(
         children: [
-          _PublicStat(label: 'Followers', value: followers),
-          const _PublicDivider(),
           _PublicStat(label: 'Following', value: following),
           const _PublicDivider(),
-          _PublicStat(label: 'Friends', value: friends),
+          _PublicStat(label: 'Followers', value: followers),
         ],
       ),
     );
