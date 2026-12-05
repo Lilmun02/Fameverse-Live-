@@ -9,6 +9,7 @@ import '../../data/fameverse_live_backend.dart';
 import 'native_live_components.dart';
 import 'native_gift_receipt_gate.dart';
 import 'native_live_profile_sheet.dart';
+import 'native_live_comment_profile.dart';
 import 'native_live_rankings.dart';
 import 'native_live_stage.dart';
 import 'fv_host_viewer_arrival_tracker.dart';
@@ -824,6 +825,24 @@ class _NativeHostLiveScreenState extends State<NativeHostLiveScreen> {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
+  bool _openingCommentProfile = false;
+
+  Future<void> _showCommentProfile(String userId) async {
+    if (_openingCommentProfile || !mounted) return;
+    _openingCommentProfile = true;
+    try {
+      await showNativeLiveCommentProfile(
+        context: context,
+        liveBackend: widget.liveBackend,
+        identity: widget.identity,
+        roomId: widget.room.id,
+        userId: userId,
+      );
+    } finally {
+      _openingCommentProfile = false;
+    }
+  }
+
   void _showProfileSheet() {
     unawaited(
       showNativeLiveProfileSheet(
@@ -1355,7 +1374,10 @@ class _NativeHostLiveScreenState extends State<NativeHostLiveScreen> {
                       Expanded(
                         child: SingleChildScrollView(
                           reverse: true,
-                          child: FvLiveChatList(messages: _chat),
+                          child: FvLiveChatList(
+                            messages: _chat,
+                            onUserTap: _showCommentProfile,
+                          ),
                         ),
                       )
                     else
@@ -1363,7 +1385,10 @@ class _NativeHostLiveScreenState extends State<NativeHostLiveScreen> {
                         height: cohostActive ? 230 : 245,
                         child: SingleChildScrollView(
                           reverse: true,
-                          child: FvLiveChatList(messages: _chat),
+                          child: FvLiveChatList(
+                            messages: _chat,
+                            onUserTap: _showCommentProfile,
+                          ),
                         ),
                       ),
                     const SizedBox(height: 8),

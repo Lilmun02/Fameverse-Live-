@@ -10,6 +10,7 @@ import '../profile/fame_coin_store_screen.dart';
 import 'native_live_components.dart';
 import 'native_gift_receipt_gate.dart';
 import 'native_live_profile_sheet.dart';
+import 'native_live_comment_profile.dart';
 import 'native_live_rankings.dart';
 import 'native_live_stage.dart';
 import 'stream_live_shared.dart';
@@ -1164,6 +1165,25 @@ class _NativeViewerLiveScreenState extends State<NativeViewerLiveScreen> {
     if (mounted) _showMessage('Live room details copied.');
   }
 
+  bool _openingCommentProfile = false;
+
+  Future<void> _showCommentProfile(String userId) async {
+    if (_openingCommentProfile || !mounted) return;
+    _openingCommentProfile = true;
+    try {
+      await showNativeLiveCommentProfile(
+        context: context,
+        liveBackend: widget.liveBackend,
+        identity: widget.identity,
+        roomId: widget.room.id,
+        userId: userId,
+        backend: widget.backend,
+      );
+    } finally {
+      _openingCommentProfile = false;
+    }
+  }
+
   void _showProfileSheet() {
     unawaited(
       showNativeLiveProfileSheet(
@@ -1714,7 +1734,10 @@ class _NativeViewerLiveScreenState extends State<NativeViewerLiveScreen> {
                         Expanded(
                           child: SingleChildScrollView(
                             reverse: true,
-                            child: FvLiveChatList(messages: _chat),
+                            child: FvLiveChatList(
+                              messages: _chat,
+                              onUserTap: _showCommentProfile,
+                            ),
                           ),
                         )
                       else
@@ -1722,7 +1745,10 @@ class _NativeViewerLiveScreenState extends State<NativeViewerLiveScreen> {
                           height: cohostActive ? 250 : 220,
                           child: SingleChildScrollView(
                             reverse: true,
-                            child: FvLiveChatList(messages: _chat),
+                            child: FvLiveChatList(
+                              messages: _chat,
+                              onUserTap: _showCommentProfile,
+                            ),
                           ),
                         ),
                       const SizedBox(height: 8),
