@@ -1442,13 +1442,14 @@ workflows:
             --export-options-plist=/Users/builder/export_options.plist
           echo "Private staging publish completed."
 
-  shorebird-ios-patch005-profile-combined:
-    name: Fameverse iOS - OTA 005 Profile Validation and Publish
+  shorebird-ios-patch005-profile-publish-only:
+    name: Fameverse iOS - OTA 005 Profile Publish Only
     instance_type: mac_mini_m2
     max_build_duration: 120
     working_directory: native/flutter_v1
 
-    # Owner-run combined workflow. Explicit backend migration approval required.
+    # Owner-run publish workflow after strict validation of the pinned source.
+    # Owner reported successful validation of ea874fc; publication independently checks assets.
     # Private staging publication; no store upload or database changes.
     environment:
       flutter: 3.47.9
@@ -1540,19 +1541,11 @@ workflows:
           curl -fsSL https://shorebird.dev/install.sh | bash
           echo "PATH=$HOME/.shorebird/bin:$PATH" >> "$CM_ENV"
 
-      - name: Validate then publish iOS profile to staging only
+      - name: Publish validated iOS profile to staging only
         script: |
           set -euo pipefail
           shorebird --version
           shorebird patches list --release-version 0.2.0+2
-          shorebird patch ios --dry-run \
-            --release-version=0.2.0+2 \
-            --track=staging \
-            --build-number=2 \
-            --dart-define=FAMEVERSE_BUILD_FAMILY=47 \
-            --dart-define=FAMEVERSE_SOURCE_SHA=724c769c8ad684026dce69f572b58d24217d7f92 \
-            --dart-define=FAMEVERSE_PRIVATE_OTA=true \
-            --export-options-plist=/Users/builder/export_options.plist
           shorebird patch ios \
             --release-version=0.2.0+2 \
             --track=staging \
