@@ -24,6 +24,8 @@ class NativeProfileBuild23Screen extends StatelessWidget {
     required this.onFirstVerse,
     required this.onPolicies,
     this.onOpenInbox,
+    this.onStream,
+    this.onOpenStories,
     required this.onSignOut,
     super.key,
   });
@@ -40,6 +42,8 @@ class NativeProfileBuild23Screen extends StatelessWidget {
   final VoidCallback? onFirstVerse;
   final VoidCallback onPolicies;
   final VoidCallback? onOpenInbox;
+  final VoidCallback? onStream;
+  final VoidCallback? onOpenStories;
   final Future<void> Function() onSignOut;
 
   int get _friends =>
@@ -102,13 +106,6 @@ class NativeProfileBuild23Screen extends StatelessWidget {
                   ],
                 ),
               ),
-              if (onOpenInbox != null)
-                IconButton(
-                  key: const Key('profile-inbox-button'),
-                  tooltip: 'Inbox',
-                  onPressed: onOpenInbox,
-                  icon: const Icon(Icons.mail_outline_rounded),
-                ),
               IconButton(
                 key: const Key('profile-settings-button'),
                 onPressed: () => _openSettings(context),
@@ -117,7 +114,12 @@ class NativeProfileBuild23Screen extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 18),
-          _PremiumHero(profile: profile, isOwner: isOwner),
+          _PremiumHero(
+            profile: profile,
+            isOwner: isOwner,
+            avatarBusy: avatarBusy,
+            onChangePhoto: onChangePhoto,
+          ),
           const SizedBox(height: 18),
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -182,18 +184,62 @@ class NativeProfileBuild23Screen extends StatelessWidget {
             friends: _friends,
           ),
           const SizedBox(height: 14),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-              key: const Key('edit-profile-button'),
-              onPressed: onEdit,
-              icon: const Icon(Icons.edit_rounded, size: 18),
-              label: const Text('Edit profile'),
-              style: FilledButton.styleFrom(
-                minimumSize: const Size.fromHeight(50),
+          Row(
+            children: [
+              if (onStream != null)
+                Expanded(
+                  child: FilledButton.icon(
+                    key: const Key('profile-stream-button'),
+                    onPressed: onStream,
+                    icon: const Icon(Icons.videocam_outlined),
+                    label: const Text('Stream'),
+                  ),
+                ),
+              if (onStream != null && onOpenInbox != null)
+                const SizedBox(width: 10),
+              if (onOpenInbox != null)
+                Expanded(
+                  child: OutlinedButton.icon(
+                    key: const Key('profile-inbox-button'),
+                    onPressed: onOpenInbox,
+                    icon: const Icon(Icons.mail_outline_rounded),
+                    label: const Text('Inbox'),
+                  ),
+                ),
+            ],
+          ),
+          if (onOpenStories != null) ...[
+            const SizedBox(height: 18),
+            const Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                'Stories',
+                style: TextStyle(fontWeight: FontWeight.w800),
               ),
             ),
-          ),
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: SizedBox(
+                width: 112,
+                child: AspectRatio(
+                  aspectRatio: 9 / 16,
+                  child: OutlinedButton(
+                    key: const Key('profile-stories-button'),
+                    onPressed: onOpenStories,
+                    child: const Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.auto_stories_outlined),
+                        SizedBox(height: 8),
+                        Text('Stories'),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -201,96 +247,58 @@ class NativeProfileBuild23Screen extends StatelessWidget {
 }
 
 class _PremiumHero extends StatelessWidget {
-  const _PremiumHero({required this.profile, required this.isOwner});
+  const _PremiumHero({
+    required this.profile,
+    required this.isOwner,
+    required this.avatarBusy,
+    required this.onChangePhoto,
+  });
 
   final FvProfile profile;
   final bool isOwner;
+  final bool avatarBusy;
+  final VoidCallback onChangePhoto;
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 182,
+    return Center(
       child: Stack(
-        alignment: Alignment.bottomCenter,
+        clipBehavior: Clip.none,
         children: [
-          Positioned(
-            left: 0,
-            right: 0,
-            top: 0,
-            bottom: 54,
+          Semantics(
+            label: isOwner ? 'OWNER PREMIUM PROFILE' : 'Profile photo',
             child: Container(
+              width: 100,
+              height: 100,
+              padding: const EdgeInsets.all(3),
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(26),
+                shape: BoxShape.circle,
+                color: Colors.black,
                 border: Border.all(
                   color: isOwner
-                      ? const Color(0xFFB98543)
-                      : const Color(0xFF6E348A),
-                  width: 1.2,
-                ),
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: isOwner
-                      ? const [
-                          Color(0xFF4B2B16),
-                          Color(0xFF251426),
-                          Color(0xFF0B080E),
-                        ]
-                      : const [
-                          Color(0xFF321342),
-                          Color(0xFF1A0D22),
-                          Color(0xFF0B080E),
-                        ],
+                      ? const Color(0xFFFFC96C)
+                      : const Color(0xFFB45FFF),
+                  width: 2,
                 ),
               ),
-              child: Padding(
-                padding: const EdgeInsets.all(17),
-                child: Align(
-                  alignment: Alignment.topLeft,
-                  child: Text(
-                    isOwner ? 'OWNER PREMIUM PROFILE' : 'YOUR FAMEVERSE',
-                    style: TextStyle(
-                      color: isOwner
-                          ? const Color(0xFFFFD99A)
-                          : const Color(0xFFBFA5CB),
-                      fontSize: 9,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 1.6,
-                    ),
-                  ),
-                ),
-              ),
+              child: ClipOval(child: _Avatar(profile: profile)),
             ),
           ),
-          Stack(
-            clipBehavior: Clip.none,
-            children: [
-              Container(
-                width: 118,
-                height: 118,
-                padding: const EdgeInsets.all(4),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Colors.black,
-                  border: Border.all(
-                    color: isOwner
-                        ? const Color(0xFFFFC96C)
-                        : const Color(0xFFB45FFF),
-                    width: 3,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: isOwner
-                          ? const Color(0x66C9862F)
-                          : const Color(0x665B1688),
-                      blurRadius: 24,
-                      spreadRadius: 2,
-                    ),
-                  ],
-                ),
-                child: ClipOval(child: _Avatar(profile: profile)),
-              ),
-            ],
+          Positioned(
+            right: -4,
+            bottom: -2,
+            child: IconButton.filledTonal(
+              key: const Key('profile-photo-pencil'),
+              tooltip: 'Change profile photo',
+              onPressed: avatarBusy ? null : onChangePhoto,
+              icon: avatarBusy
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.edit_rounded, size: 17),
+            ),
           ),
         ],
       ),
@@ -309,6 +317,8 @@ class _Avatar extends StatelessWidget {
       return Image.network(
         url,
         fit: BoxFit.cover,
+        cacheWidth: 400,
+        gaplessPlayback: true,
         errorBuilder: (_, __, ___) => _Fallback(initial: profile.initial),
       );
     }

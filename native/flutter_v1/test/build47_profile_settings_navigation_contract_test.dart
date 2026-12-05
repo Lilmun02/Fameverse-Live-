@@ -14,7 +14,10 @@ void main() {
     expect(profileSurface, isNot(contains('open-creator-studio')));
     expect(profileSurface, isNot(contains('onPressed: onCreatorStudio')));
     expect(profileSurface, contains("Key('profile-settings-button')"));
-    expect(profileSurface, contains("Key('edit-profile-button')"));
+    expect(profileSurface, isNot(contains("Key('edit-profile-button')")));
+    expect(profileSurface, contains("Key('profile-stream-button')"));
+    expect(profileSurface, contains("Key('profile-inbox-button')"));
+    expect(profileSurface, contains("Key('profile-stories-button')"));
   });
 
   test('Settings routes working actions and searches their labels', () {
@@ -30,7 +33,7 @@ void main() {
     expect(source, contains("Coming soon ·"));
   });
 
-  test('Profile photo is edited inside Edit Profile', () {
+  test('Profile pencil changes the photo; text editing stays in Settings', () {
     final profile = readProfileSource();
     final editor = File(
       'lib/features/profile/fameverse_edit_profile_screen.dart',
@@ -40,8 +43,9 @@ void main() {
         profile.indexOf('class _PremiumHero'),
         profile.indexOf('class _Avatar'),
       ),
-      isNot(contains('onTap: avatarBusy ? null : onChangePhoto')),
+      contains('onPressed: avatarBusy ? null : onChangePhoto'),
     );
+    expect(profile, contains("Key('profile-photo-pencil')"));
     expect(editor, contains("Key('edit-profile-change-photo')"));
   });
 }

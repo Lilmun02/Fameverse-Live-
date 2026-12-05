@@ -359,8 +359,8 @@ class _FameverseBuild23ShellState extends State<FameverseBuild23Shell>
     try {
       final picked = await ImagePicker().pickImage(
         source: ImageSource.gallery,
-        imageQuality: 90,
-        maxWidth: 1600,
+        imageQuality: 85,
+        maxWidth: 1024,
       );
       if (picked == null) return;
       final bytes = await picked.readAsBytes();
@@ -664,6 +664,8 @@ class _FameverseBuild23ShellState extends State<FameverseBuild23Shell>
             onFirstVerse: canOpenFirstVerse ? _openFirstVerse : null,
             onPolicies: _openPolicies,
             onOpenInbox: _openInbox,
+            onStream: () => _setTab(2),
+            onOpenStories: () => unawaited(_openStories(profile)),
             onSignOut: widget.backend.signOut,
           ),
         ],
