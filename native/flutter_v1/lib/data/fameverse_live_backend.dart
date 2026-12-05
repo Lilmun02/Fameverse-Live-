@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'fameverse_backend.dart';
@@ -639,12 +641,23 @@ class FvLiveActivitySession {
 
   final SupabaseClient _client;
   final RealtimeChannel _channel;
+  final Completer<void> _subscribed = Completer<void>();
+
+  void markSubscribed() {
+    if (!_subscribed.isCompleted) _subscribed.complete();
+  }
 
   Future<void> send(String event, Map<String, dynamic> payload) async {
+    // Do not race the initial channel handshake: an early broadcast can be
+    // missed by the other device before Realtime reports SUBSCRIBED.
+    await _subscribed.future.timeout(const Duration(seconds: 8));
     await _channel.sendBroadcastMessage(event: event, payload: payload);
   }
 
   Future<void> close() async {
+    if (!_subscribed.isCompleted) {
+      _subscribed.completeError(StateError('Live activity closed before subscribe'));
+    }
     await _client.removeChannel(_channel);
   }
 }
@@ -1225,7 +1238,13 @@ class SupabaseFameverseLiveBackend extends FvCohostGiftBackend {
         );
       }
     }
-    channel.subscribe((status, error) => onStatus?.call(status));
-    return FvLiveActivitySession(_client, channel);
+    final session = FvLiveActivitySession(_client, channel);
+    channel.subscribe((status, error) {
+      if (status == RealtimeSubscribeStatus.subscribed) {
+        session.markSubscribed();
+      }
+      onStatus?.call(status);
+    });
+    return session;
   }
 }
