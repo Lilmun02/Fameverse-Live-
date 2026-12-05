@@ -67,6 +67,8 @@ class _NativeViewerLiveScreenState extends State<NativeViewerLiveScreen> {
   bool _walletReady = false;
   bool _giftSending = false;
   bool _tapDraining = false;
+  bool _tapSyncNoticeShown = false;
+  bool _hostTapNoticeShown = false;
   bool _following = false;
   bool _followBusy = false;
   bool _cohostCameraEnabled = true;
@@ -87,6 +89,10 @@ class _NativeViewerLiveScreenState extends State<NativeViewerLiveScreen> {
 
   bool get _canRefill => _accountRole == 'owner' || _accountRole == 'admin';
   bool get _selfIsCohost => _activeCohostUserId == widget.identity.id;
+  int get _pendingTapCount => _tapBuffer.length + _tapQueue.fold<int>(
+    0,
+    (total, batch) => total + (batch['times'] as List).length,
+  );
 
   @override
   void initState() {
@@ -664,6 +670,13 @@ class _NativeViewerLiveScreenState extends State<NativeViewerLiveScreen> {
 
   void _tapStage() {
     if (_connecting || _leaving) return;
+    if (widget.identity.id == widget.room.hostUserId) {
+      if (!_hostTapNoticeShown) {
+        _hostTapNoticeShown = true;
+        _showMessage('Hosts cannot send Fame Taps to their own Live.');
+      }
+      return;
+    }
     _tapBuffer.add(_tapClock.elapsedMicroseconds / 1000.0);
     final serial = _localTapCount + 1;
     setState(() {
@@ -713,11 +726,23 @@ class _NativeViewerLiveScreenState extends State<NativeViewerLiveScreen> {
                 _fameTaps = result.totalRawTaps;
               }
             });
+            _tapSyncNoticeShown = false;
           }
           if (result.classification == 'rejected') {
+            if (mounted && !_tapSyncNoticeShown) {
+              _tapSyncNoticeShown = true;
+              final message = result.reasons.contains('host_self_tap')
+                  ? 'Hosts cannot send Fame Taps to their own Live.'
+                  : 'Fame Taps were rejected by this live session.';
+              _showMessage(message);
+            }
             break;
           }
         } catch (_) {
+          if (mounted && !_tapSyncNoticeShown) {
+            _tapSyncNoticeShown = true;
+            _showMessage('Fame Taps could not sync. Check your connection.');
+          }
           break;
         }
       }
@@ -1582,7 +1607,7 @@ class _NativeViewerLiveScreenState extends State<NativeViewerLiveScreen> {
                           const SizedBox(width: 5),
                           _ViewerStatChip(
                             icon: Icons.local_fire_department_rounded,
-                            text: '${_fameTaps + _tapBuffer.length}',
+                            text: '${_fameTaps + _pendingTapCount}',
                           ),
                         ],
                       ),
