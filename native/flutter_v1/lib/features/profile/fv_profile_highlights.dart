@@ -4,6 +4,7 @@ import 'package:video_player/video_player.dart';
 
 import '../../data/fameverse_story_backend.dart';
 import '../../data/fv_highlight_backend.dart';
+import 'fv_profile_patch_icon.dart';
 
 class FvProfileHighlights extends StatefulWidget {
   const FvProfileHighlights({
@@ -74,7 +75,9 @@ class _FvProfileHighlightsState extends State<FvProfileHighlights> {
               for (final story in stories)
                 ListTile(
                   leading: Icon(
-                    story.isVideo ? Icons.videocam_outlined : Icons.image,
+                    story.isVideo
+                        ? Icons.videocam_outlined
+                        : Icons.photo_outlined,
                   ),
                   title: Text(story.caption.isEmpty ? 'Story' : story.caption),
                   onTap: () => Navigator.of(context).pop(story),
@@ -164,7 +167,7 @@ class _FvProfileHighlightsState extends State<FvProfileHighlights> {
                 const ListTile(title: Text('Highlights')),
                 if (_owner)
                   ListTile(
-                    leading: const Icon(Icons.add),
+                    leading: const Icon(Icons.add_rounded),
                     title: const Text('Add from Story'),
                     onTap: () =>
                         Navigator.of(context).pop((item: null, remove: false)),
@@ -172,7 +175,9 @@ class _FvProfileHighlightsState extends State<FvProfileHighlights> {
                 for (final item in items)
                   ListTile(
                     leading: Icon(
-                      item.isVideo ? Icons.videocam_outlined : Icons.image,
+                      item.isVideo
+                          ? Icons.videocam_outlined
+                          : Icons.photo_outlined,
                     ),
                     title: Text(
                       item.caption.isEmpty ? 'Highlight' : item.caption,
@@ -182,7 +187,7 @@ class _FvProfileHighlightsState extends State<FvProfileHighlights> {
                     trailing: _owner
                         ? IconButton(
                             tooltip: 'Remove Highlight',
-                            icon: const Icon(Icons.delete_outline),
+                            icon: const Icon(Icons.delete_outline_rounded),
                             onPressed: () => Navigator.of(
                               context,
                             ).pop((item: item, remove: true)),
@@ -254,13 +259,16 @@ class _FvProfileHighlightsState extends State<FvProfileHighlights> {
                         children: [
                           if (_busy || loading)
                             const CircularProgressIndicator()
+                          else if (items.isEmpty && _owner)
+                            const Icon(
+                              Icons.add_circle_outline_rounded,
+                              color: Color(0xFFB789FF),
+                            )
                           else
-                            Icon(
+                            FvProfilePatchIcon(
                               items.isNotEmpty
-                                  ? Icons.bookmark
-                                  : _owner
-                                  ? Icons.add_circle_outline
-                                  : Icons.bookmark_border,
+                                  ? FvProfilePatchGlyph.bookmark
+                                  : FvProfilePatchGlyph.bookmarkOutline,
                               color: const Color(0xFFB789FF),
                             ),
                           const SizedBox(height: 8),

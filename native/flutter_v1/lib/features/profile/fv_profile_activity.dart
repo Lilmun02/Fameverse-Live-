@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../data/fameverse_story_backend.dart';
 import '../stories/creator_stories_screen.dart';
+import 'fv_profile_patch_icon.dart';
 
 class FvProfileStreak extends StatefulWidget {
   const FvProfileStreak({required this.userId, super.key});
@@ -72,8 +73,8 @@ class _FvProfileStreakState extends State<FvProfileStreak>
           key: const Key('profile-streak'),
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(
-              Icons.local_fire_department_rounded,
+            const FvProfilePatchIcon(
+              FvProfilePatchGlyph.flame,
               color: Color(0xFFB789FF),
               size: 30,
             ),
@@ -146,14 +147,17 @@ class FvProfileStoryTile extends StatelessWidget {
                           fit: BoxFit.cover,
                           cacheWidth: 320,
                           errorBuilder: (_, __, ___) =>
-                              const Icon(Icons.image_outlined),
+                              const Icon(Icons.photo_outlined),
+                        )
+                      else if (latest != null)
+                        const FvProfilePatchIcon(
+                          FvProfilePatchGlyph.play,
+                          color: Color(0xFFB789FF),
                         )
                       else
                         Icon(
-                          latest != null
-                              ? Icons.play_circle_outline
-                              : isMine
-                              ? Icons.add_circle_outline
+                          isMine
+                              ? Icons.add_circle_outline_rounded
                               : Icons.auto_stories_outlined,
                           color: const Color(0xFFB789FF),
                         ),
