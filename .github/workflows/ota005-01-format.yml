@@ -1,0 +1,46 @@
+name: OTA 005 01 - Dart Format
+on:
+  push:
+    branches:
+      - repair/ota005-01-format
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ota005-01-format-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: native/flutter_v1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+          channel: stable
+          cache: true
+      - name: Resolve Flutter dependencies
+        run: flutter pub get
+      - name: Generate exact formatter output
+        run: |
+          set -euo pipefail
+          dart format lib test tool
+          echo 'FORMAT_PATCH_BEGIN'
+          git diff --no-ext-diff --no-color -- lib test tool
+          echo 'FORMAT_PATCH_END'
+          git diff -- lib test tool > /tmp/ota005-format.patch
+      - name: Verify formatting of all Dart sources
+        run: dart format --output=none --set-exit-if-changed lib test tool
+      - name: Retain formatter patch
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ota005-dart-format-patch
+          path: /tmp/ota005-format.patch
+          if-no-files-found: error
+      - name: Require checked-in source to match formatter
+        run: git diff --exit-code -- lib test tool
