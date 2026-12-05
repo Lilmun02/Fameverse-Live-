@@ -1458,7 +1458,7 @@ workflows:
         - shorebird
         - manual_signing
       vars:
-        FAMEVERSE_OTA_STAGE: "ios-profile-combined"
+        FAMEVERSE_OTA_STAGE: "ios-signed-dry-run"
         FAMEVERSE_APP_NAME: "Fameverse"
         BUNDLE_ID: "com.fameverse.live"
 
