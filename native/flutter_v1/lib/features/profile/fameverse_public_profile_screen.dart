@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../data/fameverse_backend.dart';
 import 'profile_recognition_badges.dart';
+import 'fv_profile_activity.dart';
 
 class FameversePublicProfileScreen extends StatefulWidget {
   const FameversePublicProfileScreen({
@@ -203,6 +204,8 @@ class _FameversePublicProfileScreenState
                 following: _network?.following.length,
                 friends: _network == null ? null : _friendCount,
               ),
+              const SizedBox(height: 12),
+              FvProfileStreak(userId: profile.id),
               const SizedBox(height: 20),
               if (_isSelf)
                 Container(
@@ -246,6 +249,12 @@ class _FameversePublicProfileScreenState
                     style: const TextStyle(fontWeight: FontWeight.w900),
                   ),
                 ),
+              const SizedBox(height: 18),
+              FvPublicProfileStories(
+                key: ValueKey(profile.id),
+                userId: profile.id,
+                viewerId: widget.viewerUserId,
+              ),
               if (_loading) ...[
                 const SizedBox(height: 18),
                 const Center(
@@ -291,7 +300,7 @@ class _PublicAvatar extends StatelessWidget {
         boxShadow: const [BoxShadow(color: Color(0x665D1D8E), blurRadius: 24)],
       ),
       child: CircleAvatar(
-        radius: 54,
+        radius: 46,
         backgroundColor: const Color(0xFF291934),
         foregroundImage: avatar == null || avatar.isEmpty
             ? null

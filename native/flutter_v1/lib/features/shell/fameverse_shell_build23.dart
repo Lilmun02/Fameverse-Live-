@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -10,6 +11,7 @@ import '../../data/fameverse_creator_backend.dart';
 import '../../data/fameverse_live_backend.dart';
 import '../../data/fameverse_story_backend.dart';
 import '../../data/fv_policy_access.dart';
+import '../../data/fv_avatar_upload.dart';
 import '../live/livekit_live_screen.dart';
 import '../live/native_camera_screen.dart';
 import '../profile/creator_studio_build23.dart';
@@ -61,6 +63,7 @@ class _FameverseBuild23ShellState extends State<FameverseBuild23Shell>
   bool _loading = true;
   bool _followBusy = false;
   bool _avatarBusy = false;
+  Uint8List? _avatarPreview;
   String? _error;
   String? _accountRole;
   FvProfile? _profile;
@@ -340,19 +343,6 @@ class _FameverseBuild23ShellState extends State<FameverseBuild23Shell>
     }
   }
 
-  String _avatarExtension(String name) {
-    final lower = name.toLowerCase();
-    if (lower.endsWith('.png')) return 'png';
-    if (lower.endsWith('.webp')) return 'webp';
-    return 'jpg';
-  }
-
-  String _avatarContentType(String extension) => switch (extension) {
-    'png' => 'image/png',
-    'webp' => 'image/webp',
-    _ => 'image/jpeg',
-  };
-
   Future<void> _pickProfilePhoto() async {
     if (_avatarBusy) return;
     setState(() => _avatarBusy = true);
@@ -361,15 +351,21 @@ class _FameverseBuild23ShellState extends State<FameverseBuild23Shell>
         source: ImageSource.gallery,
         imageQuality: 85,
         maxWidth: 1024,
+        maxHeight: 1024,
       );
-      if (picked == null) return;
+      if (picked == null || !mounted) return;
       final bytes = await picked.readAsBytes();
-      final extension = _avatarExtension(picked.name);
+      if (!mounted) return;
+      final upload = FvAvatarUpload.prepare(
+        userId: widget.identity.id,
+        bytes: bytes,
+      );
+      setState(() => _avatarPreview = bytes);
       final profile = await widget.backend.uploadProfileAvatar(
         userId: widget.identity.id,
         bytes: bytes,
-        extension: extension,
-        contentType: _avatarContentType(extension),
+        extension: upload.path.split('.').last,
+        contentType: upload.contentType,
       );
       if (!mounted) return;
       setState(() => _profile = profile);
@@ -378,7 +374,12 @@ class _FameverseBuild23ShellState extends State<FameverseBuild23Shell>
     } catch (_) {
       _message('Could not update profile photo.');
     } finally {
-      if (mounted) setState(() => _avatarBusy = false);
+      if (mounted) {
+        setState(() {
+          _avatarBusy = false;
+          _avatarPreview = null;
+        });
+      }
     }
   }
 
@@ -658,6 +659,8 @@ class _FameverseBuild23ShellState extends State<FameverseBuild23Shell>
                 ? FvBetaProgramStatus.notEnrolled
                 : _betaStatus,
             avatarBusy: _avatarBusy,
+            avatarPreview: _avatarPreview,
+            stories: _stories,
             onChangePhoto: _pickProfilePhoto,
             onEdit: () => _openEdit(profile),
             onCreatorStudio: () => unawaited(_openCreatorStudio(profile)),

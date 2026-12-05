@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -6,6 +8,8 @@ import 'profile_recognition_badges.dart';
 import '../../data/fameverse_beta_backend.dart';
 import 'fame_coin_store_screen.dart';
 import 'fv_running_patch_title.dart';
+import 'fv_profile_activity.dart';
+import '../../data/fameverse_story_backend.dart';
 
 part 'native_profile_settings_part.dart';
 part 'native_profile_widgets_part.dart';
@@ -26,6 +30,8 @@ class NativeProfileBuild23Screen extends StatelessWidget {
     this.onOpenInbox,
     this.onStream,
     this.onOpenStories,
+    this.avatarPreview,
+    this.stories = const [],
     required this.onSignOut,
     super.key,
   });
@@ -44,6 +50,8 @@ class NativeProfileBuild23Screen extends StatelessWidget {
   final VoidCallback? onOpenInbox;
   final VoidCallback? onStream;
   final VoidCallback? onOpenStories;
+  final Uint8List? avatarPreview;
+  final List<FvCreatorStory> stories;
   final Future<void> Function() onSignOut;
 
   int get _friends =>
@@ -119,6 +127,7 @@ class NativeProfileBuild23Screen extends StatelessWidget {
             isOwner: isOwner,
             avatarBusy: avatarBusy,
             onChangePhoto: onChangePhoto,
+            avatarPreview: avatarPreview,
           ),
           const SizedBox(height: 18),
           Row(
@@ -184,6 +193,8 @@ class NativeProfileBuild23Screen extends StatelessWidget {
             friends: _friends,
           ),
           const SizedBox(height: 14),
+          FvProfileStreak(userId: profile.id),
+          const SizedBox(height: 14),
           Row(
             children: [
               if (onStream != null)
@@ -210,34 +221,13 @@ class NativeProfileBuild23Screen extends StatelessWidget {
           ),
           if (onOpenStories != null) ...[
             const SizedBox(height: 18),
-            const Align(
-              alignment: Alignment.centerLeft,
-              child: Text(
-                'Stories',
-                style: TextStyle(fontWeight: FontWeight.w800),
-              ),
-            ),
-            const SizedBox(height: 8),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: SizedBox(
-                width: 112,
-                child: AspectRatio(
-                  aspectRatio: 9 / 16,
-                  child: OutlinedButton(
-                    key: const Key('profile-stories-button'),
-                    onPressed: onOpenStories,
-                    child: const Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(Icons.auto_stories_outlined),
-                        SizedBox(height: 8),
-                        Text('Stories'),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
+            FvProfileStoryTile(
+              key: const Key('profile-stories-button'),
+              stories: stories
+                  .where((story) => story.creatorUserId == profile.id)
+                  .toList(),
+              isMine: true,
+              onTap: onOpenStories,
             ),
           ],
         ],
@@ -252,12 +242,14 @@ class _PremiumHero extends StatelessWidget {
     required this.isOwner,
     required this.avatarBusy,
     required this.onChangePhoto,
+    this.avatarPreview,
   });
 
   final FvProfile profile;
   final bool isOwner;
   final bool avatarBusy;
   final VoidCallback onChangePhoto;
+  final Uint8List? avatarPreview;
 
   @override
   Widget build(BuildContext context) {
@@ -281,7 +273,9 @@ class _PremiumHero extends StatelessWidget {
                   width: 2,
                 ),
               ),
-              child: ClipOval(child: _Avatar(profile: profile)),
+              child: ClipOval(
+                child: _Avatar(profile: profile, preview: avatarPreview),
+              ),
             ),
           ),
           Positioned(
@@ -307,18 +301,29 @@ class _PremiumHero extends StatelessWidget {
 }
 
 class _Avatar extends StatelessWidget {
-  const _Avatar({required this.profile});
+  const _Avatar({required this.profile, this.preview});
   final FvProfile profile;
+  final Uint8List? preview;
 
   @override
   Widget build(BuildContext context) {
+    final pending = preview;
+    if (pending != null) {
+      return Image.memory(
+        pending,
+        key: const Key('profile-local-photo-preview'),
+        fit: BoxFit.cover,
+        cacheWidth: 400,
+        errorBuilder: (_, __, ___) => _Fallback(initial: profile.initial),
+      );
+    }
     final url = profile.avatarUrl?.trim();
     if (url != null && url.isNotEmpty) {
       return Image.network(
         url,
+        key: ValueKey(url),
         fit: BoxFit.cover,
         cacheWidth: 400,
-        gaplessPlayback: true,
         errorBuilder: (_, __, ___) => _Fallback(initial: profile.initial),
       );
     }
