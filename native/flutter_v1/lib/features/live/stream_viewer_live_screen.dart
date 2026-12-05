@@ -50,6 +50,8 @@ class _NativeViewerLiveScreenState extends State<NativeViewerLiveScreen> {
   final List<double> _tapBuffer = [];
   final List<Map<String, dynamic>> _tapQueue = [];
   final List<int> _tapBursts = [];
+  final Map<int, Offset> _tapPointerOrigins = <int, Offset>{};
+  final Map<int, DateTime> _tapPointerStarted = <int, DateTime>{};
   final Stopwatch _tapClock = Stopwatch();
   Call? _call;
   Future<void>? _transportCleanup;
@@ -1486,11 +1488,30 @@ class _NativeViewerLiveScreenState extends State<NativeViewerLiveScreen> {
         body: Listener(
           behavior: HitTestBehavior.translucent,
           onPointerDown: (event) {
-            final height = MediaQuery.sizeOf(context).height;
-            final y = event.position.dy;
-            // Capture raw stage touches above the native video surface. Keep
-            // the header, chat composer, and action controls out of the tap lane.
-            if (y >= 105 && y <= height - 285) _tapStage();
+            final size = MediaQuery.sizeOf(context);
+            final point = event.position;
+            // Track only the central video stage, not the header, chat composer,
+            // or the vertical viewer controls on the right.
+            if (point.dy >= 105 &&
+                point.dy <= size.height - 285 &&
+                point.dx <= size.width - 150) {
+              _tapPointerOrigins[event.pointer] = point;
+              _tapPointerStarted[event.pointer] = DateTime.now();
+            }
+          },
+          onPointerUp: (event) {
+            final origin = _tapPointerOrigins.remove(event.pointer);
+            final started = _tapPointerStarted.remove(event.pointer);
+            if (origin == null || started == null) return;
+            final moved = (event.position - origin).distance;
+            final held = DateTime.now().difference(started);
+            if (moved <= 18 && held <= const Duration(milliseconds: 500)) {
+              _tapStage();
+            }
+          },
+          onPointerCancel: (event) {
+            _tapPointerOrigins.remove(event.pointer);
+            _tapPointerStarted.remove(event.pointer);
           },
           child: Stack(
             fit: StackFit.expand,
