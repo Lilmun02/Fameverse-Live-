@@ -492,6 +492,7 @@ class _Divider extends StatelessWidget {
 
 class _Stat extends StatelessWidget {
   const _Stat({required this.value, required this.label, required this.onTap});
+
   final int value;
   final String label;
   final VoidCallback onTap;
@@ -511,9 +512,9 @@ class _Stat extends StatelessWidget {
           const SizedBox(height: 3),
           Text(
             label,
-          style: const TextStyle(
-            color: Color(0xFF9D929F),
-            fontSize: 11,
+            style: const TextStyle(
+              color: Color(0xFF9D929F),
+              fontSize: 11,
               fontWeight: FontWeight.w700,
             ),
           ),
