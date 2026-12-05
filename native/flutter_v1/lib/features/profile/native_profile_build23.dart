@@ -9,6 +9,7 @@ import '../../data/fameverse_beta_backend.dart';
 import 'fame_coin_store_screen.dart';
 import 'fv_running_patch_title.dart';
 import 'fv_profile_activity.dart';
+import 'fv_profile_highlights.dart';
 import '../../data/fameverse_story_backend.dart';
 
 part 'native_profile_settings_part.dart';
@@ -217,13 +218,28 @@ class NativeProfileBuild23Screen extends StatelessWidget {
           ),
           if (onOpenStories != null) ...[
             const SizedBox(height: 18),
-            FvProfileStoryTile(
-              key: const Key('profile-stories-button'),
-              stories: stories
-                  .where((story) => story.creatorUserId == profile.id)
-                  .toList(),
-              isMine: true,
-              onTap: onOpenStories,
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: FvProfileStoryTile(
+                    key: const Key('profile-stories-button'),
+                    stories: stories
+                        .where((story) => story.creatorUserId == profile.id)
+                        .toList(),
+                    isMine: true,
+                    onTap: onOpenStories,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: FvProfileHighlights(
+                    key: ValueKey(profile.id),
+                    userId: profile.id,
+                    viewerId: identity.id,
+                  ),
+                ),
+              ],
             ),
           ],
         ],

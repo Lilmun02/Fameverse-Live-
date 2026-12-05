@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../data/fameverse_backend.dart';
 import 'profile_recognition_badges.dart';
 import 'fv_profile_activity.dart';
+import 'fv_profile_highlights.dart';
 
 class FameversePublicProfileScreen extends StatefulWidget {
   const FameversePublicProfileScreen({
@@ -243,10 +244,25 @@ class _FameversePublicProfileScreenState
                   ),
                 ),
               const SizedBox(height: 18),
-              FvPublicProfileStories(
-                key: ValueKey(profile.id),
-                userId: profile.id,
-                viewerId: widget.viewerUserId,
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: FvPublicProfileStories(
+                      key: ValueKey(profile.id),
+                      userId: profile.id,
+                      viewerId: widget.viewerUserId,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: FvProfileHighlights(
+                      key: ValueKey('highlights-${profile.id}'),
+                      userId: profile.id,
+                      viewerId: widget.viewerUserId,
+                    ),
+                  ),
+                ],
               ),
               if (_loading) ...[
                 const SizedBox(height: 18),
