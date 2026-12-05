@@ -49,7 +49,11 @@ class _FvProfileHighlightsState extends State<FvProfileHighlights> {
   }
 
   void _refresh() {
-    if (mounted) setState(() => _items = _load());
+    if (!mounted) return;
+    setState(() {
+      _mediaUrls.clear();
+      _items = _load();
+    });
   }
 
   void _message(String text) {
