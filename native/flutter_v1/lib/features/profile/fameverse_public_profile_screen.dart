@@ -116,6 +116,68 @@ class _FameversePublicProfileScreenState
     }
   }
 
+  void _showConnections(String title, List<FvProfile> users) {
+    final navigator = Navigator.of(context);
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: const Color(0xFF17101F),
+      isScrollControlled: true,
+      builder: (sheetContext) => SafeArea(
+        child: SizedBox(
+          height: MediaQuery.sizeOf(sheetContext).height * .65,
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(18),
+                child: Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ),
+              Expanded(
+                child: users.isEmpty
+                    ? const Center(child: Text('No accounts to show yet.'))
+                    : ListView.separated(
+                        itemCount: users.length,
+                        separatorBuilder: (_, __) => const Divider(height: 1),
+                        itemBuilder: (context, index) {
+                          final user = users[index];
+                          final avatar = user.avatarUrl?.trim();
+                          return ListTile(
+                            leading: CircleAvatar(
+                              backgroundColor: const Color(0xFF291934),
+                              foregroundImage:
+                                  avatar == null || avatar.isEmpty
+                                  ? null
+                                  : NetworkImage(avatar),
+                              child: Text(user.initial),
+                            ),
+                            title: Text(user.displayName),
+                            subtitle: Text(user.handle),
+                            onTap: () {
+                              Navigator.of(sheetContext).pop();
+                              navigator.push<void>(MaterialPageRoute(
+                                builder: (_) => FameversePublicProfileScreen(
+                                  viewerUserId: widget.viewerUserId,
+                                  targetUserId: user.id,
+                                  initialProfile: user,
+                                ),
+                              ));
+                            },
+                          );
+                        },
+                      ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final profile = _profile;
@@ -197,6 +259,12 @@ class _FameversePublicProfileScreenState
               _PublicConnectionStats(
                 followers: _network?.followers.length,
                 following: _network?.following.length,
+                onFollowers: _network == null
+                    ? null
+                    : () => _showConnections('Followers', _network!.followers),
+                onFollowing: _network == null
+                    ? null
+                    : () => _showConnections('Following', _network!.following),
               ),
               const SizedBox(height: 12),
               FvProfileStreak(userId: profile.id),
@@ -327,10 +395,14 @@ class _PublicConnectionStats extends StatelessWidget {
   const _PublicConnectionStats({
     required this.followers,
     required this.following,
+    this.onFollowers,
+    this.onFollowing,
   });
 
   final int? followers;
   final int? following;
+  final VoidCallback? onFollowers;
+  final VoidCallback? onFollowing;
 
   @override
   Widget build(BuildContext context) {
@@ -343,9 +415,9 @@ class _PublicConnectionStats extends StatelessWidget {
       ),
       child: Row(
         children: [
-          _PublicStat(label: 'Following', value: following),
+          _PublicStat(label: 'Following', value: following, onTap: onFollowing),
           const _PublicDivider(),
-          _PublicStat(label: 'Followers', value: followers),
+          _PublicStat(label: 'Followers', value: followers, onTap: onFollowers),
         ],
       ),
     );
@@ -353,26 +425,31 @@ class _PublicConnectionStats extends StatelessWidget {
 }
 
 class _PublicStat extends StatelessWidget {
-  const _PublicStat({required this.label, required this.value});
+  const _PublicStat({required this.label, required this.value, this.onTap});
 
   final String label;
   final int? value;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     return Expanded(
-      child: Column(
-        children: [
-          Text(
-            value == null ? '—' : '$value',
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
-          ),
-          const SizedBox(height: 3),
-          Text(
-            label,
-            style: const TextStyle(color: Color(0xFF9E92A2), fontSize: 11),
-          ),
-        ],
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Column(
+          children: [
+            Text(
+              value == null ? '—' : '$value',
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
+            ),
+            const SizedBox(height: 3),
+            Text(
+              label,
+              style: const TextStyle(color: Color(0xFF9E92A2), fontSize: 11),
+            ),
+          ],
+        ),
       ),
     );
   }

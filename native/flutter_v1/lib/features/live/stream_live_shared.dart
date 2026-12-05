@@ -281,9 +281,14 @@ class FvFameActionButton extends StatelessWidget {
 }
 
 class FvLiveChatList extends StatelessWidget {
-  const FvLiveChatList({required this.messages, super.key});
+  const FvLiveChatList({
+    required this.messages,
+    this.onUserTap,
+    super.key,
+  });
 
   final List<dynamic> messages;
+  final ValueChanged<String>? onUserTap;
 
   @override
   Widget build(BuildContext context) {
@@ -303,7 +308,7 @@ class FvLiveChatList extends StatelessWidget {
             : user.characters.first.toUpperCase();
         final isGift = kind == 'gift';
 
-        return Padding(
+        final row = Padding(
           padding: const EdgeInsets.only(bottom: 8),
           child: Container(
             key: isGift ? const Key('v2-highlighted-gift-chat') : null,
@@ -400,6 +405,15 @@ class FvLiveChatList extends StatelessWidget {
               ],
             ),
           ),
+        );
+        final userId = (raw.userId as String?)?.trim();
+        if (userId == null || userId.isEmpty || onUserTap == null) {
+          return row;
+        }
+        return GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => onUserTap!(userId),
+          child: row,
         );
       }).toList(),
     );

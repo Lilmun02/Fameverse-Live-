@@ -9,6 +9,7 @@ import '../../data/fameverse_live_backend.dart';
 import 'native_live_components.dart';
 import 'native_gift_receipt_gate.dart';
 import 'native_live_profile_sheet.dart';
+import 'native_live_comment_profile.dart';
 import 'native_live_rankings.dart';
 import 'native_live_stage.dart';
 import 'fv_host_viewer_arrival_tracker.dart';
@@ -129,8 +130,6 @@ class _NativeHostLiveScreenState extends State<NativeHostLiveScreen> {
         ),
         'Could not join the livestream',
       );
-      fvRequireSuccess(await call.goLive(), 'Could not start the livestream');
-
       // Do not emit join messages for the initial Stream roster.
       _arrivalTracker.observe(
         call.state.value.callParticipants.map(
@@ -151,6 +150,11 @@ class _NativeHostLiveScreenState extends State<NativeHostLiveScreen> {
         onGift: _receiveGift,
         onCohost: (payload) => unawaited(_handleCohostEvent(payload)),
       );
+
+      // Publish only after the host has a confirmed Realtime subscription so
+      // viewers cannot enter a room whose comment receiver is not listening.
+      await _activity!.ready;
+      fvRequireSuccess(await call.goLive(), 'Could not start the livestream');
 
       _heartbeat = Timer.periodic(const Duration(seconds: 15), (_) {
         unawaited(
@@ -179,6 +183,7 @@ class _NativeHostLiveScreenState extends State<NativeHostLiveScreen> {
         if (mounted) setState(() => _fameTaps = taps);
       } catch (_) {}
     } catch (error) {
+      debugPrint('Fameverse host Live startup failed: $error');
       await _markRoomEnded();
       await _disposeTransport();
       if (!mounted) return;
@@ -820,6 +825,24 @@ class _NativeHostLiveScreenState extends State<NativeHostLiveScreen> {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
+  bool _openingCommentProfile = false;
+
+  Future<void> _showCommentProfile(String userId) async {
+    if (_openingCommentProfile || !mounted) return;
+    _openingCommentProfile = true;
+    try {
+      await showNativeLiveCommentProfile(
+        context: context,
+        liveBackend: widget.liveBackend,
+        identity: widget.identity,
+        roomId: widget.room.id,
+        userId: userId,
+      );
+    } finally {
+      _openingCommentProfile = false;
+    }
+  }
+
   void _showProfileSheet() {
     unawaited(
       showNativeLiveProfileSheet(
@@ -1351,7 +1374,10 @@ class _NativeHostLiveScreenState extends State<NativeHostLiveScreen> {
                       Expanded(
                         child: SingleChildScrollView(
                           reverse: true,
-                          child: FvLiveChatList(messages: _chat),
+                          child: FvLiveChatList(
+                            messages: _chat,
+                            onUserTap: _showCommentProfile,
+                          ),
                         ),
                       )
                     else
@@ -1359,7 +1385,10 @@ class _NativeHostLiveScreenState extends State<NativeHostLiveScreen> {
                         height: cohostActive ? 230 : 245,
                         child: SingleChildScrollView(
                           reverse: true,
-                          child: FvLiveChatList(messages: _chat),
+                          child: FvLiveChatList(
+                            messages: _chat,
+                            onUserTap: _showCommentProfile,
+                          ),
                         ),
                       ),
                     const SizedBox(height: 8),

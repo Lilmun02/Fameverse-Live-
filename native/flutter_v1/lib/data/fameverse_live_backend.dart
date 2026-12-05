@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'fameverse_backend.dart';
@@ -541,6 +543,7 @@ class FvTapBatchResult {
     required this.classification,
     required this.totalRawTaps,
     required this.totalEligibleTaps,
+    this.reasons = const <String>[],
   });
 
   final int rawTapCount;
@@ -548,6 +551,7 @@ class FvTapBatchResult {
   final String classification;
   final int totalRawTaps;
   final int totalEligibleTaps;
+  final List<String> reasons;
 }
 
 class FvLiveDraft {
@@ -639,12 +643,28 @@ class FvLiveActivitySession {
 
   final SupabaseClient _client;
   final RealtimeChannel _channel;
+  final Completer<void> _subscribed = Completer<void>();
+  bool _closed = false;
+
+  void markSubscribed() {
+    if (!_subscribed.isCompleted) _subscribed.complete();
+  }
+
+  Future<void> get ready =>
+      _subscribed.future.timeout(const Duration(seconds: 8));
 
   Future<void> send(String event, Map<String, dynamic> payload) async {
+    if (_closed) throw StateError('Live activity channel is closed');
+    // Do not race the initial channel handshake: an early broadcast can be
+    // missed by the other device before Realtime reports SUBSCRIBED.
+    await ready;
+    if (_closed) throw StateError('Live activity channel is closed');
     await _channel.sendBroadcastMessage(event: event, payload: payload);
   }
 
   Future<void> close() async {
+    _closed = true;
+    if (!_subscribed.isCompleted) _subscribed.complete();
     await _client.removeChannel(_channel);
   }
 }
@@ -1080,6 +1100,9 @@ class SupabaseFameverseLiveBackend extends FvCohostGiftBackend {
       classification: (row['classification'] as String?) ?? 'unknown',
       totalRawTaps: (row['total_raw_taps'] as num?)?.toInt() ?? 0,
       totalEligibleTaps: (row['total_eligible_taps'] as num?)?.toInt() ?? 0,
+      reasons: (row['reasons'] as List? ?? const [])
+          .map((value) => value.toString())
+          .toList(),
     );
   }
 
@@ -1225,7 +1248,13 @@ class SupabaseFameverseLiveBackend extends FvCohostGiftBackend {
         );
       }
     }
-    channel.subscribe((status, error) => onStatus?.call(status));
-    return FvLiveActivitySession(_client, channel);
+    final session = FvLiveActivitySession(_client, channel);
+    channel.subscribe((status, error) {
+      if (status == RealtimeSubscribeStatus.subscribed) {
+        session.markSubscribed();
+      }
+      onStatus?.call(status);
+    });
+    return session;
   }
 }

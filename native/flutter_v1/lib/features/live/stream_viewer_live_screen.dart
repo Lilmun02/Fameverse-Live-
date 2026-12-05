@@ -10,6 +10,7 @@ import '../profile/fame_coin_store_screen.dart';
 import 'native_live_components.dart';
 import 'native_gift_receipt_gate.dart';
 import 'native_live_profile_sheet.dart';
+import 'native_live_comment_profile.dart';
 import 'native_live_rankings.dart';
 import 'native_live_stage.dart';
 import 'stream_live_shared.dart';
@@ -50,10 +51,12 @@ class _NativeViewerLiveScreenState extends State<NativeViewerLiveScreen> {
   final List<double> _tapBuffer = [];
   final List<Map<String, dynamic>> _tapQueue = [];
   final List<int> _tapBursts = [];
+  final Map<int, Offset> _tapPointerOrigins = <int, Offset>{};
+  final Map<int, DateTime> _tapPointerStarted = <int, DateTime>{};
   final Stopwatch _tapClock = Stopwatch();
   Call? _call;
   Future<void>? _transportCleanup;
-  final Completer<void> _connectFinished = Completer<void>();
+  Completer<void> _connectFinished = Completer<void>();
   bool _joinedOnce = false;
   FvLiveActivitySession? _activity;
   StreamSubscription<CallState>? _callStateSubscription;
@@ -67,6 +70,8 @@ class _NativeViewerLiveScreenState extends State<NativeViewerLiveScreen> {
   bool _walletReady = false;
   bool _giftSending = false;
   bool _tapDraining = false;
+  bool _tapSyncNoticeShown = false;
+  bool _hostTapNoticeShown = false;
   bool _following = false;
   bool _followBusy = false;
   bool _cohostCameraEnabled = true;
@@ -87,6 +92,10 @@ class _NativeViewerLiveScreenState extends State<NativeViewerLiveScreen> {
 
   bool get _canRefill => _accountRole == 'owner' || _accountRole == 'admin';
   bool get _selfIsCohost => _activeCohostUserId == widget.identity.id;
+  int get _pendingTapCount => _tapBuffer.length + _tapQueue.fold<int>(
+    0,
+    (total, batch) => total + (batch['times'] as List).length,
+  );
 
   @override
   void initState() {
@@ -197,6 +206,7 @@ class _NativeViewerLiveScreenState extends State<NativeViewerLiveScreen> {
       }
       unawaited(_hydrateViewerState());
     } catch (error) {
+      debugPrint('Fameverse viewer Live join failed: $error');
       // Cleanup awaits _connectFinished, so never await it from inside
       // this connection method: doing so would deadlock the Live Feed.
       unawaited(_disposeTransport());
@@ -208,6 +218,25 @@ class _NativeViewerLiveScreenState extends State<NativeViewerLiveScreen> {
     } finally {
       _connectFinished.complete();
     }
+  }
+
+  Future<void> _retryConnect() async {
+    if (_connecting || _leaving || !mounted) return;
+    final cleanup = _transportCleanup;
+    if (cleanup != null) {
+      try {
+        await cleanup;
+      } catch (_) {}
+    }
+    if (!mounted) return;
+    _transportCleanup = null;
+    _connectFinished = Completer<void>();
+    setState(() {
+      _connecting = true;
+      _leaving = false;
+      _error = null;
+    });
+    unawaited(_connect());
   }
 
   Future<void> _hydrateViewerState() async {
@@ -664,6 +693,13 @@ class _NativeViewerLiveScreenState extends State<NativeViewerLiveScreen> {
 
   void _tapStage() {
     if (_connecting || _leaving) return;
+    if (widget.identity.id == widget.room.hostUserId) {
+      if (!_hostTapNoticeShown) {
+        _hostTapNoticeShown = true;
+        _showMessage('Hosts cannot send Fame Taps to their own Live.');
+      }
+      return;
+    }
     _tapBuffer.add(_tapClock.elapsedMicroseconds / 1000.0);
     final serial = _localTapCount + 1;
     setState(() {
@@ -713,11 +749,23 @@ class _NativeViewerLiveScreenState extends State<NativeViewerLiveScreen> {
                 _fameTaps = result.totalRawTaps;
               }
             });
+            _tapSyncNoticeShown = false;
           }
           if (result.classification == 'rejected') {
+            if (mounted && !_tapSyncNoticeShown) {
+              _tapSyncNoticeShown = true;
+              final message = result.reasons.contains('host_self_tap')
+                  ? 'Hosts cannot send Fame Taps to their own Live.'
+                  : 'Fame Taps were rejected by this live session.';
+              _showMessage(message);
+            }
             break;
           }
         } catch (_) {
+          if (mounted && !_tapSyncNoticeShown) {
+            _tapSyncNoticeShown = true;
+            _showMessage('Fame Taps could not sync. Check your connection.');
+          }
           break;
         }
       }
@@ -1117,6 +1165,25 @@ class _NativeViewerLiveScreenState extends State<NativeViewerLiveScreen> {
     if (mounted) _showMessage('Live room details copied.');
   }
 
+  bool _openingCommentProfile = false;
+
+  Future<void> _showCommentProfile(String userId) async {
+    if (_openingCommentProfile || !mounted) return;
+    _openingCommentProfile = true;
+    try {
+      await showNativeLiveCommentProfile(
+        context: context,
+        liveBackend: widget.liveBackend,
+        identity: widget.identity,
+        roomId: widget.room.id,
+        userId: userId,
+        backend: widget.backend,
+      );
+    } finally {
+      _openingCommentProfile = false;
+    }
+  }
+
   void _showProfileSheet() {
     unawaited(
       showNativeLiveProfileSheet(
@@ -1457,9 +1524,34 @@ class _NativeViewerLiveScreenState extends State<NativeViewerLiveScreen> {
       child: Scaffold(
         resizeToAvoidBottomInset: true,
         backgroundColor: Colors.black,
-        body: GestureDetector(
+        body: Listener(
           behavior: HitTestBehavior.translucent,
-          onTapDown: (_) => _tapStage(),
+          onPointerDown: (event) {
+            final size = MediaQuery.sizeOf(context);
+            final point = event.position;
+            // Track only the central video stage, not the header, chat composer,
+            // or the vertical viewer controls on the right.
+            if (point.dy >= 105 &&
+                point.dy <= size.height - 285 &&
+                point.dx <= size.width - 150) {
+              _tapPointerOrigins[event.pointer] = point;
+              _tapPointerStarted[event.pointer] = DateTime.now();
+            }
+          },
+          onPointerUp: (event) {
+            final origin = _tapPointerOrigins.remove(event.pointer);
+            final started = _tapPointerStarted.remove(event.pointer);
+            if (origin == null || started == null) return;
+            final moved = (event.position - origin).distance;
+            final held = DateTime.now().difference(started);
+            if (moved <= 18 && held <= const Duration(milliseconds: 500)) {
+              _tapStage();
+            }
+          },
+          onPointerCancel: (event) {
+            _tapPointerOrigins.remove(event.pointer);
+            _tapPointerStarted.remove(event.pointer);
+          },
           child: Stack(
             fit: StackFit.expand,
             children: [
@@ -1576,7 +1668,7 @@ class _NativeViewerLiveScreenState extends State<NativeViewerLiveScreen> {
                           const SizedBox(width: 5),
                           _ViewerStatChip(
                             icon: Icons.local_fire_department_rounded,
-                            text: '${_fameTaps + _tapBuffer.length}',
+                            text: '${_fameTaps + _pendingTapCount}',
                           ),
                         ],
                       ),
@@ -1587,11 +1679,20 @@ class _NativeViewerLiveScreenState extends State<NativeViewerLiveScreen> {
                             icon: Icons.wifi_tethering_rounded,
                             text: 'Joining live…',
                           ),
-                        if (_error != null)
+                        if (_error != null) ...[
                           FvLiveStatusCard(
                             icon: Icons.error_outline_rounded,
                             text: _error!,
                           ),
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: TextButton.icon(
+                              onPressed: _connecting ? null : _retryConnect,
+                              icon: const Icon(Icons.refresh_rounded, size: 16),
+                              label: const Text('Try again'),
+                            ),
+                          ),
+                        ],
                       ],
                       if (!keyboardVisible) ...[
                         if (cohostActive)
@@ -1633,7 +1734,10 @@ class _NativeViewerLiveScreenState extends State<NativeViewerLiveScreen> {
                         Expanded(
                           child: SingleChildScrollView(
                             reverse: true,
-                            child: FvLiveChatList(messages: _chat),
+                            child: FvLiveChatList(
+                              messages: _chat,
+                              onUserTap: _showCommentProfile,
+                            ),
                           ),
                         )
                       else
@@ -1641,7 +1745,10 @@ class _NativeViewerLiveScreenState extends State<NativeViewerLiveScreen> {
                           height: cohostActive ? 250 : 220,
                           child: SingleChildScrollView(
                             reverse: true,
-                            child: FvLiveChatList(messages: _chat),
+                            child: FvLiveChatList(
+                              messages: _chat,
+                              onUserTap: _showCommentProfile,
+                            ),
                           ),
                         ),
                       const SizedBox(height: 8),

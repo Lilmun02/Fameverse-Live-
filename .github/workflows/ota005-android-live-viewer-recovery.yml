@@ -1,0 +1,70 @@
+name: Fameverse OTA 005 Android Live Viewer Recovery
+
+on:
+  push:
+    branches:
+      - recovery/ota005-android-live-viewer-dec04
+  pull_request:
+    branches:
+      - recovery/ota005-live-gift-playback-dec04
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fameverse-ota005-android-viewer-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android-recovery-validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: native/flutter_v1
+    env:
+      FAMEVERSE_OTA_STAGE: android-dry-run
+    steps:
+      - name: Checkout exact recovery source
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+          channel: stable
+          cache: true
+
+      - name: Install Android branding rasterizer
+        working-directory: .
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y librsvg2-bin
+
+      - name: Bootstrap ephemeral Fameverse Android shell
+        run: bash tool/bootstrap_shorebird_android.sh
+
+      - name: Resolve Flutter packages
+        run: flutter pub get
+
+      - name: Enforce native architecture contract
+        run: dart run tool/check_native_contract.dart
+
+      - name: Enforce Dart formatting
+        run: dart format --output=none --set-exit-if-changed lib test tool
+
+      - name: Static analysis
+        run: flutter analyze
+
+      - name: Unit and widget tests
+        run: flutter test
+
+      - name: Compile Android debug validation artifact
+        run: flutter build apk --debug
+
+      - name: Confirm validation-only boundary
+        working-directory: .
+        run: |
+          echo "PASS: Android debug artifact compiled."
+          echo "No Shorebird patch/release or Play Store upload was performed."

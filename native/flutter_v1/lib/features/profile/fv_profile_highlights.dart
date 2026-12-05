@@ -26,6 +26,7 @@ class _FvProfileHighlightsState extends State<FvProfileHighlights> {
   bool get _owner => widget.userId == widget.viewerId;
   bool _busy = false;
   late Future<List<FvHighlight>> _items;
+  final Map<String, Future<String>> _mediaUrls = <String, Future<String>>{};
 
   @override
   void initState() {
@@ -39,6 +40,7 @@ class _FvProfileHighlightsState extends State<FvProfileHighlights> {
     if (oldWidget.userId != widget.userId ||
         oldWidget.viewerId != widget.viewerId) {
       _items = _load();
+      _mediaUrls.clear();
     }
   }
 
@@ -47,7 +49,11 @@ class _FvProfileHighlightsState extends State<FvProfileHighlights> {
   }
 
   void _refresh() {
-    if (mounted) setState(() => _items = _load());
+    if (!mounted) return;
+    setState(() {
+      _mediaUrls.clear();
+      _items = _load();
+    });
   }
 
   void _message(String text) {
@@ -239,6 +245,13 @@ class _FvProfileHighlightsState extends State<FvProfileHighlights> {
                     : _owner
                     ? 'Add highlight'
                     : 'No highlights';
+                final preview = items.isEmpty ? null : items.first;
+                final previewUrl = preview == null || preview.isVideo
+                    ? null
+                    : _mediaUrls.putIfAbsent(
+                        preview.id,
+                        () => _backend.mediaUrl(preview),
+                      );
                 return AspectRatio(
                   aspectRatio: 9 / 16,
                   child: Material(
@@ -254,27 +267,82 @@ class _FvProfileHighlightsState extends State<FvProfileHighlights> {
                           : items.isNotEmpty || _owner
                           ? () => _choose(items)
                           : null,
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
+                      child: Stack(
+                        fit: StackFit.expand,
                         children: [
-                          if (_busy || loading)
-                            const CircularProgressIndicator()
-                          else if (items.isEmpty && _owner)
-                            const Icon(
-                              Icons.add_circle_outline_rounded,
-                              color: Color(0xFFB789FF),
+                          if (previewUrl != null)
+                            FutureBuilder<String>(
+                              future: previewUrl,
+                              builder: (context, mediaSnapshot) {
+                                if (mediaSnapshot.hasData) {
+                                  return Image.network(
+                                    mediaSnapshot.data!,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, __, ___) => const ColoredBox(
+                                      color: Color(0xFF24162E),
+                                      child: Center(
+                                        child: Icon(
+                                          Icons.broken_image_outlined,
+                                          color: Color(0xFFB789FF),
+                                        ),
+                                      ),
+                                    ),
+                                  );
+                                }
+                                return const ColoredBox(
+                                  color: Color(0xFF24162E),
+                                  child: Center(
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  ),
+                                );
+                              },
                             )
                           else
-                            FvProfilePatchIcon(
-                              items.isNotEmpty
-                                  ? FvProfilePatchGlyph.bookmark
-                                  : FvProfilePatchGlyph.bookmarkOutline,
-                              color: const Color(0xFFB789FF),
+                            Center(
+                              child: _busy || loading
+                                  ? const CircularProgressIndicator()
+                                  : preview?.isVideo == true
+                                  ? const Icon(
+                                      Icons.play_circle_outline_rounded,
+                                      color: Color(0xFFB789FF),
+                                      size: 34,
+                                    )
+                                  : items.isEmpty && _owner
+                                  ? const Icon(
+                                      Icons.add_circle_outline_rounded,
+                                      color: Color(0xFFB789FF),
+                                    )
+                                  : FvProfilePatchIcon(
+                                      items.isNotEmpty
+                                          ? FvProfilePatchGlyph.bookmark
+                                          : FvProfilePatchGlyph.bookmarkOutline,
+                                      color: const Color(0xFFB789FF),
+                                    ),
                             ),
-                          const SizedBox(height: 8),
-                          Padding(
-                            padding: const EdgeInsets.all(6),
-                            child: Text(label, textAlign: TextAlign.center),
+                          if (preview != null)
+                            const Positioned(
+                              top: 8,
+                              right: 8,
+                              child: FvProfilePatchIcon(
+                                FvProfilePatchGlyph.bookmark,
+                                color: Colors.white,
+                                size: 18,
+                              ),
+                            ),
+                          Align(
+                            alignment: Alignment.bottomCenter,
+                            child: ColoredBox(
+                              color: const Color(0xD9191122),
+                              child: SizedBox(
+                                width: double.infinity,
+                                child: Padding(
+                                  padding: const EdgeInsets.all(6),
+                                  child: Text(label, textAlign: TextAlign.center),
+                                ),
+                              ),
+                            ),
                           ),
                         ],
                       ),

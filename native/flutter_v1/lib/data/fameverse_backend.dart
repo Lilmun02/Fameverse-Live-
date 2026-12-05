@@ -399,10 +399,22 @@ class SupabaseFameverseBackend implements FameverseBackend {
         'p_limit': 12,
       },
     );
-    return (data as List? ?? const []).map((raw) {
-      final row = Map<String, dynamic>.from(raw as Map);
+    final rows = (data as List? ?? const [])
+        .map((raw) => Map<String, dynamic>.from(raw as Map))
+        .toList();
+    // The recommendation RPC can return a stale or partial avatar projection.
+    // Hydrate its IDs from the canonical profiles table so Home and Discover
+    // render the same saved profile photo.
+    final ids = rows
+        .map((row) => row['id']?.toString() ?? '')
+        .where((id) => id.isNotEmpty)
+        .toSet();
+    final canonical = await _profilesForIds(ids);
+    final profilesById = {for (final profile in canonical) profile.id: profile};
+    return rows.map((row) {
+      final fallback = _profileFromRpcMap(row);
       return FvCreator(
-        profile: _profileFromRpcMap(row),
+        profile: profilesById[fallback.id] ?? fallback,
         followerCount: (row['follower_count'] as num?)?.toInt() ?? 0,
       );
     }).toList();

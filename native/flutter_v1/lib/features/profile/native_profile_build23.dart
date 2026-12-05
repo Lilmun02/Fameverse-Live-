@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../data/fameverse_backend.dart';
 import 'profile_recognition_badges.dart';
+import 'fameverse_public_profile_screen.dart';
 import '../../data/fameverse_beta_backend.dart';
 import 'fame_coin_store_screen.dart';
 import 'fv_running_patch_title.dart';
@@ -60,6 +61,72 @@ class NativeProfileBuild23Screen extends StatelessWidget {
     final normalized = value.toLowerCase();
     if (normalized == 'admin - owner' || normalized == 'admin-owner') return '';
     return value;
+  }
+
+  void _showConnections(
+    BuildContext context,
+    String title,
+    List<FvProfile> users,
+  ) {
+    final navigator = Navigator.of(context);
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: const Color(0xFF17101F),
+      isScrollControlled: true,
+      builder: (sheetContext) => SafeArea(
+        child: SizedBox(
+          height: MediaQuery.sizeOf(sheetContext).height * .65,
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(18),
+                child: Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ),
+              Expanded(
+                child: users.isEmpty
+                    ? const Center(child: Text('No accounts to show yet.'))
+                    : ListView.separated(
+                        itemCount: users.length,
+                        separatorBuilder: (_, __) => const Divider(height: 1),
+                        itemBuilder: (context, index) {
+                          final user = users[index];
+                          final avatar = user.avatarUrl?.trim();
+                          return ListTile(
+                            leading: CircleAvatar(
+                              backgroundColor: const Color(0xFF3A2148),
+                              foregroundImage:
+                                  avatar == null || avatar.isEmpty
+                                  ? null
+                                  : NetworkImage(avatar),
+                              child: Text(user.initial),
+                            ),
+                            title: Text(user.displayName),
+                            subtitle: Text(user.handle),
+                            onTap: () {
+                              Navigator.of(sheetContext).pop();
+                              navigator.push<void>(MaterialPageRoute(
+                                builder: (_) => FameversePublicProfileScreen(
+                                  viewerUserId: identity.id,
+                                  targetUserId: user.id,
+                                  initialProfile: user,
+                                ),
+                              ));
+                            },
+                          );
+                        },
+                      ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   void _openSettings(BuildContext context) {
@@ -188,6 +255,10 @@ class NativeProfileBuild23Screen extends StatelessWidget {
           _Stats(
             followers: network.followers.length,
             following: network.following.length,
+            onFollowers: () =>
+                _showConnections(context, 'Followers', network.followers),
+            onFollowing: () =>
+                _showConnections(context, 'Following', network.following),
           ),
           const SizedBox(height: 14),
           FvProfileStreak(userId: profile.id),
@@ -362,10 +433,17 @@ class _Fallback extends StatelessWidget {
 }
 
 class _Stats extends StatelessWidget {
-  const _Stats({required this.followers, required this.following});
+  const _Stats({
+    required this.followers,
+    required this.following,
+    required this.onFollowers,
+    required this.onFollowing,
+  });
 
   final int followers;
   final int following;
+  final VoidCallback onFollowers;
+  final VoidCallback onFollowing;
 
   @override
   Widget build(BuildContext context) {
@@ -380,11 +458,19 @@ class _Stats extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: _Stat(value: following, label: 'Following'),
+            child: _Stat(
+              value: following,
+              label: 'Following',
+              onTap: onFollowing,
+            ),
           ),
           const _Divider(),
           Expanded(
-            child: _Stat(value: followers, label: 'Followers'),
+            child: _Stat(
+              value: followers,
+              label: 'Followers',
+              onTap: onFollowers,
+            ),
           ),
         ],
       ),
@@ -405,28 +491,35 @@ class _Divider extends StatelessWidget {
 }
 
 class _Stat extends StatelessWidget {
-  const _Stat({required this.value, required this.label});
+  const _Stat({required this.value, required this.label, required this.onTap});
+
   final int value;
   final String label;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Text(
-          '$value',
-          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
-        ),
-        const SizedBox(height: 3),
-        Text(
-          label,
-          style: const TextStyle(
-            color: Color(0xFF9D929F),
-            fontSize: 11,
-            fontWeight: FontWeight.w700,
+    return InkWell(
+      key: Key('build23-profile-stat-${label.toLowerCase()}'),
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Column(
+        children: [
+          Text(
+            '$value',
+            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
           ),
-        ),
-      ],
+          const SizedBox(height: 3),
+          Text(
+            label,
+            style: const TextStyle(
+              color: Color(0xFF9D929F),
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
