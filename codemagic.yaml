@@ -1,4 +1,60 @@
 workflows:
+  fameverse-android-ota005-viewer-recovery-validation:
+    name: Fameverse Android OTA 005 Viewer Recovery Validation (No Publish)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    working_directory: native/flutter_v1
+
+    # Manual only. This validates the recovery branch and builds a debug APK;
+    # it does not create a Shorebird release/patch or upload to a store.
+    environment:
+      flutter: 3.47.9
+      vars:
+        FAMEVERSE_OTA_STAGE: "android-dry-run"
+        FAMEVERSE_APP_NAME: "Fameverse"
+
+    scripts:
+      - name: Enforce exact owner-approved recovery source
+        script: |
+          set -euo pipefail
+          if [ "${CM_TRIGGER_SOURCE:-}" != "api" ]; then
+            echo "BLOCKED: recovery validation must be started manually."
+            exit 1
+          fi
+          if [ "${CM_BRANCH:-}" != "recovery/ota005-android-live-viewer-dec04" ]; then
+            echo "BLOCKED: unapproved OTA 005 recovery branch."
+            exit 1
+          fi
+          : "${CM_COMMIT:?BLOCKED: exact source commit is missing}"
+          if [ "$(git rev-parse HEAD)" != "$CM_COMMIT" ]; then
+            echo "BLOCKED: checked-out source differs from the selected commit."
+            exit 1
+          fi
+          echo "Approved recovery source verified: $CM_COMMIT"
+
+      - name: Bootstrap Android shell and verify Fameverse identity
+        script: |
+          set -euo pipefail
+          bash tool/bootstrap_shorebird_android.sh
+
+      - name: Resolve Flutter packages and enforce native contracts
+        script: |
+          set -euo pipefail
+          flutter pub get
+          dart run tool/check_native_contract.dart
+          dart format --output=none --set-exit-if-changed lib test tool
+          flutter analyze
+          flutter test
+
+      - name: Compile Android debug validation artifact only
+        script: |
+          set -euo pipefail
+          flutter build apk --debug
+          echo "Validation only: no Shorebird patch, release upload, Play Store, or TestFlight publication."
+
+    artifacts:
+      - native/flutter_v1/build/app/outputs/flutter-apk/app-debug.apk
+
   shorebird-ota-readiness:
     name: Fameverse Shorebird OTA Readiness (Manual, No Publishing)
     instance_type: mac_mini_m2
