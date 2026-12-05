@@ -80,7 +80,7 @@ class _FvProfileStreakState extends State<FvProfileStreak>
             ),
             const SizedBox(width: 10),
             Text(
-              streak == null ? 'Streak —' : '${streak.current} days',
+              streak == null ? 'Streak —' : '${streak.current} ${streak.current == 1 ? 'day' : 'days'}',
               style: const TextStyle(fontWeight: FontWeight.w800),
             ),
             const SizedBox(width: 12),
