@@ -405,7 +405,10 @@ class SupabaseFameverseBackend implements FameverseBackend {
     // The recommendation RPC can return a stale or partial avatar projection.
     // Hydrate its IDs from the canonical profiles table so Home and Discover
     // render the same saved profile photo.
-    final ids = rows.map((row) => row['id']?.toString() ?? '').where((id) => id.isNotEmpty).toSet();
+    final ids = rows
+        .map((row) => row['id']?.toString() ?? '')
+        .where((id) => id.isNotEmpty)
+        .toSet();
     final canonical = await _profilesForIds(ids);
     final profilesById = {for (final profile in canonical) profile.id: profile};
     return rows.map((row) {
