@@ -42,7 +42,11 @@ class NativeProfileScreen extends StatelessWidget {
     return value;
   }
 
-  void _showConnections(BuildContext context, String title, List<FvProfile> users) {
+  void _showConnections(
+    BuildContext context,
+    String title,
+    List<FvProfile> users,
+  ) {
     final navigator = Navigator.of(context);
     showModalBottomSheet<void>(
       context: context,
@@ -55,7 +59,13 @@ class NativeProfileScreen extends StatelessWidget {
             children: [
               Padding(
                 padding: const EdgeInsets.all(18),
-                child: Text(title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
+                child: Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
               ),
               Expanded(
                 child: users.isEmpty
@@ -69,7 +79,10 @@ class NativeProfileScreen extends StatelessWidget {
                           return ListTile(
                             leading: CircleAvatar(
                               backgroundColor: const Color(0xFF3A2148),
-                              foregroundImage: avatar == null || avatar.isEmpty ? null : NetworkImage(avatar),
+                              foregroundImage:
+                                  avatar == null || avatar.isEmpty
+                                  ? null
+                                  : NetworkImage(avatar),
                               child: Text(user.initial),
                             ),
                             title: Text(user.displayName),
@@ -138,8 +151,10 @@ class NativeProfileScreen extends StatelessWidget {
                     followers: network.followers.length,
                     following: network.following.length,
                     friends: _friendCount,
-                    onFollowers: () => _showConnections(context, 'Followers', network.followers),
-                    onFollowing: () => _showConnections(context, 'Following', network.following),
+                    onFollowers: () =>
+                        _showConnections(context, 'Followers', network.followers),
+                    onFollowing: () =>
+                        _showConnections(context, 'Following', network.following),
                   ),
                   const SizedBox(height: 14),
                   _FameCoinWalletCard(userId: identity.id),
@@ -517,7 +532,7 @@ class _Stat extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(12),
       child: Column(
-      children: [
+        children: [
         Text(
           _formatted,
           style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
@@ -531,8 +546,9 @@ class _Stat extends StatelessWidget {
             fontWeight: FontWeight.w700,
           ),
         ),
-      ],
-    ));
+        ],
+      ),
+    );
   }
 }
 
