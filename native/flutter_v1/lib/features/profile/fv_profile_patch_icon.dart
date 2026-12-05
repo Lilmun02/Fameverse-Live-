@@ -17,9 +17,13 @@ class FvProfilePatchIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox.square(
-      dimension: size,
-      child: CustomPaint(painter: _ProfileGlyphPainter(glyph, color)),
+    return Align(
+      widthFactor: 1,
+      heightFactor: 1,
+      child: SizedBox.square(
+        dimension: size,
+        child: CustomPaint(painter: _ProfileGlyphPainter(glyph, color)),
+      ),
     );
   }
 }
@@ -64,7 +68,7 @@ class _ProfileGlyphPainter extends CustomPainter {
         break;
       case FvProfilePatchGlyph.bookmark:
       case FvProfilePatchGlyph.bookmarkOutline:
-        final path = Path()
+        final bookmarkPath = Path()
           ..moveTo(6, 3)
           ..lineTo(18, 3)
           ..lineTo(18, 21)
@@ -72,7 +76,7 @@ class _ProfileGlyphPainter extends CustomPainter {
           ..lineTo(6, 21)
           ..close();
         canvas.drawPath(
-          path,
+          bookmarkPath,
           glyph == FvProfilePatchGlyph.bookmark ? fill : stroke,
         );
         break;

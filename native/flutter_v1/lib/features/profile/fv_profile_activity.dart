@@ -149,18 +149,18 @@ class FvProfileStoryTile extends StatelessWidget {
                           errorBuilder: (_, __, ___) =>
                               const Icon(Icons.photo_outlined),
                         )
+                      else if (latest != null)
+                        const FvProfilePatchIcon(
+                          FvProfilePatchGlyph.play,
+                          color: Color(0xFFB789FF),
+                        )
                       else
-                        latest != null
-                            ? const FvProfilePatchIcon(
-                                FvProfilePatchGlyph.play,
-                                color: Color(0xFFB789FF),
-                              )
-                            : Icon(
-                                isMine
-                                    ? Icons.add_circle_outline_rounded
-                                    : Icons.auto_stories_outlined,
-                                color: const Color(0xFFB789FF),
-                              ),
+                        Icon(
+                          isMine
+                              ? Icons.add_circle_outline_rounded
+                              : Icons.auto_stories_outlined,
+                          color: const Color(0xFFB789FF),
+                        ),
                       Align(
                         alignment: Alignment.bottomCenter,
                         child: ColoredBox(
