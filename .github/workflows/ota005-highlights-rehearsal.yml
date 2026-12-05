@@ -1,0 +1,44 @@
+name: OTA 005 Highlights isolated rehearsal
+on:
+  push:
+    branches:
+      - recovery/ota005-profile-layout-dec04
+    paths:
+      - 'supabase/drafts/ota005_profile_highlights.sql'
+      - 'supabase/migrations/20260927_creator_stories_v1.sql'
+      - 'supabase/tests/ota005_highlights_local.mjs'
+      - '.github/workflows/ota005-highlights-rehearsal.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  isolated-storage-and-rls:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: '2.79.0'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Start fresh local Supabase, never link a remote project
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/fv-ota005-local"
+          cd "$RUNNER_TEMP/fv-ota005-local"
+          supabase init
+          supabase start
+          supabase status -o json > "$RUNNER_TEMP/fv-ota005-status.json"
+      - name: Rehearse draft SQL, actual Storage copy and authenticated RLS
+        env:
+          FV_LOCAL_STATUS_FILE: ${{ runner.temp }}/fv-ota005-status.json
+        run: node supabase/tests/ota005_highlights_local.mjs
+      - name: Stop ephemeral database and Storage
+        if: always()
+        run: |
+          if [ -d "$RUNNER_TEMP/fv-ota005-local/supabase" ]; then
+            cd "$RUNNER_TEMP/fv-ota005-local"
+            supabase stop --no-backup
+          fi
