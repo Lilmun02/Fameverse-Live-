@@ -503,21 +503,22 @@ class _Stat extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(12),
       child: Column(
-      children: [
-        Text(
-          '$value',
-          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
-        ),
-        const SizedBox(height: 3),
-        Text(
-          label,
+        children: [
+          Text(
+            '$value',
+            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            label,
           style: const TextStyle(
             color: Color(0xFF9D929F),
             fontSize: 11,
-            fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w700,
+            ),
           ),
-        ),
-      ],
-    ));
+        ],
+      ),
+    );
   }
 }
