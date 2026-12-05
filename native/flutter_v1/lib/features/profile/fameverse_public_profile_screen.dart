@@ -117,6 +117,7 @@ class _FameversePublicProfileScreenState
   }
 
   void _showConnections(String title, List<FvProfile> users) {
+    final navigator = Navigator.of(context);
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: const Color(0xFF17101F),
@@ -149,7 +150,7 @@ class _FameversePublicProfileScreenState
                             subtitle: Text(user.handle),
                             onTap: () {
                               Navigator.of(sheetContext).pop();
-                              Navigator.of(context).push<void>(MaterialPageRoute(
+                              navigator.push<void>(MaterialPageRoute(
                                 builder: (_) => FameversePublicProfileScreen(
                                   viewerUserId: widget.viewerUserId,
                                   targetUserId: user.id,
