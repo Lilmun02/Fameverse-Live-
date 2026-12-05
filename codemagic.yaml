@@ -53,7 +53,7 @@ workflows:
           echo "Validation only: no Shorebird patch, release upload, Play Store, or TestFlight publication."
 
     artifacts:
-      - native/flutter_v1/build/app/outputs/flutter-apk/app-debug.apk
+      - build/app/outputs/flutter-apk/app-debug.apk
 
   shorebird-ota-readiness:
     name: Fameverse Shorebird OTA Readiness (Manual, No Publishing)
