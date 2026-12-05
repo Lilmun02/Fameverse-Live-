@@ -63,7 +63,11 @@ class NativeProfileBuild23Screen extends StatelessWidget {
     return value;
   }
 
-  void _showConnections(BuildContext context, String title, List<FvProfile> users) {
+  void _showConnections(
+    BuildContext context,
+    String title,
+    List<FvProfile> users,
+  ) {
     final navigator = Navigator.of(context);
     showModalBottomSheet<void>(
       context: context,
@@ -76,7 +80,13 @@ class NativeProfileBuild23Screen extends StatelessWidget {
             children: [
               Padding(
                 padding: const EdgeInsets.all(18),
-                child: Text(title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
+                child: Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
               ),
               Expanded(
                 child: users.isEmpty
@@ -90,7 +100,10 @@ class NativeProfileBuild23Screen extends StatelessWidget {
                           return ListTile(
                             leading: CircleAvatar(
                               backgroundColor: const Color(0xFF3A2148),
-                              foregroundImage: avatar == null || avatar.isEmpty ? null : NetworkImage(avatar),
+                              foregroundImage:
+                                  avatar == null || avatar.isEmpty
+                                  ? null
+                                  : NetworkImage(avatar),
                               child: Text(user.initial),
                             ),
                             title: Text(user.displayName),
@@ -443,11 +456,19 @@ class _Stats extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: _Stat(value: following, label: 'Following', onTap: onFollowing),
+            child: _Stat(
+              value: following,
+              label: 'Following',
+              onTap: onFollowing,
+            ),
           ),
           const _Divider(),
           Expanded(
-            child: _Stat(value: followers, label: 'Followers', onTap: onFollowers),
+            child: _Stat(
+              value: followers,
+              label: 'Followers',
+              onTap: onFollowers,
+            ),
           ),
         ],
       ),
