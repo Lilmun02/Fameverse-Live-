@@ -82,12 +82,14 @@ class _FvProfileStreakState extends State<FvProfileStreak>
             Text(
               streak == null
                   ? 'Streak —'
-                  : '${streak.current} ${streak.current == 1 ? 'day' : 'days'}',
+                  : 'Streak: ${streak.current} ${streak.current == 1 ? 'day' : 'days'}',
               style: const TextStyle(fontWeight: FontWeight.w800),
             ),
             const SizedBox(width: 12),
             Text(
-              streak == null ? 'Best —' : 'Best ${streak.best}',
+              streak == null
+                  ? 'Best —'
+                  : 'Best: ${streak.best} ${streak.best == 1 ? 'day' : 'days'}',
               style: const TextStyle(color: Color(0xFFA69AA9)),
             ),
           ],
