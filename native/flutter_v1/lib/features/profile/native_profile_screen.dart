@@ -43,6 +43,7 @@ class NativeProfileScreen extends StatelessWidget {
   }
 
   void _showConnections(BuildContext context, String title, List<FvProfile> users) {
+    final navigator = Navigator.of(context);
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: const Color(0xFF17101F),
@@ -75,7 +76,7 @@ class NativeProfileScreen extends StatelessWidget {
                             subtitle: Text(user.handle),
                             onTap: () {
                               Navigator.of(sheetContext).pop();
-                              Navigator.of(context).push<void>(MaterialPageRoute(
+                              navigator.push<void>(MaterialPageRoute(
                                 builder: (_) => FameversePublicProfileScreen(
                                   viewerUserId: identity.id,
                                   targetUserId: user.id,
