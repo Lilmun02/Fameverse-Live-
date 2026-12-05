@@ -1457,9 +1457,15 @@ class _NativeViewerLiveScreenState extends State<NativeViewerLiveScreen> {
       child: Scaffold(
         resizeToAvoidBottomInset: true,
         backgroundColor: Colors.black,
-        body: GestureDetector(
+        body: Listener(
           behavior: HitTestBehavior.translucent,
-          onTapDown: (_) => _tapStage(),
+          onPointerDown: (event) {
+            final height = MediaQuery.sizeOf(context).height;
+            final y = event.position.dy;
+            // Capture raw stage touches above the native video surface. Keep
+            // the header, chat composer, and action controls out of the tap lane.
+            if (y >= 105 && y <= height - 285) _tapStage();
+          },
           child: Stack(
             fit: StackFit.expand,
             children: [
