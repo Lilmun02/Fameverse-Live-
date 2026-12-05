@@ -276,13 +276,22 @@ class _FvProfileHighlightsState extends State<FvProfileHighlights> {
                                     fit: BoxFit.cover,
                                     errorBuilder: (_, __, ___) => const ColoredBox(
                                       color: Color(0xFF24162E),
-                                      child: Center(child: Icon(Icons.broken_image_outlined, color: Color(0xFFB789FF))),
+                                      child: Center(
+                                        child: Icon(
+                                          Icons.broken_image_outlined,
+                                          color: Color(0xFFB789FF),
+                                        ),
+                                      ),
                                     ),
                                   );
                                 }
                                 return const ColoredBox(
                                   color: Color(0xFF24162E),
-                                  child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+                                  child: Center(
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  ),
                                 );
                               },
                             )
@@ -291,9 +300,16 @@ class _FvProfileHighlightsState extends State<FvProfileHighlights> {
                               child: _busy || loading
                                   ? const CircularProgressIndicator()
                                   : preview?.isVideo == true
-                                  ? const Icon(Icons.play_circle_outline_rounded, color: Color(0xFFB789FF), size: 34)
+                                  ? const Icon(
+                                      Icons.play_circle_outline_rounded,
+                                      color: Color(0xFFB789FF),
+                                      size: 34,
+                                    )
                                   : items.isEmpty && _owner
-                                  ? const Icon(Icons.add_circle_outline_rounded, color: Color(0xFFB789FF))
+                                  ? const Icon(
+                                      Icons.add_circle_outline_rounded,
+                                      color: Color(0xFFB789FF),
+                                    )
                                   : FvProfilePatchIcon(
                                       items.isNotEmpty
                                           ? FvProfilePatchGlyph.bookmark
