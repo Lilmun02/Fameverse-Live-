@@ -649,10 +649,13 @@ class FvLiveActivitySession {
     if (!_subscribed.isCompleted) _subscribed.complete();
   }
 
+  Future<void> get ready =>
+      _subscribed.future.timeout(const Duration(seconds: 8));
+
   Future<void> send(String event, Map<String, dynamic> payload) async {
     // Do not race the initial channel handshake: an early broadcast can be
     // missed by the other device before Realtime reports SUBSCRIBED.
-    await _subscribed.future.timeout(const Duration(seconds: 8));
+    await ready;
     await _channel.sendBroadcastMessage(event: event, payload: payload);
   }
 
