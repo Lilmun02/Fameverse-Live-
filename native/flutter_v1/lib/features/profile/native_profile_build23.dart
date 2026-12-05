@@ -100,8 +100,7 @@ class NativeProfileBuild23Screen extends StatelessWidget {
                           return ListTile(
                             leading: CircleAvatar(
                               backgroundColor: const Color(0xFF3A2148),
-                              foregroundImage:
-                                  avatar == null || avatar.isEmpty
+                              foregroundImage: avatar == null || avatar.isEmpty
                                   ? null
                                   : NetworkImage(avatar),
                               child: Text(user.initial),
@@ -110,13 +109,15 @@ class NativeProfileBuild23Screen extends StatelessWidget {
                             subtitle: Text(user.handle),
                             onTap: () {
                               Navigator.of(sheetContext).pop();
-                              navigator.push<void>(MaterialPageRoute(
-                                builder: (_) => FameversePublicProfileScreen(
-                                  viewerUserId: identity.id,
-                                  targetUserId: user.id,
-                                  initialProfile: user,
+                              navigator.push<void>(
+                                MaterialPageRoute(
+                                  builder: (_) => FameversePublicProfileScreen(
+                                    viewerUserId: identity.id,
+                                    targetUserId: user.id,
+                                    initialProfile: user,
+                                  ),
                                 ),
-                              ));
+                              );
                             },
                           );
                         },

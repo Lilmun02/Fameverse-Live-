@@ -278,15 +278,16 @@ class _FvProfileHighlightsState extends State<FvProfileHighlights> {
                                   return Image.network(
                                     mediaSnapshot.data!,
                                     fit: BoxFit.cover,
-                                    errorBuilder: (_, __, ___) => const ColoredBox(
-                                      color: Color(0xFF24162E),
-                                      child: Center(
-                                        child: Icon(
-                                          Icons.broken_image_outlined,
-                                          color: Color(0xFFB789FF),
+                                    errorBuilder: (_, __, ___) =>
+                                        const ColoredBox(
+                                          color: Color(0xFF24162E),
+                                          child: Center(
+                                            child: Icon(
+                                              Icons.broken_image_outlined,
+                                              color: Color(0xFFB789FF),
+                                            ),
+                                          ),
                                         ),
-                                      ),
-                                    ),
                                   );
                                 }
                                 return const ColoredBox(
@@ -339,7 +340,10 @@ class _FvProfileHighlightsState extends State<FvProfileHighlights> {
                                 width: double.infinity,
                                 child: Padding(
                                   padding: const EdgeInsets.all(6),
-                                  child: Text(label, textAlign: TextAlign.center),
+                                  child: Text(
+                                    label,
+                                    textAlign: TextAlign.center,
+                                  ),
                                 ),
                               ),
                             ),

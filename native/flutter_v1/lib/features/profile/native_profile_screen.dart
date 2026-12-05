@@ -79,8 +79,7 @@ class NativeProfileScreen extends StatelessWidget {
                           return ListTile(
                             leading: CircleAvatar(
                               backgroundColor: const Color(0xFF3A2148),
-                              foregroundImage:
-                                  avatar == null || avatar.isEmpty
+                              foregroundImage: avatar == null || avatar.isEmpty
                                   ? null
                                   : NetworkImage(avatar),
                               child: Text(user.initial),
@@ -89,13 +88,15 @@ class NativeProfileScreen extends StatelessWidget {
                             subtitle: Text(user.handle),
                             onTap: () {
                               Navigator.of(sheetContext).pop();
-                              navigator.push<void>(MaterialPageRoute(
-                                builder: (_) => FameversePublicProfileScreen(
-                                  viewerUserId: identity.id,
-                                  targetUserId: user.id,
-                                  initialProfile: user,
+                              navigator.push<void>(
+                                MaterialPageRoute(
+                                  builder: (_) => FameversePublicProfileScreen(
+                                    viewerUserId: identity.id,
+                                    targetUserId: user.id,
+                                    initialProfile: user,
+                                  ),
                                 ),
-                              ));
+                              );
                             },
                           );
                         },
@@ -151,10 +152,16 @@ class NativeProfileScreen extends StatelessWidget {
                     followers: network.followers.length,
                     following: network.following.length,
                     friends: _friendCount,
-                    onFollowers: () =>
-                        _showConnections(context, 'Followers', network.followers),
-                    onFollowing: () =>
-                        _showConnections(context, 'Following', network.following),
+                    onFollowers: () => _showConnections(
+                      context,
+                      'Followers',
+                      network.followers,
+                    ),
+                    onFollowing: () => _showConnections(
+                      context,
+                      'Following',
+                      network.following,
+                    ),
                   ),
                   const SizedBox(height: 14),
                   _FameCoinWalletCard(userId: identity.id),
@@ -477,11 +484,19 @@ class _ConnectionStats extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: _Stat(value: followers, label: 'Followers', onTap: onFollowers),
+            child: _Stat(
+              value: followers,
+              label: 'Followers',
+              onTap: onFollowers,
+            ),
           ),
           const _StatDivider(),
           Expanded(
-            child: _Stat(value: following, label: 'Following', onTap: onFollowing),
+            child: _Stat(
+              value: following,
+              label: 'Following',
+              onTap: onFollowing,
+            ),
           ),
           const _StatDivider(),
           Expanded(

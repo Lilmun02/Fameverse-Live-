@@ -92,10 +92,12 @@ class _NativeViewerLiveScreenState extends State<NativeViewerLiveScreen> {
 
   bool get _canRefill => _accountRole == 'owner' || _accountRole == 'admin';
   bool get _selfIsCohost => _activeCohostUserId == widget.identity.id;
-  int get _pendingTapCount => _tapBuffer.length + _tapQueue.fold<int>(
-    0,
-    (total, batch) => total + (batch['times'] as List).length,
-  );
+  int get _pendingTapCount =>
+      _tapBuffer.length +
+      _tapQueue.fold<int>(
+        0,
+        (total, batch) => total + (batch['times'] as List).length,
+      );
 
   @override
   void initState() {

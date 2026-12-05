@@ -149,8 +149,7 @@ class _FameversePublicProfileScreenState
                           return ListTile(
                             leading: CircleAvatar(
                               backgroundColor: const Color(0xFF291934),
-                              foregroundImage:
-                                  avatar == null || avatar.isEmpty
+                              foregroundImage: avatar == null || avatar.isEmpty
                                   ? null
                                   : NetworkImage(avatar),
                               child: Text(user.initial),
@@ -159,13 +158,15 @@ class _FameversePublicProfileScreenState
                             subtitle: Text(user.handle),
                             onTap: () {
                               Navigator.of(sheetContext).pop();
-                              navigator.push<void>(MaterialPageRoute(
-                                builder: (_) => FameversePublicProfileScreen(
-                                  viewerUserId: widget.viewerUserId,
-                                  targetUserId: user.id,
-                                  initialProfile: user,
+                              navigator.push<void>(
+                                MaterialPageRoute(
+                                  builder: (_) => FameversePublicProfileScreen(
+                                    viewerUserId: widget.viewerUserId,
+                                    targetUserId: user.id,
+                                    initialProfile: user,
+                                  ),
                                 ),
-                              ));
+                              );
                             },
                           );
                         },
