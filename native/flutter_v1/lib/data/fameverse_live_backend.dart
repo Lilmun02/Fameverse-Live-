@@ -543,6 +543,7 @@ class FvTapBatchResult {
     required this.classification,
     required this.totalRawTaps,
     required this.totalEligibleTaps,
+    this.reasons = const <String>[],
   });
 
   final int rawTapCount;
@@ -550,6 +551,7 @@ class FvTapBatchResult {
   final String classification;
   final int totalRawTaps;
   final int totalEligibleTaps;
+  final List<String> reasons;
 }
 
 class FvLiveDraft {
@@ -1093,6 +1095,7 @@ class SupabaseFameverseLiveBackend extends FvCohostGiftBackend {
       classification: (row['classification'] as String?) ?? 'unknown',
       totalRawTaps: (row['total_raw_taps'] as num?)?.toInt() ?? 0,
       totalEligibleTaps: (row['total_eligible_taps'] as num?)?.toInt() ?? 0,
+      reasons: (row['reasons'] as List? ?? const []).map((value) => value.toString()).toList(),
     );
   }
 
