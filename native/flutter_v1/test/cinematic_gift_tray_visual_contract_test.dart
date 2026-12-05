@@ -14,7 +14,8 @@ void main() {
       expect(visual, contains('VideoPlayerController.networkUrl'));
       expect(visual, contains('VideoPlayer(controller)'));
       expect(visual, contains('await next.setVolume(0)'));
-      expect(visual, contains('await next.seekTo'));
+      expect(visual, contains('.seekTo(Duration(milliseconds: previewMs))'));
+      expect(visual, contains('initialize().timeout('));
       expect(visual, contains('if (widget.gift.cinematic)'));
       expect(
         visual,
