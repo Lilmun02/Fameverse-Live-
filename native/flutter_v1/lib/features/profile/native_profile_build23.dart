@@ -255,8 +255,10 @@ class NativeProfileBuild23Screen extends StatelessWidget {
           _Stats(
             followers: network.followers.length,
             following: network.following.length,
-            onFollowers: () => _showConnections(context, 'Followers', network.followers),
-            onFollowing: () => _showConnections(context, 'Following', network.following),
+            onFollowers: () =>
+                _showConnections(context, 'Followers', network.followers),
+            onFollowing: () =>
+                _showConnections(context, 'Following', network.following),
           ),
           const SizedBox(height: 14),
           FvProfileStreak(userId: profile.id),
