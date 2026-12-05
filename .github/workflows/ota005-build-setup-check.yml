@@ -1,0 +1,41 @@
+name: OTA 005 Build Setup Check
+on:
+  push:
+    branches:
+      - cleanup/ota005-build-setup
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  config:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify workflow discovery and non-publishing boundary
+        run: |
+          ruby -ryaml -e '
+            config = YAML.safe_load_file("codemagic.yaml")
+            workflows = config.fetch("workflows")
+            abort "Unexpected workflow IDs" unless workflows.keys == %w[android-validation ios-validation]
+            expected = {"android-validation" => "Android - Validate", "ios-validation" => "iPhone - Validate"}
+            workflows.each do |id, workflow|
+              abort "Unexpected display name" unless workflow.fetch("name") == expected.fetch(id)
+              abort "Publishing or automatic triggers forbidden" if workflow.key?("publishing") || workflow.key?("triggering")
+              abort "Unexpected credential group" if workflow.fetch("environment").key?("groups")
+              scripts = workflow.fetch("scripts").map { |s| s.fetch("script") }.join("\n")
+              abort "Missing source guard" unless scripts.include?("verify_recovery_build_source.sh")
+              abort "Missing strict formatter" unless scripts.include?("dart format --output=none --set-exit-if-changed")
+              abort "Missing tests" unless scripts.include?("flutter test")
+              abort "Publication command forbidden" if scripts.match?(/shorebird\s+(patch|release)|app-store-connect\s+publish|google-play\s+publish/)
+            end
+            puts "PASS: two discoverable manual validation workflows; no publication."
+          '
+          bash -n native/flutter_v1/tool/verify_recovery_build_source.sh
+      - name: Test exact source guard
+        run: |
+          set -euo pipefail
+          guard=native/flutter_v1/tool/verify_recovery_build_source.sh
+          CM_BRANCH=cleanup/ota005-build-setup CM_COMMIT="$(git rev-parse HEAD)" FAMEVERSE_OTA_STAGE=android-dry-run bash "$guard"
+          if CM_BRANCH=main CM_COMMIT="$(git rev-parse HEAD)" FAMEVERSE_OTA_STAGE=android-dry-run bash "$guard"; then exit 1; fi
+          if CM_BRANCH=cleanup/ota005-build-setup CM_COMMIT=wrong FAMEVERSE_OTA_STAGE=ios-dry-run bash "$guard"; then exit 1; fi
+          if CM_BRANCH=cleanup/ota005-build-setup CM_COMMIT="$(git rev-parse HEAD)" FAMEVERSE_OTA_STAGE=publish bash "$guard"; then exit 1; fi
