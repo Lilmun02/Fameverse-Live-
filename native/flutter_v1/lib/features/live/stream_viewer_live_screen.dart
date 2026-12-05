@@ -203,6 +203,7 @@ class _NativeViewerLiveScreenState extends State<NativeViewerLiveScreen> {
       }
       unawaited(_hydrateViewerState());
     } catch (error) {
+      debugPrint('Fameverse viewer Live join failed: $error');
       // Cleanup awaits _connectFinished, so never await it from inside
       // this connection method: doing so would deadlock the Live Feed.
       unawaited(_disposeTransport());
