@@ -644,6 +644,7 @@ class FvLiveActivitySession {
   final SupabaseClient _client;
   final RealtimeChannel _channel;
   final Completer<void> _subscribed = Completer<void>();
+  bool _closed = false;
 
   void markSubscribed() {
     if (!_subscribed.isCompleted) _subscribed.complete();
@@ -653,16 +654,17 @@ class FvLiveActivitySession {
       _subscribed.future.timeout(const Duration(seconds: 8));
 
   Future<void> send(String event, Map<String, dynamic> payload) async {
+    if (_closed) throw StateError('Live activity channel is closed');
     // Do not race the initial channel handshake: an early broadcast can be
     // missed by the other device before Realtime reports SUBSCRIBED.
     await ready;
+    if (_closed) throw StateError('Live activity channel is closed');
     await _channel.sendBroadcastMessage(event: event, payload: payload);
   }
 
   Future<void> close() async {
-    if (!_subscribed.isCompleted) {
-      _subscribed.completeError(StateError('Live activity closed before subscribe'));
-    }
+    _closed = true;
+    if (!_subscribed.isCompleted) _subscribed.complete();
     await _client.removeChannel(_channel);
   }
 }
