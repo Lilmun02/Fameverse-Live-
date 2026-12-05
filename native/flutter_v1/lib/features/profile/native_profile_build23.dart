@@ -54,9 +54,6 @@ class NativeProfileBuild23Screen extends StatelessWidget {
   final List<FvCreatorStory> stories;
   final Future<void> Function() onSignOut;
 
-  int get _friends =>
-      network.followingIds.intersection(network.followerIds).length;
-
   String get _publicBio {
     final value = profile.bio.trim();
     final normalized = value.toLowerCase();
@@ -190,7 +187,6 @@ class NativeProfileBuild23Screen extends StatelessWidget {
           _Stats(
             followers: network.followers.length,
             following: network.following.length,
-            friends: _friends,
           ),
           const SizedBox(height: 14),
           FvProfileStreak(userId: profile.id),
@@ -353,12 +349,10 @@ class _Stats extends StatelessWidget {
   const _Stats({
     required this.followers,
     required this.following,
-    required this.friends,
   });
 
   final int followers;
   final int following;
-  final int friends;
 
   @override
   Widget build(BuildContext context) {
@@ -373,15 +367,11 @@ class _Stats extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: _Stat(value: followers, label: 'Followers'),
-          ),
-          const _Divider(),
-          Expanded(
             child: _Stat(value: following, label: 'Following'),
           ),
           const _Divider(),
           Expanded(
-            child: _Stat(value: friends, label: 'Friends'),
+            child: _Stat(value: followers, label: 'Followers'),
           ),
         ],
       ),

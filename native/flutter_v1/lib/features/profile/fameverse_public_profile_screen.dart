@@ -37,12 +37,6 @@ class _FameversePublicProfileScreenState
 
   bool get _isSelf => widget.viewerUserId == widget.targetUserId;
 
-  int get _friendCount {
-    final network = _network;
-    if (network == null) return 0;
-    return network.followingIds.intersection(network.followerIds).length;
-  }
-
   String get _publicBio {
     final value = _profile?.bio.trim() ?? '';
     final normalized = value.toLowerCase();
@@ -202,7 +196,6 @@ class _FameversePublicProfileScreenState
               _PublicConnectionStats(
                 followers: _network?.followers.length,
                 following: _network?.following.length,
-                friends: _network == null ? null : _friendCount,
               ),
               const SizedBox(height: 12),
               FvProfileStreak(userId: profile.id),
@@ -318,12 +311,10 @@ class _PublicConnectionStats extends StatelessWidget {
   const _PublicConnectionStats({
     required this.followers,
     required this.following,
-    required this.friends,
   });
 
   final int? followers;
   final int? following;
-  final int? friends;
 
   @override
   Widget build(BuildContext context) {
@@ -336,11 +327,9 @@ class _PublicConnectionStats extends StatelessWidget {
       ),
       child: Row(
         children: [
-          _PublicStat(label: 'Followers', value: followers),
-          const _PublicDivider(),
           _PublicStat(label: 'Following', value: following),
           const _PublicDivider(),
-          _PublicStat(label: 'Friends', value: friends),
+          _PublicStat(label: 'Followers', value: followers),
         ],
       ),
     );

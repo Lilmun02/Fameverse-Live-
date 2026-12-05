@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../data/fameverse_backend.dart';
@@ -11,7 +10,7 @@ import '../../data/fameverse_creator_backend.dart';
 import '../../data/fameverse_live_backend.dart';
 import '../../data/fameverse_story_backend.dart';
 import '../../data/fv_policy_access.dart';
-import '../../data/fv_avatar_upload.dart';
+import '../profile/fv_profile_photo_picker.dart';
 import '../live/livekit_live_screen.dart';
 import '../live/native_camera_screen.dart';
 import '../profile/creator_studio_build23.dart';
@@ -347,26 +346,16 @@ class _FameverseBuild23ShellState extends State<FameverseBuild23Shell>
     if (_avatarBusy) return;
     setState(() => _avatarBusy = true);
     try {
-      final picked = await ImagePicker().pickImage(
-        source: ImageSource.gallery,
-        imageQuality: 85,
-        maxWidth: 1024,
-        maxHeight: 1024,
-      );
-      if (picked == null || !mounted) return;
-      final bytes = await picked.readAsBytes();
-      if (!mounted) return;
-      final upload = FvAvatarUpload.prepare(
+      final profile = await pickAndUploadProfilePhoto(
+        backend: widget.backend,
         userId: widget.identity.id,
-        bytes: bytes,
+        onPreview: (bytes) {
+          if (!mounted) return false;
+          setState(() => _avatarPreview = bytes);
+          return true;
+        },
       );
-      setState(() => _avatarPreview = bytes);
-      final profile = await widget.backend.uploadProfileAvatar(
-        userId: widget.identity.id,
-        bytes: bytes,
-        extension: upload.path.split('.').last,
-        contentType: upload.contentType,
-      );
+      if (profile == null) return;
       if (!mounted) return;
       setState(() => _profile = profile);
       _message('Profile photo updated');

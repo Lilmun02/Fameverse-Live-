@@ -580,8 +580,8 @@ class FvStoryViewer extends StatefulWidget {
     required this.backend,
     required this.stories,
     required this.viewerUserId,
+    super.key,
   });
-
   final SupabaseFameverseStoryBackend backend;
   final List<FvCreatorStory> stories;
   final String viewerUserId;

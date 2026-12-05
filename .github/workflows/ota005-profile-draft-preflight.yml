@@ -1,0 +1,33 @@
+name: OTA 005 Profile Draft Preflight
+on:
+  push:
+    branches:
+      - recovery/ota005-profile-layout-dec04
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  profile-preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: native/flutter_v1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+          cache: true
+      - run: flutter pub get
+      - run: dart run tool/check_native_contract.dart
+      - name: Deterministic Dart formatting
+        run: |
+          set -euo pipefail
+          if ! dart format --output=none --set-exit-if-changed lib test tool; then
+            dart format lib test tool
+            git diff -- lib test tool
+            exit 1
+          fi
+      - run: flutter analyze
+      - run: flutter test
