@@ -129,7 +129,13 @@ class _FameversePublicProfileScreenState
             children: [
               Padding(
                 padding: const EdgeInsets.all(18),
-                child: Text(title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
+                child: Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
               ),
               Expanded(
                 child: users.isEmpty
@@ -143,7 +149,10 @@ class _FameversePublicProfileScreenState
                           return ListTile(
                             leading: CircleAvatar(
                               backgroundColor: const Color(0xFF291934),
-                              foregroundImage: avatar == null || avatar.isEmpty ? null : NetworkImage(avatar),
+                              foregroundImage:
+                                  avatar == null || avatar.isEmpty
+                                  ? null
+                                  : NetworkImage(avatar),
                               child: Text(user.initial),
                             ),
                             title: Text(user.displayName),
@@ -250,8 +259,12 @@ class _FameversePublicProfileScreenState
               _PublicConnectionStats(
                 followers: _network?.followers.length,
                 following: _network?.following.length,
-                onFollowers: _network == null ? null : () => _showConnections('Followers', _network!.followers),
-                onFollowing: _network == null ? null : () => _showConnections('Following', _network!.following),
+                onFollowers: _network == null
+                    ? null
+                    : () => _showConnections('Followers', _network!.followers),
+                onFollowing: _network == null
+                    ? null
+                    : () => _showConnections('Following', _network!.following),
               ),
               const SizedBox(height: 12),
               FvProfileStreak(userId: profile.id),
@@ -425,7 +438,7 @@ class _PublicStat extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(12),
         child: Column(
-        children: [
+          children: [
           Text(
             value == null ? '—' : '$value',
             style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
@@ -435,8 +448,8 @@ class _PublicStat extends StatelessWidget {
             label,
             style: const TextStyle(color: Color(0xFF9E92A2), fontSize: 11),
           ),
-        ],
-      ),
+          ],
+        ),
       ),
     );
   }
