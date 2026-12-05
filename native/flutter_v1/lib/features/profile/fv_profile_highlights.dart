@@ -76,9 +76,7 @@ class _FvProfileHighlightsState extends State<FvProfileHighlights> {
                   leading: Icon(
                     story.isVideo ? Icons.videocam_outlined : Icons.image,
                   ),
-                  title: Text(
-                    story.caption.isEmpty ? 'Story' : story.caption,
-                  ),
+                  title: Text(story.caption.isEmpty ? 'Story' : story.caption),
                   onTap: () => Navigator.of(context).pop(story),
                 ),
             ],
@@ -156,44 +154,45 @@ class _FvProfileHighlightsState extends State<FvProfileHighlights> {
       if (_owner) await _add();
       return;
     }
-    final selection = await showModalBottomSheet<({FvHighlight? item, bool remove})>(
-      context: context,
-      builder: (context) => SafeArea(
-        child: ListView(
-          shrinkWrap: true,
-          children: [
-            const ListTile(title: Text('Highlights')),
-            if (_owner)
-              ListTile(
-                leading: const Icon(Icons.add),
-                title: const Text('Add from Story'),
-                onTap: () => Navigator.of(context).pop(
-                  (item: null, remove: false),
-                ),
-              ),
-            for (final item in items)
-              ListTile(
-                leading: Icon(
-                  item.isVideo ? Icons.videocam_outlined : Icons.image,
-                ),
-                title: Text(item.caption.isEmpty ? 'Highlight' : item.caption),
-                onTap: () => Navigator.of(context).pop(
-                  (item: item, remove: false),
-                ),
-                trailing: _owner
-                    ? IconButton(
-                        tooltip: 'Remove Highlight',
-                        icon: const Icon(Icons.delete_outline),
-                        onPressed: () => Navigator.of(context).pop(
-                          (item: item, remove: true),
-                        ),
-                      )
-                    : null,
-              ),
-          ],
-        ),
-      ),
-    );
+    final selection =
+        await showModalBottomSheet<({FvHighlight? item, bool remove})>(
+          context: context,
+          builder: (context) => SafeArea(
+            child: ListView(
+              shrinkWrap: true,
+              children: [
+                const ListTile(title: Text('Highlights')),
+                if (_owner)
+                  ListTile(
+                    leading: const Icon(Icons.add),
+                    title: const Text('Add from Story'),
+                    onTap: () =>
+                        Navigator.of(context).pop((item: null, remove: false)),
+                  ),
+                for (final item in items)
+                  ListTile(
+                    leading: Icon(
+                      item.isVideo ? Icons.videocam_outlined : Icons.image,
+                    ),
+                    title: Text(
+                      item.caption.isEmpty ? 'Highlight' : item.caption,
+                    ),
+                    onTap: () =>
+                        Navigator.of(context).pop((item: item, remove: false)),
+                    trailing: _owner
+                        ? IconButton(
+                            tooltip: 'Remove Highlight',
+                            icon: const Icon(Icons.delete_outline),
+                            onPressed: () => Navigator.of(
+                              context,
+                            ).pop((item: item, remove: true)),
+                          )
+                        : null,
+                  ),
+              ],
+            ),
+          ),
+        );
     if (!mounted || selection == null) return;
     final item = selection.item;
     if (item == null) {
@@ -301,7 +300,9 @@ class _HighlightViewerState extends State<_HighlightViewer> {
   void initState() {
     super.initState();
     if (widget.item.isVideo) {
-      final controller = VideoPlayerController.networkUrl(Uri.parse(widget.url));
+      final controller = VideoPlayerController.networkUrl(
+        Uri.parse(widget.url),
+      );
       _controller = controller;
       _ready = controller.initialize().then((_) async {
         if (mounted) await controller.play();
@@ -339,7 +340,8 @@ class _HighlightViewerState extends State<_HighlightViewer> {
                           if (snapshot.hasError) {
                             return const Text('Video unavailable');
                           }
-                          if (snapshot.connectionState != ConnectionState.done) {
+                          if (snapshot.connectionState !=
+                              ConnectionState.done) {
                             return const CircularProgressIndicator();
                           }
                           return AspectRatio(
