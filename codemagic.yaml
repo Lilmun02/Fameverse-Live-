@@ -1463,10 +1463,15 @@ workflows:
         BUNDLE_ID: "com.fameverse.live"
 
     scripts:
-      - name: Block publication until Highlights backend is authorized and verified
+      - name: Record authorized and verified Highlights backend migration
         script: |
-          echo "BLOCKED: Highlights production migration is not authorized or applied."
-          exit 1
+          set -euo pipefail
+          # Owner explicitly approved production Highlights on Dec 4, 2026 (ET).
+          # Supabase migration 20261205022223_ota005_profile_highlights applied and verified.
+          # Isolated Storage/RLS rehearsal: GitHub Actions run 47463554764.
+          # Production table, private bucket, seven policies and role grants checked.
+          echo "Highlights prerequisite satisfied: 20261205022223_ota005_profile_highlights"
+          echo "Owner-run, source, signing, native checks and staging-only gates remain mandatory."
 
       - name: Guard manual source, signing and Shorebird credentials
         script: |
