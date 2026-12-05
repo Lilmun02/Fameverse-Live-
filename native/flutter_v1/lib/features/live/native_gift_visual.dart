@@ -46,10 +46,10 @@ class _NativeGiftTrayVisualState extends State<NativeGiftTrayVisual> {
     final previous = _controller;
     _controller = null;
     if (previous != null) {
-      await previous.dispose();
+      await _disposePreview(previous);
     }
 
-    if (!mounted) return;
+    if (!mounted || epoch != _loadEpoch) return;
 
     final url = widget.gift.videoUrl?.trim() ?? '';
     if (!widget.gift.cinematic) {
@@ -69,19 +69,25 @@ class _NativeGiftTrayVisualState extends State<NativeGiftTrayVisual> {
     );
 
     try {
-      await next.initialize();
-      await next.setLooping(false);
-      await next.setVolume(0);
+      await next.initialize().timeout(const Duration(seconds: 10));
+      if (!mounted || epoch != _loadEpoch) {
+        await _disposePreview(next);
+        return;
+      }
+      await next.setLooping(false).timeout(const Duration(seconds: 3));
+      await next.setVolume(0).timeout(const Duration(seconds: 3));
 
       final durationMs = next.value.duration.inMilliseconds;
       if (durationMs > 0) {
         final previewMs = (durationMs * .22).round().clamp(250, 2200).toInt();
-        await next.seekTo(Duration(milliseconds: previewMs));
+        await next
+            .seekTo(Duration(milliseconds: previewMs))
+            .timeout(const Duration(seconds: 3));
       }
-      await next.pause();
+      await next.pause().timeout(const Duration(seconds: 3));
 
       if (!mounted || epoch != _loadEpoch) {
-        await next.dispose();
+        await _disposePreview(next);
         return;
       }
 
@@ -90,9 +96,17 @@ class _NativeGiftTrayVisualState extends State<NativeGiftTrayVisual> {
         _failed = false;
       });
     } catch (_) {
-      await next.dispose();
+      await _disposePreview(next);
       if (!mounted || epoch != _loadEpoch) return;
       setState(() => _failed = true);
+    }
+  }
+
+  Future<void> _disposePreview(VideoPlayerController controller) async {
+    try {
+      await controller.dispose().timeout(const Duration(seconds: 3));
+    } catch (_) {
+      // A failed preview must not leave the tray waiting indefinitely.
     }
   }
 
@@ -102,7 +116,7 @@ class _NativeGiftTrayVisualState extends State<NativeGiftTrayVisual> {
     final controller = _controller;
     _controller = null;
     if (controller != null) {
-      unawaited(controller.dispose());
+      unawaited(_disposePreview(controller));
     }
     super.dispose();
   }

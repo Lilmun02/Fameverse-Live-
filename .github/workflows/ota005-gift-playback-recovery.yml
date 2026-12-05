@@ -1,0 +1,48 @@
+name: OTA 005 isolated gift playback recovery
+on:
+  push:
+    branches:
+      - recovery/ota005-live-gift-playback-dec04
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: native/flutter_v1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: dart run tool/check_native_contract.dart
+      - run: dart format --output=none --set-exit-if-changed lib test tool
+      - run: flutter analyze
+      - run: flutter test
+  gift-media:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify actual configured cinematic media endpoints
+        run: |
+          python3 - <<'PY'
+          import re, urllib.request
+          from pathlib import Path
+          source = Path('native/flutter_v1/lib/data/fameverse_live_backend.dart').read_text()
+          urls = re.findall(r"https://[^'\s]+\.mp4", source)
+          assert urls, 'No cinematic media URLs found'
+          for index, url in enumerate(dict.fromkeys(urls), 1):
+              request = urllib.request.Request(url, headers={'Range': 'bytes=0-1023', 'User-Agent': 'Fameverse-QA'})
+              with urllib.request.urlopen(request, timeout=25) as response:
+                  assert response.status in (200, 206), response.status
+                  assert response.headers.get_content_type() in ('video/mp4', 'application/octet-stream'), response.headers.get_content_type()
+                  assert response.read(1024), 'Empty media response'
+                  print(f'PASS: cinematic media endpoint {index}, HTTP {response.status}')
+          PY

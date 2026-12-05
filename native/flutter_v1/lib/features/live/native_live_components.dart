@@ -88,6 +88,9 @@ Duration fvGiftPlaybackWatchdog(FvGiftPlayback playback) {
   return const Duration(seconds: 8);
 }
 
+bool fvGiftVideoFinished(VideoPlayerValue value) =>
+    value.isInitialized && !value.hasError && value.isCompleted;
+
 class NativeGiftOverlay extends StatefulWidget {
   const NativeGiftOverlay({required this.playback, this.onFinished, super.key});
 
@@ -100,7 +103,6 @@ class NativeGiftOverlay extends StatefulWidget {
 
 class _NativeGiftOverlayState extends State<NativeGiftOverlay> {
   VideoPlayerController? _controller;
-  String? _loadedUrl;
   Timer? _finishTimer;
   bool _reportedFinished = false;
   bool _videoLoading = false;
@@ -144,76 +146,88 @@ class _NativeGiftOverlayState extends State<NativeGiftOverlay> {
     return const Duration(milliseconds: 1900);
   }
 
+  void _onVideoChanged() {
+    final controller = _controller;
+    if (!mounted || controller == null) return;
+    final value = controller.value;
+    if (value.hasError) {
+      controller.removeListener(_onVideoChanged);
+      _controller = null;
+      unawaited(_disposeVideo(controller));
+      setState(() => _videoFailed = true);
+      _scheduleFinish(const Duration(milliseconds: 4500));
+    } else if (fvGiftVideoFinished(value)) {
+      controller.removeListener(_onVideoChanged);
+      _scheduleFinish(const Duration(milliseconds: 350));
+    }
+  }
+
+  Future<void> _disposeVideo(VideoPlayerController controller) async {
+    controller.removeListener(_onVideoChanged);
+    try {
+      await controller.dispose().timeout(const Duration(seconds: 3));
+    } catch (_) {
+      // A native player that never initialized must not block the FIFO.
+    }
+  }
+
   Future<void> _syncVideo() async {
     final epoch = ++_videoLoadEpoch;
     final gift = widget.playback.gift;
     final url = gift.videoUrl?.trim() ?? '';
-
-    if (gift.cost < 100 || !gift.cinematic || url.isEmpty) {
-      final previous = _controller;
-      _controller = null;
-      _loadedUrl = null;
-      _videoLoading = false;
-      _videoFailed = gift.cinematic;
-      if (previous != null) await previous.dispose();
-      _scheduleFinish(_staticDuration(gift));
-      if (mounted) setState(() {});
-      return;
-    }
-
-    if (_loadedUrl == url &&
-        _controller != null &&
-        _controller!.value.isInitialized) {
-      _videoLoading = false;
-      _videoFailed = false;
-      await _controller!.seekTo(Duration.zero);
-      await _controller!.setVolume(1);
-      await _controller!.play();
-      final rawMs = _controller!.value.duration.inMilliseconds + 350;
-      final safeMs = rawMs.clamp(1500, 60000).toInt();
-      _scheduleFinish(Duration(milliseconds: safeMs));
-      if (mounted) setState(() {});
-      return;
-    }
-
-    _videoLoading = true;
-    _videoFailed = false;
-    if (mounted) setState(() {});
-
     final previous = _controller;
     _controller = null;
-    _loadedUrl = null;
-    if (previous != null) await previous.dispose();
+    _videoLoading = false;
+    _videoFailed = false;
+    if (previous != null) await _disposeVideo(previous);
+    if (!mounted || epoch != _videoLoadEpoch) return;
 
+    if (gift.cost < 100 || !gift.cinematic || url.isEmpty) {
+      _videoFailed = gift.cinematic;
+      _scheduleFinish(_staticDuration(gift));
+      setState(() {});
+      return;
+    }
+
+    setState(() => _videoLoading = true);
     Object? lastError;
     for (var attempt = 0; attempt < 2; attempt++) {
+      if (!mounted || epoch != _videoLoadEpoch) return;
       final next = VideoPlayerController.networkUrl(
         Uri.parse(url),
         videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true),
       );
       try {
         await next.initialize().timeout(const Duration(seconds: 10));
+        await next.setLooping(false).timeout(const Duration(seconds: 3));
+        await next.setVolume(1).timeout(const Duration(seconds: 3));
+        await next.seekTo(Duration.zero).timeout(const Duration(seconds: 3));
         if (!mounted || epoch != _videoLoadEpoch) {
-          await next.dispose();
+          await _disposeVideo(next);
           return;
         }
-        await next.setLooping(false);
-        await next.setVolume(1);
-        await next.seekTo(Duration.zero);
-        await next.play();
-        _controller = next;
-        _loadedUrl = url;
-        _videoLoading = false;
-        _videoFailed = false;
-        final rawMs = next.value.duration.inMilliseconds + 350;
-        final safeMs = rawMs.clamp(1500, 60000).toInt();
-        _scheduleFinish(Duration(milliseconds: safeMs));
-        setState(() {});
+        setState(() {
+          _controller = next;
+          _videoLoading = false;
+        });
+        await next.play().timeout(const Duration(seconds: 3));
+        if (!mounted || epoch != _videoLoadEpoch) return;
+        next.addListener(_onVideoChanged);
+        _onVideoChanged();
         return;
       } catch (error) {
         lastError = error;
-        await next.dispose();
-        if (!mounted || epoch != _videoLoadEpoch) return;
+        if (!mounted || epoch != _videoLoadEpoch) {
+          if (_controller != next) await _disposeVideo(next);
+          return;
+        }
+        if (_controller == next) {
+          setState(() {
+            _controller = null;
+            _videoLoading = true;
+          });
+        }
+        await _disposeVideo(next);
         if (attempt == 0) {
           await Future<void>.delayed(const Duration(milliseconds: 350));
         }
@@ -221,16 +235,12 @@ class _NativeGiftOverlayState extends State<NativeGiftOverlay> {
     }
 
     if (!mounted || epoch != _videoLoadEpoch) return;
-    _videoLoading = false;
-    _videoFailed = true;
-    _controller = null;
-    _loadedUrl = null;
+    setState(() {
+      _videoLoading = false;
+      _videoFailed = true;
+    });
     _scheduleFinish(const Duration(milliseconds: 4500));
-    setState(() {});
-    assert(() {
-      debugPrint('Premium gift video failed for ${gift.id}: $lastError');
-      return true;
-    }());
+    debugPrint('Premium gift video failed for ${gift.id}: $lastError');
   }
 
   @override
@@ -239,7 +249,7 @@ class _NativeGiftOverlayState extends State<NativeGiftOverlay> {
     _finishTimer?.cancel();
     final controller = _controller;
     _controller = null;
-    if (controller != null) unawaited(controller.dispose());
+    if (controller != null) unawaited(_disposeVideo(controller));
     super.dispose();
   }
 
@@ -419,8 +429,10 @@ class _NativeGiftOverlayState extends State<NativeGiftOverlay> {
                     : 'Loading premium gift…',
                 textAlign: TextAlign.center,
                 style: const TextStyle(
+                  color: Colors.white,
                   fontSize: 16,
                   fontWeight: FontWeight.w900,
+                  decoration: TextDecoration.none,
                 ),
               ),
               const SizedBox(height: 4),
@@ -433,6 +445,7 @@ class _NativeGiftOverlayState extends State<NativeGiftOverlay> {
                   color: Color(0xFFB9ACBE),
                   fontSize: 11,
                   height: 1.35,
+                  decoration: TextDecoration.none,
                 ),
               ),
             ],

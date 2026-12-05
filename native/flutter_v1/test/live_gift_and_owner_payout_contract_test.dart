@@ -141,7 +141,8 @@ void main() {
 
       expect(overlay, contains('fit: BoxFit.contain'));
       expect(preview, contains('fit: BoxFit.contain'));
-      expect(overlay, contains('rawMs.clamp(1500, 60000).toInt()'));
+      expect(overlay, contains('fvGiftVideoFinished(value)'));
+      expect(overlay, isNot(contains('rawMs.clamp(1500, 60000)')));
       expect(overlay, isNot(contains("width: size.width * .96")));
       final cinematicStart = overlay.indexOf(
         "key: Key('cinematic-gift-presentation-",
