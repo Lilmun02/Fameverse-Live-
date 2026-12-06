@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:fameverse_live/data/fameverse_live_backend.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'live_source.dart';
+
 void main() {
   group('Build 32 Live repair contract', () {
     test(
@@ -56,9 +58,7 @@ void main() {
         final host = await File(
           'lib/features/live/stream_host_live_screen.dart',
         ).readAsString();
-        final viewer = await File(
-          'lib/features/live/stream_viewer_live_screen.dart',
-        ).readAsString();
+        final viewer = await readViewerSourceAsync();
         final stage = await File(
           'lib/features/live/native_live_stage.dart',
         ).readAsString();
@@ -111,9 +111,7 @@ void main() {
     test(
       'viewer cannot publish media before cohost permission and realtime does not self-echo',
       () async {
-        final viewer = await File(
-          'lib/features/live/stream_viewer_live_screen.dart',
-        ).readAsString();
+        final viewer = await readViewerSourceAsync();
         final host = await File(
           'lib/features/live/stream_host_live_screen.dart',
         ).readAsString();
@@ -168,9 +166,7 @@ void main() {
         final host = await File(
           'lib/features/live/stream_host_live_screen.dart',
         ).readAsString();
-        final viewer = await File(
-          'lib/features/live/stream_viewer_live_screen.dart',
-        ).readAsString();
+        final viewer = await readViewerSourceAsync();
         final shared = await File(
           'lib/features/live/stream_live_shared.dart',
         ).readAsString();
@@ -249,9 +245,7 @@ void main() {
     });
 
     test('physical Live repair contracts remain wired', () async {
-      final viewer = await File(
-        'lib/features/live/stream_viewer_live_screen.dart',
-      ).readAsString();
+      final viewer = await readViewerSourceAsync();
       final components = await File(
         'lib/features/live/native_live_components.dart',
       ).readAsString();
