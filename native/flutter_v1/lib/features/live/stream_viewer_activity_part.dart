@@ -4,7 +4,8 @@ mixin _ViewerActivity on _ViewerStateBase {
   @override
   void _receiveComment(Map<String, dynamic> payload) {
     final text = (payload['text'] as String?)?.trim() ?? '';
-    if (text.isEmpty || !mounted) return;
+    if (text.isEmpty || !mounted || _leaving) return;
+    if (!_commentGate.accept(payload['id']?.toString())) return;
     setState(() {
       _chat.add(
         FvLiveChatMessage(
@@ -149,33 +150,39 @@ mixin _ViewerActivity on _ViewerStateBase {
   @override
   Future<void> _postComment() async {
     final activity = _activity;
-    final text = _comment.text.trim();
-    if (activity == null || text.isEmpty) return;
+    final draft = _comment.text;
+    final text = draft.trim();
+    if (activity == null || text.isEmpty || _leaving) return;
+    if (!_commentGate.beginSend()) {
+      if (!_commentGate.isReady) {
+        _showMessage('Chat is reconnecting. Your comment is saved.');
+      }
+      return;
+    }
     final clean = text.length > 160 ? text.substring(0, 160) : text;
-    final id = 'comment-${DateTime.now().microsecondsSinceEpoch}';
-    setState(() {
-      _chat.add(
-        FvLiveChatMessage(
-          id: id,
-          user: widget.viewerProfile.displayName,
-          userId: widget.identity.id,
-          gifterLevel: _gifterLevel,
-          text: clean,
-        ),
-      );
-      _comment.clear();
-    });
-    FocusManager.instance.primaryFocus?.unfocus();
+    final id =
+        'comment-${widget.identity.id}-${DateTime.now().microsecondsSinceEpoch}';
+    final payload = <String, dynamic>{
+      'id': id,
+      'user': widget.viewerProfile.displayName,
+      'userId': widget.identity.id,
+      'gifterLevel': _gifterLevel,
+      'text': clean,
+    };
     try {
-      await activity.send('comment', {
-        'id': id,
-        'user': widget.viewerProfile.displayName,
-        'userId': widget.identity.id,
-        'gifterLevel': _gifterLevel,
-        'text': clean,
-      });
+      await activity.send('comment', payload);
+      if (!mounted || _leaving) return;
+      _receiveComment(payload);
+      if (_comment.text == draft) {
+        _comment.clear();
+        FocusManager.instance.primaryFocus?.unfocus();
+      }
     } catch (_) {
-      if (mounted) _showMessage('Comment could not send.');
+      if (mounted && !_leaving) {
+        _showMessage('Comment could not send. Your draft is saved.');
+      }
+    } finally {
+      _commentGate.finishSend();
     }
   }
 

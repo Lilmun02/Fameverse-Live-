@@ -1,0 +1,31 @@
+name: Android live comments validation
+on:
+  push:
+    branches:
+      - repair/android-live-comments-dec06
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.ref_name == 'repair/android-live-comments-dec06'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: native/flutter_v1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+          cache: true
+      - run: flutter pub get
+      - run: dart run tool/check_native_contract.dart
+      - run: flutter analyze
+      - run: flutter test test/fv_live_comment_gate_test.dart
+      - run: flutter test test/fv_live_tap_sync_test.dart
+      - run: flutter test
+      - run: |
+          dart format lib test tool
+          git diff --exit-code HEAD -- lib test tool

@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:stream_video_flutter/stream_video_flutter.dart';
+import 'package:supabase_flutter/supabase_flutter.dart'
+    show RealtimeSubscribeStatus;
 
 import '../../data/fameverse_backend.dart';
 import '../../data/fameverse_live_backend.dart';
@@ -14,6 +16,7 @@ import 'native_live_rankings.dart';
 import 'native_live_stage.dart';
 import 'stream_live_shared.dart';
 import 'fv_live_tap_sync.dart';
+import 'fv_live_comment_gate.dart';
 
 part 'stream_viewer_activity_part.dart';
 part 'stream_viewer_taps_part.dart';
@@ -51,6 +54,7 @@ abstract class _ViewerStateBase extends State<NativeViewerLiveScreen>
     with WidgetsBindingObserver {
   final TextEditingController _comment = TextEditingController();
   final List<FvLiveChatMessage> _chat = [];
+  final FvLiveCommentGate _commentGate = FvLiveCommentGate();
   final List<FvGiftPlayback> _giftQueue = [];
   final FvGiftReceiptGate _giftEventGate = FvGiftReceiptGate();
   final Set<String> _cameraFallbackUsers = <String>{};
@@ -204,6 +208,9 @@ abstract class _ViewerStateBase extends State<NativeViewerLiveScreen>
       _activity = widget.liveBackend.openLiveActivity(
         roomId: widget.room.id,
         onComment: _receiveComment,
+        onStatus: (status) => _commentGate.updateReady(
+          status == RealtimeSubscribeStatus.subscribed,
+        ),
         onGift: _receiveGift,
         onCohost: (payload) => unawaited(_handleCohostEvent(payload)),
       );
@@ -328,6 +335,7 @@ abstract class _ViewerStateBase extends State<NativeViewerLiveScreen>
       await _performTransportCleanup();
     }
 
+    _commentGate.close();
     final cleanup = runCleanup();
     _transportCleanup = cleanup;
     NativeViewerLiveScreen._lastTransportCleanup = cleanup;
@@ -389,6 +397,7 @@ abstract class _ViewerStateBase extends State<NativeViewerLiveScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _tapSync.stop();
+    _commentGate.close();
     _comment.dispose();
     _tapFlushTimer?.cancel();
     _giftTimer?.cancel();
