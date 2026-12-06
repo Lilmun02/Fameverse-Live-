@@ -1,15 +1,12 @@
-import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
 
+import 'live_source.dart';
 import 'profile_source.dart';
 
 void main() {
   group('Build 23 finalization regressions', () {
     test('cohost camera flip is serialized like host flip', () async {
-      final viewer = await File(
-        'lib/features/live/stream_viewer_live_screen.dart',
-      ).readAsString();
+      final viewer = await readViewerSourceAsync();
 
       expect(viewer, contains('bool _cohostFlipBusy = false;'));
       expect(viewer, contains('_cohostFlipBusy) {'));

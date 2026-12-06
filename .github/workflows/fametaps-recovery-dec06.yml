@@ -1,0 +1,37 @@
+name: FameTaps recovery validation
+on:
+  push:
+    branches:
+      - repair/fametaps-sync-dec06
+      - repair/ios-fametaps-sync-dec06
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.ref_name == 'repair/fametaps-sync-dec06' || github.ref_name == 'repair/ios-fametaps-sync-dec06'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: native/flutter_v1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+          cache: true
+      - name: Resolve packages
+        run: flutter pub get
+      - name: Check approved native foundation
+        run: dart run tool/check_native_contract.dart
+      - name: Analyze and execute tests
+        run: |
+          set -euo pipefail
+          flutter analyze
+          flutter test test/fv_live_tap_sync_test.dart
+          flutter test
+      - name: Report exact formatter changes without publishing
+        run: |
+          dart format lib test tool
+          git diff --exit-code HEAD -- lib test tool

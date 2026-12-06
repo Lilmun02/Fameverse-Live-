@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'live_source.dart';
+
 void main() {
   test('Home Live Feed plays real fullscreen video with vertical swipes', () {
     final feed = File(
@@ -10,9 +12,7 @@ void main() {
     final shell = File(
       'lib/features/shell/fameverse_shell_build23.dart',
     ).readAsStringSync();
-    final viewer = File(
-      'lib/features/live/stream_viewer_live_screen.dart',
-    ).readAsStringSync();
+    final viewer = readViewerSource();
 
     expect(feed, contains("Key('home-fullscreen-live-feed')"));
     expect(feed, contains("Key('home-live-vertical-swiper')"));
@@ -50,9 +50,7 @@ void main() {
     expect(feed, contains('room: room'));
   });
   test('rapid swipes serialize Stream Video ownership and cleanup', () {
-    final viewer = File(
-      'lib/features/live/stream_viewer_live_screen.dart',
-    ).readAsStringSync();
+    final viewer = readViewerSource();
     expect(viewer, contains('await WidgetsBinding.instance.endOfFrame;'));
     expect(
       viewer,

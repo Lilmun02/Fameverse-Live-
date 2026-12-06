@@ -1,8 +1,8 @@
-import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fameverse_live/data/fameverse_live_backend.dart';
 import 'package:fameverse_live/features/live/native_live_components.dart';
+
+import 'live_source.dart';
 
 void main() {
   group('Build 47 combo completion ordering', () {
@@ -70,7 +70,7 @@ void main() {
         'stream_host_live_screen.dart',
         'stream_viewer_live_screen.dart',
       ]) {
-        final source = File('lib/features/live/$file').readAsStringSync();
+        final source = readLiveSource('lib/features/live/$file');
         expect(source, contains('expectedSerial != _giftSerial'));
         expect(source, contains('expectedSerial: playbackSerial'));
         expect(source, contains('completionMessage: quantity > 1'));

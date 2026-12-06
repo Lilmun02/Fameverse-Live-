@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'live_source.dart';
+
 String _method(String source, String signature, String followingSignature) {
   final start = source.indexOf(signature);
   if (start < 0) throw StateError('Missing camera method: $signature');
@@ -51,9 +53,7 @@ void main() {
   });
 
   test('cohost camera power shares the cohost flip-operation lock', () {
-    final viewer = File(
-      'lib/features/live/stream_viewer_live_screen.dart',
-    ).readAsStringSync();
+    final viewer = readViewerSource();
     final cameraPower = _method(
       viewer,
       'Future<void> _toggleCohostCamera() async {',
