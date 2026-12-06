@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'live_source.dart';
 import 'profile_source.dart';
 
 void main() {
@@ -42,9 +43,7 @@ void main() {
       final host = File(
         'lib/features/live/stream_host_live_screen.dart',
       ).readAsStringSync();
-      final viewer = File(
-        'lib/features/live/stream_viewer_live_screen.dart',
-      ).readAsStringSync();
+      final viewer = readViewerSource();
 
       expect(discover, contains("Key('discover-fameboard-card')"));
       expect(discover, contains('showNativeLiveRankings(context)'));
@@ -86,9 +85,7 @@ void main() {
       final host = File(
         'lib/features/live/stream_host_live_screen.dart',
       ).readAsStringSync();
-      final viewer = File(
-        'lib/features/live/stream_viewer_live_screen.dart',
-      ).readAsStringSync();
+      final viewer = readViewerSource();
       final profile = readProfileSource();
 
       expect(host, contains('bool _flipCameraBusy = false;'));

@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'live_source.dart';
+
 void main() {
   group('Build 47 co-host gifts', () {
     test('existing host gifts remain source-compatible', () {
@@ -23,9 +25,7 @@ void main() {
       final host = File(
         'lib/features/live/stream_host_live_screen.dart',
       ).readAsStringSync();
-      final viewer = File(
-        'lib/features/live/stream_viewer_live_screen.dart',
-      ).readAsStringSync();
+      final viewer = readViewerSource();
 
       expect(
         host.indexOf('prepareCohostGiftSession('),
@@ -43,9 +43,7 @@ void main() {
       final stage = File(
         'lib/features/live/native_live_stage.dart',
       ).readAsStringSync();
-      final viewer = File(
-        'lib/features/live/stream_viewer_live_screen.dart',
-      ).readAsStringSync();
+      final viewer = readViewerSource();
       final host = File(
         'lib/features/live/stream_host_live_screen.dart',
       ).readAsStringSync();
@@ -61,9 +59,7 @@ void main() {
       expect(host, isNot(contains('_cohostGiftCoins += total')));
     });
     test('disconnected co-host gifting expires without a fresh lease', () {
-      final viewer = File(
-        'lib/features/live/stream_viewer_live_screen.dart',
-      ).readAsStringSync();
+      final viewer = readViewerSource();
       final backend = File(
         'lib/data/fameverse_live_backend.dart',
       ).readAsStringSync();
