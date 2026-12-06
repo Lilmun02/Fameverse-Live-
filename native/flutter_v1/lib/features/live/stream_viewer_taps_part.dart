@@ -3,7 +3,17 @@ part of 'stream_viewer_live_screen.dart';
 mixin _ViewerTaps on _ViewerStateBase {
   @override
   void _tapStage() {
-    if (_connecting || _leaving) return;
+    if (!fvCanCaptureLiveTap(
+      joined: _joinedOnce,
+      foreground: _tapForeground,
+      available:
+          !_connecting &&
+          !_connectCancelled &&
+          _error == null &&
+          _activity != null,
+    )) {
+      return;
+    }
     _tapBuffer.add(_tapClock.elapsedMicroseconds / 1000.0);
     final serial = _localTapCount + 1;
     setState(() {

@@ -17,6 +17,7 @@ import 'native_live_stage.dart';
 import 'stream_live_shared.dart';
 import 'fv_live_tap_sync.dart';
 import 'fv_live_comment_gate.dart';
+import 'fv_live_tap_capture_gate.dart';
 
 part 'stream_viewer_activity_part.dart';
 part 'stream_viewer_taps_part.dart';

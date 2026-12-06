@@ -1,0 +1,43 @@
+name: Android live integrity validation
+on:
+  push:
+    branches:
+      - repair/android-live-integrity-dec06
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.ref_name == 'repair/android-live-integrity-dec06'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: native/flutter_v1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Preserve existing PWA and server tap integrity contract
+        working-directory: .
+        run: |
+          set -euo pipefail
+          git diff --exit-code a1e1d02808d7ca505c55b5ef4a6ff1795a153fbf HEAD -- src/features/taps src/hooks/useViewerTapCapture.js src/hooks/useLiveTapTotals.js src/services/live/liveTaps.js supabase/migrations/20260902_add_authoritative_live_tap_ledger.sql
+          node scripts/check-tap-integrity.mjs
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+          cache: true
+      - run: flutter pub get
+      - run: dart run tool/check_native_contract.dart
+      - run: flutter analyze
+      - run: flutter test test/fv_live_tap_capture_gate_test.dart
+      - run: flutter test test/fv_live_tap_sync_test.dart
+      - run: flutter test test/fv_live_comment_gate_test.dart
+      - run: flutter test
+      - run: |
+          dart format lib test tool
+          git diff --exit-code HEAD -- lib test tool
