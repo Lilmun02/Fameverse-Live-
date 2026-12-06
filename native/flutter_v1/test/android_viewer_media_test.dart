@@ -1,7 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import '../lib/features/live/viewer_media_join.dart';
+import 'package:fameverse_live/features/live/viewer_media_join.dart';
 
 void main() {
   test('Android joins a standard-audio room without requesting HiFi', () async {
