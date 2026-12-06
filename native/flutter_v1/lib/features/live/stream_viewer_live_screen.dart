@@ -179,13 +179,17 @@ abstract class _ViewerStateBase extends State<NativeViewerLiveScreen>
       await joinViewerMedia(
         platform: defaultTargetPlatform,
         hifiEnabled: () =>
-            !_connectCancelled && call.state.value.settings.audio.hifiAudioEnabled,
+            !_connectCancelled &&
+            call.state.value.settings.audio.hifiAudioEnabled,
         configureVoice: (requiredForJoin) {
           final result = call.setAudioBitrateProfile(
             SfuAudioBitrateProfile.voiceHighQuality,
           );
           if (requiredForJoin) {
-            fvRequireSuccess(result, 'Could not configure high-quality live audio');
+            fvRequireSuccess(
+              result,
+              'Could not configure high-quality live audio',
+            );
           }
         },
         join: () async {
