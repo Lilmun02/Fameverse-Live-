@@ -258,7 +258,6 @@ abstract class _ViewerStateBase extends State<NativeViewerLiveScreen>
       final role = await widget.backend.loadAccountRole(widget.identity.id);
       if (mounted) setState(() => _accountRole = role);
     } catch (_) {}
-
   }
 
   @override
@@ -408,20 +407,9 @@ abstract class _ViewerStateBase extends State<NativeViewerLiveScreen>
   void _receiveComment(Map<String, dynamic> payload);
   void _receiveGift(Map<String, dynamic> payload);
   void _scheduleCohostGiftRefresh();
-  Future<void> _refreshCohostGiftCoins();
   void _startCohostGiftLease();
-  Future<void> _renewCohostGiftLease();
-  void _enqueueGift(FvGiftPlayback playback);
   void _playNextGift({int? expectedSerial});
   Future<void> _postComment();
-  Future<void> _broadcastGiftReceipt(Map<String, dynamic> payload);
-  Future<bool> _sendGift(
-    FvGiftDefinition gift,
-    int quantity, {
-    String? recipientUserId,
-  });
-  Future<int> _refillWallet();
-  Future<void> _openCoinStore();
   void _showGiftTray();
   void _tapStage();
   void _queueTapBuffer();
@@ -430,17 +418,9 @@ abstract class _ViewerStateBase extends State<NativeViewerLiveScreen>
   Future<void> _toggleFollow();
   Future<void> _requestCohost();
   Future<void> _handleCohostEvent(Map<String, dynamic> payload);
-  void _showInvitePrompt();
-  Future<void> _acceptInvite();
-  Future<void> _declineInvite();
-  Future<void> _activateSelfCohost();
-  Future<void> _deactivateSelfCohost({bool notify = true});
-  void _setCameraFlipFallback(String userId, bool active);
-  Future<void> _announceCameraFlip(bool active);
   Future<void> _flipCohostCamera();
   Future<void> _toggleCohostMic();
   Future<void> _toggleCohostCamera();
-  Future<void> _shareLive();
   void _showProfileSheet();
   void _showViewerSheet();
   void _showFMenu();

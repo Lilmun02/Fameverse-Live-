@@ -1,7 +1,6 @@
 part of 'stream_viewer_live_screen.dart';
 
 mixin _ViewerActions on _ViewerStateBase {
-  @override
   Future<void> _shareLive() async {
     final payload =
         'Fameverse Live · ${widget.room.host.displayName} · ${widget.room.title}\nRoom: ${widget.room.id}';

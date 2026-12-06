@@ -103,7 +103,6 @@ mixin _ViewerCohost on _ViewerStateBase {
     }
   }
 
-  @override
   void _showInvitePrompt() {
     if (_incomingInvite == null || !mounted) return;
     showDialog<void>(
@@ -133,7 +132,6 @@ mixin _ViewerCohost on _ViewerStateBase {
     );
   }
 
-  @override
   Future<void> _acceptInvite() async {
     final activity = _activity;
     if (activity == null) return;
@@ -147,7 +145,6 @@ mixin _ViewerCohost on _ViewerStateBase {
     });
   }
 
-  @override
   Future<void> _declineInvite() async {
     final activity = _activity;
     if (activity == null) return;
@@ -161,7 +158,6 @@ mixin _ViewerCohost on _ViewerStateBase {
     });
   }
 
-  @override
   Future<void> _activateSelfCohost() async {
     final call = _call;
     if (call == null) return;
@@ -217,7 +213,6 @@ mixin _ViewerCohost on _ViewerStateBase {
     }
   }
 
-  @override
   Future<void> _deactivateSelfCohost({bool notify = true}) async {
     _cohostGiftLeaseTimer?.cancel();
     _cohostGiftLeaseTimer = null;
@@ -263,7 +258,6 @@ mixin _ViewerCohost on _ViewerStateBase {
 
   // Keep a profile image in the stage until a camera switch finishes.
   // Remote messages are best-effort; a timeout prevents a stuck fallback.
-  @override
   void _setCameraFlipFallback(String userId, bool active) {
     if (active && _cameraFallbackUsers.contains(userId)) return;
     _cameraFallbackTimers.remove(userId)?.cancel();
@@ -285,7 +279,6 @@ mixin _ViewerCohost on _ViewerStateBase {
     }
   }
 
-  @override
   Future<void> _announceCameraFlip(bool active) async {
     final activity = _activity;
     if (activity == null) return;

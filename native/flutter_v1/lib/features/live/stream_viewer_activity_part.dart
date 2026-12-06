@@ -69,7 +69,6 @@ mixin _ViewerActivity on _ViewerStateBase {
     );
   }
 
-  @override
   Future<void> _refreshCohostGiftCoins() async {
     final userId = _activeCohostUserId;
     final backend = widget.liveBackend;
@@ -96,7 +95,6 @@ mixin _ViewerActivity on _ViewerStateBase {
     );
   }
 
-  @override
   Future<void> _renewCohostGiftLease() async {
     if (!mounted ||
         _cohostGiftLeaseRenewing ||
@@ -117,7 +115,6 @@ mixin _ViewerActivity on _ViewerStateBase {
     }
   }
 
-  @override
   void _enqueueGift(FvGiftPlayback playback) {
     _giftQueue.addAll(fvExpandGiftVisualCombo(playback));
     if (_giftPlayback == null) _playNextGift();
@@ -182,7 +179,6 @@ mixin _ViewerActivity on _ViewerStateBase {
     }
   }
 
-  @override
   Future<void> _broadcastGiftReceipt(Map<String, dynamic> payload) async {
     final activity = _activity;
     if (activity == null) {
@@ -210,7 +206,6 @@ mixin _ViewerActivity on _ViewerStateBase {
     }
   }
 
-  @override
   Future<bool> _sendGift(
     FvGiftDefinition gift,
     int quantity, {
@@ -324,7 +319,6 @@ mixin _ViewerActivity on _ViewerStateBase {
     }
   }
 
-  @override
   Future<int> _refillWallet() async {
     if (!_canRefill) return _walletBalance;
     try {
@@ -339,7 +333,6 @@ mixin _ViewerActivity on _ViewerStateBase {
     }
   }
 
-  @override
   Future<void> _openCoinStore() async {
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
