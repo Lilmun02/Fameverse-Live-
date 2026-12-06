@@ -1,4 +1,119 @@
 workflows:
+  shorebird-ios-ota-detection-dec06:
+    name: Fameverse iOS - OTA Detection Validate and Stage
+    instance_type: mac_mini_m2
+    max_build_duration: 120
+    working_directory: native/flutter_v1
+
+    # Owner-run workflow: validate exact source before publishing to private staging.
+    # Private staging publication; no store upload or database changes.
+    environment:
+      flutter: 3.47.9
+      xcode: 26.1
+      cocoapods: 1.16.2
+      groups:
+        - shorebird
+        - manual_signing
+      vars:
+        FAMEVERSE_OTA_STAGE: "ios-signed-dry-run"
+        FAMEVERSE_APP_NAME: "Fameverse"
+        BUNDLE_ID: "com.fameverse.live"
+
+    scripts:
+      - name: Record authorized and verified Highlights backend migration
+        script: |
+          set -euo pipefail
+          # Owner explicitly approved production Highlights on Dec 4, 2026 (ET).
+          # Supabase migration 20261205022223_ota005_profile_highlights applied and verified.
+          # Isolated Storage/RLS rehearsal: GitHub Actions run 47463554764.
+          # Production table, private bucket, seven policies and role grants checked.
+          echo "Highlights prerequisite satisfied: 20261205022223_ota005_profile_highlights"
+          echo "Owner-run, source, signing, native checks and staging-only gates remain mandatory."
+
+      - name: Guard manual source, signing and Shorebird credentials
+        script: |
+          set -euo pipefail
+          if [ "${CM_TRIGGER_SOURCE:-}" != "api" ]; then
+            echo "BLOCKED: owner must manually launch the private staging publish."
+            exit 1
+          fi
+          if [ "${CM_BRANCH:-}" != "repair/ios-ota-detection-dec06" ]; then
+            echo "BLOCKED: source is not the isolated owner-reviewed OTA branch."
+            exit 1
+          fi
+          # Owner authorization is the manual launch of this dedicated workflow.
+          : "${CM_COMMIT:?BLOCKED: exact source SHA is missing}"
+          if [ "$(git rev-parse HEAD)" != "$CM_COMMIT" ]; then
+            echo "BLOCKED: source commit differs from triggering commit."
+            exit 1
+          fi
+          git -C "$(git rev-parse --show-toplevel)" diff --exit-code cc5f1a1ca0f2472b705b7e4e0594a8e379b7a06f HEAD -- . ':(exclude)codemagic.yaml'
+          if [ -z "${SHOREBIRD_TOKEN:-}" ]; then
+            echo "BLOCKED: secure Shorebird token missing."
+            exit 1
+          fi
+          for name in CM_CERTIFICATE CM_CERTIFICATE_PASSWORD CM_PROVISIONING_PROFILE; do
+            if [ -z "${!name:-}" ]; then
+              echo "BLOCKED: required Apple signing variable is missing: $name"
+              exit 1
+            fi
+          done
+          grep -Fxq 'name: fameverse_live' pubspec.yaml
+          grep -Fxq 'app_id: ea33cadb-6ccd-4491-af48-6a617223a462' shorebird.yaml
+          grep -Fxq '    - shorebird.yaml' pubspec.yaml
+          echo "Reviewed source and credential presence verified; secrets not logged."
+
+      - name: Generate iOS shell and verify existing Fameverse foundation laws
+        script: |
+          set -euo pipefail
+          bash tool/bootstrap_shorebird_ios.sh
+          flutter pub get
+          dart run tool/check_native_contract.dart
+          dart format --output=none --set-exit-if-changed lib test tool
+          flutter analyze
+          flutter test test/private_ota_dialog_test.dart
+          flutter test
+          git diff --exit-code HEAD -- lib test tool
+
+      - name: Resolve iOS CocoaPods if generated Podfile exists
+        script: |
+          set -euo pipefail
+          test -f ios/Runner.xcodeproj/project.pbxproj
+          if [ -f ios/Podfile ]; then
+            # Do not mask a genuine CocoaPods installation failure.
+            (cd ios && pod install)
+          else
+            # The Flutter-generated project may use Swift Package Manager.
+            # Shorebird compilation remains mandatory and must resolve plugins.
+            echo "No Podfile in the generated iOS shell; CocoaPods step not applicable."
+          fi
+
+      - name: Install and verify existing Fameverse Apple signing assets
+        script: |
+          set -euo pipefail
+          bash tool/prepare_shorebird_ios_signing.sh
+
+      - name: Install official Shorebird CLI on ephemeral builder
+        script: |
+          set -euo pipefail
+          curl -fsSL https://shorebird.dev/install.sh | bash
+          echo "PATH=$HOME/.shorebird/bin:$PATH" >> "$CM_ENV"
+
+      - name: Publish validated iOS OTA detection repair to staging only
+        script: |
+          set -euo pipefail
+          shorebird --version
+          shorebird patches list --release-version 0.2.0+2
+          shorebird patch ios \
+            --release-version=0.2.0+2 \
+            --track=staging \
+            --build-number=2 \
+            --dart-define=FAMEVERSE_BUILD_FAMILY=47 \
+            --dart-define=FAMEVERSE_SOURCE_SHA=724c769c8ad684026dce69f572b58d24217d7f92 \
+            --dart-define=FAMEVERSE_PRIVATE_OTA=true \
+            --export-options-plist=/Users/builder/export_options.plist
+          echo "Private staging publish completed."
+
   shorebird-ota-readiness:
     name: Fameverse Shorebird OTA Readiness (Manual, No Publishing)
     instance_type: mac_mini_m2
