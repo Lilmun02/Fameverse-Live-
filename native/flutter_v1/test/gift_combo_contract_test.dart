@@ -2,15 +2,15 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'live_source.dart';
+
 void main() {
   group('Gift combo regression law', () {
     test('preset combo quantities replay sequentially without re-charging', () {
       final components = File(
         'lib/features/live/native_live_components.dart',
       ).readAsStringSync();
-      final viewer = File(
-        'lib/features/live/stream_viewer_live_screen.dart',
-      ).readAsStringSync();
+      final viewer = readViewerSource();
       final host = File(
         'lib/features/live/stream_host_live_screen.dart',
       ).readAsStringSync();

@@ -2,15 +2,15 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'live_source.dart';
+
 void main() {
   group('Fameverse native co-host boxes', () {
     test('host and viewer use the same approved two-box stage', () {
       final host = File(
         'lib/features/live/stream_host_live_screen.dart',
       ).readAsStringSync();
-      final viewer = File(
-        'lib/features/live/stream_viewer_live_screen.dart',
-      ).readAsStringSync();
+      final viewer = readViewerSource();
 
       expect(host, contains('NativeHostV2Stage('));
       expect(viewer, contains('NativeViewerV2Stage('));

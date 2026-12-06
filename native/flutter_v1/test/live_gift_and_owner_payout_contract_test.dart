@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'live_source.dart';
+
 void main() {
   group('Live gifting and owner payout repair', () {
     test('gift tray stays reduced to five human-sized categories', () {
@@ -57,9 +59,7 @@ void main() {
     });
 
     test('viewer gifting is not owner-refill gated', () {
-      final viewer = File(
-        'lib/features/live/stream_viewer_live_screen.dart',
-      ).readAsStringSync();
+      final viewer = readViewerSource();
       expect(viewer, contains("Key('viewer-gift-button')"));
       expect(viewer, isNot(contains("if (_canRefill) ...[")));
       expect(viewer, contains('canRefill: _canRefill'));
@@ -93,9 +93,7 @@ void main() {
         final host = File(
           'lib/features/live/stream_host_live_screen.dart',
         ).readAsStringSync();
-        final viewer = File(
-          'lib/features/live/stream_viewer_live_screen.dart',
-        ).readAsStringSync();
+        final viewer = readViewerSource();
         expect(tray, contains('onFinished'));
         expect(
           host,
@@ -158,9 +156,7 @@ void main() {
       final host = File(
         'lib/features/live/stream_host_live_screen.dart',
       ).readAsStringSync();
-      final viewer = File(
-        'lib/features/live/stream_viewer_live_screen.dart',
-      ).readAsStringSync();
+      final viewer = readViewerSource();
       final ownerHost = File(
         'lib/features/live/stream_owner_host_live_screen.dart',
       ).readAsStringSync();
@@ -179,9 +175,7 @@ void main() {
       final host = File(
         'lib/features/live/stream_host_live_screen.dart',
       ).readAsStringSync();
-      final viewer = File(
-        'lib/features/live/stream_viewer_live_screen.dart',
-      ).readAsStringSync();
+      final viewer = readViewerSource();
 
       expect(host, contains('SfuAudioBitrateProfile.voiceHighQuality'));
       expect(host, contains('AudioConfigurationPolicy.broadcaster()'));
@@ -197,9 +191,7 @@ void main() {
         final backend = File(
           'lib/data/fameverse_live_backend.dart',
         ).readAsStringSync();
-        final viewer = File(
-          'lib/features/live/stream_viewer_live_screen.dart',
-        ).readAsStringSync();
+        final viewer = readViewerSource();
         final ownerHost = File(
           'lib/features/live/stream_owner_host_live_screen.dart',
         ).readAsStringSync();
