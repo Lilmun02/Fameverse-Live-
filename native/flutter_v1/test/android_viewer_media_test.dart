@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fameverse_live/features/live/viewer_media_join.dart';
+import 'package:stream_video_flutter/stream_video_flutter.dart';
 
 void main() {
   test('Android joins a standard-audio room without requesting HiFi', () async {
@@ -49,5 +50,51 @@ void main() {
       join: () async => expect(configured, isTrue),
       hifiEnabled: () => fail('iOS does not defer configuration'),
     );
+  });
+
+
+  test('Android uses bounded SDK recovery while iOS keeps defaults', () {
+    final preferences = viewerRecoveryPreferences(TargetPlatform.android)!;
+    expect(preferences.reconnectTimeout, const Duration(seconds: 45));
+    expect(preferences.networkAvailabilityTimeout, const Duration(seconds: 45));
+    expect(viewerRecoveryPreferences(TargetPlatform.iOS), isNull);
+  });
+
+  test('same-call recovery transitions from reconnecting to connected', () {
+    expect(
+      viewerRecoveryPhase(CallStatus.reconnecting(1)),
+      ViewerRecoveryPhase.reconnecting,
+    );
+    expect(
+      viewerRecoveryPhase(CallStatus.migrating()),
+      ViewerRecoveryPhase.reconnecting,
+    );
+    expect(
+      viewerRecoveryPhase(CallStatus.connected()),
+      ViewerRecoveryPhase.connected,
+    );
+  });
+
+  test('exhausted recovery or disconnection is terminal', () {
+    expect(
+      viewerRecoveryPhase(CallStatus.reconnectingFailed()),
+      ViewerRecoveryPhase.failed,
+    );
+    expect(
+      viewerRecoveryPhase(CallStatus.disconnected(DisconnectReason.timeout())),
+      ViewerRecoveryPhase.failed,
+    );
+  });
+
+  test('intentional call end is not a recoverable network failure', () {
+    for (final reason in [
+      DisconnectReason.ended(),
+      DisconnectReason.callEnded(),
+    ]) {
+      expect(
+        viewerRecoveryPhase(CallStatus.disconnected(reason)),
+        ViewerRecoveryPhase.ended,
+      );
+    }
   });
 }
