@@ -7,7 +7,9 @@ String readLiveSource(String path) {
   final sources = <String>[main];
   final pattern = RegExp(r"^part '([^']+)';$", multiLine: true);
   for (final match in pattern.allMatches(main)) {
-    sources.add(File('${file.parent.path}/${match.group(1)}').readAsStringSync());
+    sources.add(
+      File('${file.parent.path}/${match.group(1)}').readAsStringSync(),
+    );
   }
   return sources.join('\n');
 }
