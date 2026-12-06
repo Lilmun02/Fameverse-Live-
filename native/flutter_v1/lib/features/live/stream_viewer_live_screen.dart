@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show defaultTargetPlatform;
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:stream_video_flutter/stream_video_flutter.dart';
@@ -65,6 +65,7 @@ abstract class _ViewerStateBase extends State<NativeViewerLiveScreen>
   Future<void>? _transportCleanup;
   final Completer<void> _connectFinished = Completer<void>();
   bool _joinedOnce = false;
+  ViewerRecoveryPhase _androidRecoveryPhase = ViewerRecoveryPhase.idle;
   FvLiveActivitySession? _activity;
   StreamSubscription<CallState>? _callStateSubscription;
   Timer? _tapFlushTimer;
@@ -174,6 +175,7 @@ abstract class _ViewerStateBase extends State<NativeViewerLiveScreen>
       final call = client.makeCall(
         callType: StreamCallType.liveStream(),
         id: credentials.callId,
+        preferences: viewerRecoveryPreferences(defaultTargetPlatform),
       );
       _call = call;
       await joinViewerMedia(
@@ -207,16 +209,11 @@ abstract class _ViewerStateBase extends State<NativeViewerLiveScreen>
       if (_connectCancelled) return;
 
       _callStateSubscription?.cancel();
-      _callStateSubscription = call.state.valueStream.listen((state) {
-        if (state.endedAt != null || state.liveEndedAt != null) {
-          _exitEndedLive();
-        }
-      });
-      if (call.state.value.endedAt != null ||
-          call.state.value.liveEndedAt != null) {
-        _exitEndedLive();
-        return;
-      }
+      _callStateSubscription = call.state.valueStream.listen(
+        _handleViewerCallState,
+      );
+      _handleViewerCallState(call.state.value);
+      if (_connectCancelled) return;
 
       _activity = widget.liveBackend.openLiveActivity(
         roomId: widget.room.id,
@@ -246,6 +243,28 @@ abstract class _ViewerStateBase extends State<NativeViewerLiveScreen>
       });
     } finally {
       _connectFinished.complete();
+    }
+  }
+
+  void _handleViewerCallState(CallState state) {
+    if (_connectCancelled) return;
+    if (state.endedAt != null || state.liveEndedAt != null) {
+      _exitEndedLive();
+      return;
+    }
+    if (defaultTargetPlatform != TargetPlatform.android) return;
+    final phase = viewerRecoveryPhase(state.status);
+    if (phase == _androidRecoveryPhase) return;
+    _androidRecoveryPhase = phase;
+    debugPrint('Fameverse Android viewer transport: ${phase.name}');
+    if (phase == ViewerRecoveryPhase.ended) {
+      _exitEndedLive();
+    } else if (phase == ViewerRecoveryPhase.failed) {
+      setState(() {
+        _connecting = false;
+        _error = 'Live connection lost. Leave and reopen an active live.';
+      });
+      unawaited(_disposeTransport());
     }
   }
 
