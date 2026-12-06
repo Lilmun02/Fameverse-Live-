@@ -26,6 +26,9 @@ class PrivateOtaService {
       if (status != UpdateStatus.outdated) return status;
       if (!canUpdate()) throw StateError('OTA update no longer safe');
       await _updater.update(track: UpdateTrack.staging);
+      // If the dialog was dismissed while an existing download completed, the
+      // next normal launch (not this stale dialog) checks the pending patch.
+      if (!canUpdate()) return UpdateStatus.unavailable;
       return await check();
     } finally {
       _busy = false;
