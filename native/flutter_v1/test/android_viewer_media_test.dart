@@ -52,11 +52,13 @@ void main() {
     );
   });
 
-
   test('Android uses bounded SDK recovery while iOS keeps defaults', () {
     final preferences = viewerRecoveryPreferences(TargetPlatform.android)!;
     expect(preferences.reconnectTimeout, const Duration(seconds: 45));
-    expect(preferences.networkAvailabilityTimeout, const Duration(seconds: 45));
+    expect(
+      preferences.networkAvailabilityTimeout,
+      const Duration(seconds: 45),
+    );
     expect(viewerRecoveryPreferences(TargetPlatform.iOS), isNull);
   });
 
@@ -81,16 +83,14 @@ void main() {
       ViewerRecoveryPhase.failed,
     );
     expect(
-      viewerRecoveryPhase(CallStatus.disconnected(DisconnectReason.timeout())),
+      viewerRecoveryPhase(CallStatus.disconnected(const DisconnectReason.timeout())),
       ViewerRecoveryPhase.failed,
     );
   });
 
   test('intentional call end is not a recoverable network failure', () {
-    for (final reason in [
-      DisconnectReason.ended(),
-      DisconnectReason.callEnded(),
-    ]) {
+    final reasons = [DisconnectReason.ended(), DisconnectReason.callEnded()];
+    for (final reason in reasons) {
       expect(
         viewerRecoveryPhase(CallStatus.disconnected(reason)),
         ViewerRecoveryPhase.ended,
