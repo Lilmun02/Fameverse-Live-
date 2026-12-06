@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'live_source.dart';
 import 'profile_source.dart';
 
 void main() {
@@ -14,7 +15,7 @@ void main() {
       final store = file('lib/features/profile/fame_coin_store_screen.dart');
       final profile = readProfileSource();
       final tray = file('lib/features/live/native_live_components.dart');
-      final viewer = file('lib/features/live/stream_viewer_live_screen.dart');
+      final viewer = readViewerSource();
 
       expect(pubspec, contains('in_app_purchase: ^3.3.1'));
       expect(store, contains('InAppPurchase.instance'));
