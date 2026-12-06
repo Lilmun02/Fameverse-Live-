@@ -4,6 +4,42 @@ import 'package:fameverse_live/features/live/fv_live_tap_sync.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  testWidgets('two connected clients converge on each committed batch once', (
+    tester,
+  ) async {
+    var server = 0;
+    final senderUpdates = <int>[];
+    final receiverUpdates = <int>[];
+    final sender = FvLiveTapSync(
+      initialTotal: 0,
+      loadTotal: () async => server,
+      onTotal: senderUpdates.add,
+    );
+    final receiver = FvLiveTapSync(
+      initialTotal: 0,
+      loadTotal: () async => server,
+      onTotal: receiverUpdates.add,
+    );
+    addTearDown(sender.stop);
+    addTearDown(receiver.stop);
+    sender.start();
+    receiver.start();
+    await tester.pump();
+    server += 20;
+    sender.acceptCommittedTotal(server);
+    sender.acceptCommittedTotal(server);
+    await tester.pump(const Duration(seconds: 1));
+    expect(senderUpdates, [20]);
+    expect(receiverUpdates, [20]);
+    server += 20;
+    sender.acceptCommittedTotal(server);
+    await tester.pump(const Duration(seconds: 1));
+    expect(senderUpdates, [20, 40]);
+    expect(receiverUpdates, [20, 40]);
+    sender.stop();
+    receiver.stop();
+  });
+
   testWidgets('another device sees committed taps without leaving the live', (
     tester,
   ) async {
