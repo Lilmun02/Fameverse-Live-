@@ -155,7 +155,7 @@ mixin _ViewerActions on _ViewerStateBase {
                       label: 'Leave cohost',
                       onPressed: () {
                         Navigator.of(context).pop();
-                        unawaited(_deactivateSelfCohost());
+                        unawaited(_deactivateSelfCohost(notify: true));
                       },
                     ),
                   ],

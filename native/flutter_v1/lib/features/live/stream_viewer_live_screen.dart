@@ -418,6 +418,7 @@ abstract class _ViewerStateBase extends State<NativeViewerLiveScreen>
   Future<void> _toggleFollow();
   Future<void> _requestCohost();
   Future<void> _handleCohostEvent(Map<String, dynamic> payload);
+  Future<void> _deactivateSelfCohost({bool notify = true});
   Future<void> _flipCohostCamera();
   Future<void> _toggleCohostMic();
   Future<void> _toggleCohostCamera();

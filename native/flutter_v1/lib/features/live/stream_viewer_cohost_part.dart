@@ -213,6 +213,7 @@ mixin _ViewerCohost on _ViewerStateBase {
     }
   }
 
+  @override
   Future<void> _deactivateSelfCohost({bool notify = true}) async {
     _cohostGiftLeaseTimer?.cancel();
     _cohostGiftLeaseTimer = null;
