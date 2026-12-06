@@ -24,9 +24,44 @@ Future<void> showPrivateOtaDialog(
   try {
     // Normal startup is waiting on this dialog, not on the staging network.
     // Ignore a late result or one from a prior foreground session.
-    final status = await service.check().timeout(
+    var expired = false;
+    bool lookupIsCurrent() =>
+        !expired &&
+        context.mounted &&
+        foregroundEpoch == 0 &&
+        _isForeground &&
+        canUpdate();
+
+    Future<UpdateStatus> lookup() async {
+      UpdateStatus result;
+      try {
+        result = await service.check();
+      } catch (_) {
+        result = UpdateStatus.unavailable;
+      }
+      if (!lookupIsCurrent() ||
+          (result != UpdateStatus.upToDate &&
+              result != UpdateStatus.unavailable)) {
+        return result;
+      }
+
+      // A cold-start lookup can race connectivity or patch propagation.
+      // Retry once, within the original startup budget, never during a live.
+      await Future<void>.delayed(const Duration(milliseconds: 750));
+      if (!lookupIsCurrent()) return UpdateStatus.unavailable;
+      try {
+        return await service.check();
+      } catch (_) {
+        return UpdateStatus.unavailable;
+      }
+    }
+
+    final status = await lookup().timeout(
       _startupLookupTimeout,
-      onTimeout: () => UpdateStatus.unavailable,
+      onTimeout: () {
+        expired = true;
+        return UpdateStatus.unavailable;
+      },
     );
     if (!context.mounted ||
         foregroundEpoch != 0 ||
