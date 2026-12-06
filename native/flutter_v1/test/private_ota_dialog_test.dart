@@ -28,6 +28,31 @@ class _Updater implements ShorebirdUpdater {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+class _RetryUpdater implements ShorebirdUpdater {
+  _RetryUpdater(this.firstStatus, {this.failFirst = false});
+
+  final UpdateStatus firstStatus;
+  final bool failFirst;
+  int checks = 0;
+
+  @override
+  bool get isAvailable => true;
+
+  @override
+  Future<UpdateStatus> checkForUpdate({UpdateTrack? track}) async {
+    expect(track, UpdateTrack.staging);
+    checks++;
+    if (checks == 1) {
+      if (failFirst) throw StateError('Temporary connection failure');
+      return firstStatus;
+    }
+    return UpdateStatus.outdated;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 class _DeferredUpdater implements ShorebirdUpdater {
   _DeferredUpdater({required this.pauseBeforeDownload});
 
@@ -80,6 +105,68 @@ Future<void> _mount(
 }
 
 void main() {
+  for (final initial in [UpdateStatus.upToDate, UpdateStatus.unavailable]) {
+    testWidgets('retries a transient startup result: $initial', (tester) async {
+      final updater = _RetryUpdater(initial);
+      await _mount(
+        tester,
+        (context) => showPrivateOtaDialog(
+          context,
+          service: PrivateOtaService(updater: updater),
+          canUpdate: () => true,
+        ),
+      );
+      await tester.pump();
+      expect(updater.checks, 1);
+      await tester.pump(const Duration(milliseconds: 750));
+      await tester.pumpAndSettle();
+      expect(updater.checks, 2);
+      expect(find.text('Update available'), findsOneWidget);
+      await tester.tap(find.text('Later'));
+      await tester.pumpAndSettle();
+    });
+  }
+
+  testWidgets('retries a failed startup request', (tester) async {
+    final updater = _RetryUpdater(UpdateStatus.unavailable, failFirst: true);
+    await _mount(
+      tester,
+      (context) => showPrivateOtaDialog(
+        context,
+        service: PrivateOtaService(updater: updater),
+        canUpdate: () => true,
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 750));
+    await tester.pumpAndSettle();
+    expect(updater.checks, 2);
+    expect(find.text('Update available'), findsOneWidget);
+    await tester.tap(find.text('Later'));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('foreground loss cancels the scheduled startup retry', (
+    tester,
+  ) async {
+    final updater = _RetryUpdater(UpdateStatus.upToDate);
+    await _mount(
+      tester,
+      (context) => showPrivateOtaDialog(
+        context,
+        service: PrivateOtaService(updater: updater),
+        canUpdate: () => true,
+      ),
+    );
+    await tester.pump();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump(const Duration(milliseconds: 750));
+    await tester.pumpAndSettle();
+    expect(updater.checks, 1);
+    expect(find.text('Update available'), findsNothing);
+  });
+
   testWidgets('a stalled check releases startup and ignores a late patch', (
     tester,
   ) async {
