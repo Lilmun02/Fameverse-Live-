@@ -1,6 +1,7 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show defaultTargetPlatform, TargetPlatform;
+import 'package:flutter/foundation.dart'
+    show defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:stream_video_flutter/stream_video_flutter.dart';
@@ -212,8 +213,7 @@ abstract class _ViewerStateBase extends State<NativeViewerLiveScreen>
       _callStateSubscription = call.state.valueStream.listen(
         _handleViewerCallState,
       );
-      _handleViewerCallState(call.state.value);
-      if (_connectCancelled) return;
+      if (!_handleViewerCallState(call.state.value)) return;
 
       _activity = widget.liveBackend.openLiveActivity(
         roomId: widget.room.id,
@@ -246,15 +246,15 @@ abstract class _ViewerStateBase extends State<NativeViewerLiveScreen>
     }
   }
 
-  void _handleViewerCallState(CallState state) {
-    if (_connectCancelled) return;
+  bool _handleViewerCallState(CallState state) {
+    if (_connectCancelled) return false;
     if (state.endedAt != null || state.liveEndedAt != null) {
       _exitEndedLive();
-      return;
+      return false;
     }
-    if (defaultTargetPlatform != TargetPlatform.android) return;
+    if (defaultTargetPlatform != TargetPlatform.android) return true;
     final phase = viewerRecoveryPhase(state.status);
-    if (phase == _androidRecoveryPhase) return;
+    if (phase == _androidRecoveryPhase) return !_connectCancelled;
     _androidRecoveryPhase = phase;
     debugPrint('Fameverse Android viewer transport: ${phase.name}');
     if (phase == ViewerRecoveryPhase.ended) {
@@ -266,6 +266,7 @@ abstract class _ViewerStateBase extends State<NativeViewerLiveScreen>
       });
       unawaited(_disposeTransport());
     }
+    return !_connectCancelled;
   }
 
   Future<void> _hydrateViewerState() async {
