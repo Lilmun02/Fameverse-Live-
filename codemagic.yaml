@@ -1,4 +1,35 @@
 workflows:
+  build48-ota-detection-validation-dec06:
+    name: Fameverse Build 48 - OTA Detection Recovery Validation
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    working_directory: native/flutter_v1
+    environment:
+      flutter: 3.47.9
+      xcode: 26.1
+    scripts:
+      - name: Verify exact recovery branch and commit
+        script: |
+          set -euo pipefail
+          test "${CM_TRIGGER_SOURCE:-}" = api
+          test "${CM_BRANCH:-}" = "repair/build48-ota-detection-dec06"
+          : "${CM_COMMIT:?Missing exact source SHA}"
+          test "$(git rev-parse HEAD)" = "$CM_COMMIT"
+          git diff --exit-code 4c412ca4778871be4a9e176fa5b460b72a016bc1 HEAD -- . ':!codemagic.yaml' ':!lib/data/private_ota_dialog.dart' ':!test/private_ota_dialog_test.dart'
+      - name: Run isolated OTA regression and full native test suite
+        script: |
+          set -euo pipefail
+          flutter pub get
+          dart format --output=none --set-exit-if-changed lib/data/private_ota_dialog.dart test/private_ota_dialog_test.dart
+          flutter test test/private_ota_dialog_test.dart
+          flutter analyze
+          flutter test
+      - name: Confirm validation only
+        script: |
+          set -euo pipefail
+          git diff --exit-code HEAD -- lib test
+          echo "Validation only: no patch published or app uploaded."
+
   shorebird-ota-readiness:
     name: Fameverse Shorebird OTA Readiness (Manual, No Publishing)
     instance_type: mac_mini_m2
