@@ -1,6 +1,6 @@
 workflows:
-  shorebird-android-ota-detection-dec06:
-    name: Fameverse Android - OTA Detection Validate and Stage
+  shorebird-android-fametaps-sync-dec06:
+    name: Fameverse Android - FameTaps Validate and Stage
     instance_type: mac_mini_m2
     max_build_duration: 60
     working_directory: native/flutter_v1
@@ -35,7 +35,7 @@ workflows:
             echo "BLOCKED: owner must launch this guarded validation and staging workflow manually."
             exit 1
           fi
-          if [ "${CM_BRANCH:-}" != "repair/android-ota-detection-dec06" ]; then
+          if [ "${CM_BRANCH:-}" != "repair/fametaps-sync-dec06" ]; then
             echo "BLOCKED: unapproved source branch."
             exit 1
           fi
@@ -48,7 +48,7 @@ workflows:
             echo "BLOCKED: secure Shorebird token is missing."
             exit 1
           fi
-          git -C "$(git rev-parse --show-toplevel)" diff --exit-code a240fe4ec39b5a0b45dc10619531a209d6c722e8 HEAD -- . ':(exclude)codemagic.yaml'
+          git -C "$(git rev-parse --show-toplevel)" diff --exit-code 109d4c131773b5629a9ebc707c0aad533fd5aa8e HEAD -- . ':(exclude)codemagic.yaml'
           grep -Fxq 'name: fameverse_live' pubspec.yaml
           grep -Fxq 'app_id: ea33cadb-6ccd-4491-af48-6a617223a462' shorebird.yaml
           grep -Fxq '    - shorebird.yaml' pubspec.yaml
@@ -63,6 +63,7 @@ workflows:
           dart format --output=none --set-exit-if-changed lib test tool
           flutter analyze
           flutter test test/private_ota_dialog_test.dart
+          flutter test test/fv_live_tap_sync_test.dart
           flutter test
           git diff --exit-code HEAD -- lib test tool
 
@@ -99,7 +100,7 @@ workflows:
           p.write_text(s)
           PY
 
-      - name: Publish validated Android OTA detection repair to staging only
+      - name: Publish validated Android FameTaps repair to staging only
         script: |
           set -euo pipefail
           shorebird --version
