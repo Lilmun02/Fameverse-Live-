@@ -15,7 +15,7 @@ workflows:
           test "${CM_BRANCH:-}" = "repair/build48-ota-detection-dec06"
           : "${CM_COMMIT:?Missing exact source SHA}"
           test "$(git rev-parse HEAD)" = "$CM_COMMIT"
-          git diff --exit-code 4c412ca4778871be4a9e176fa5b460b72a016bc1 HEAD -- . ':!codemagic.yaml' ':!lib/data/private_ota_dialog.dart' ':!test/private_ota_dialog_test.dart'
+          git -C "$(git rev-parse --show-toplevel)" diff --exit-code 4c412ca4778871be4a9e176fa5b460b72a016bc1 HEAD -- . ':!codemagic.yaml' ':!native/flutter_v1/lib/data/private_ota_dialog.dart' ':!native/flutter_v1/test/private_ota_dialog_test.dart'
       - name: Run isolated OTA regression and full native test suite
         script: |
           set -euo pipefail
