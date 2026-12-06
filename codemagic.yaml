@@ -37,7 +37,7 @@ workflows:
             echo "BLOCKED: secure Shorebird token is missing."
             exit 1
           fi
-          git -C "$(git rev-parse --show-toplevel)" diff --exit-code 72ea48081eedb336e290e2da6fe6cc973422b0c9 HEAD -- . ':(exclude)codemagic.yaml'
+          git -C "$(git rev-parse --show-toplevel)" diff --exit-code 8a4e67a860edaee4f0fe4f2447d4cd3abc68f294 HEAD -- . ':(exclude)codemagic.yaml'
           grep -Fxq 'name: fameverse_live' pubspec.yaml
           grep -Fxq 'app_id: ea33cadb-6ccd-4491-af48-6a617223a462' shorebird.yaml
           grep -Fxq '    - shorebird.yaml' pubspec.yaml
