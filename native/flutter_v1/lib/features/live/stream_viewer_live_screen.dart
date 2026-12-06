@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:stream_video_flutter/stream_video_flutter.dart';
@@ -14,6 +15,7 @@ import 'native_live_rankings.dart';
 import 'native_live_stage.dart';
 import 'stream_live_shared.dart';
 import 'fv_live_tap_sync.dart';
+import 'viewer_media_join.dart';
 
 part 'stream_viewer_activity_part.dart';
 part 'stream_viewer_taps_part.dart';
@@ -174,18 +176,29 @@ abstract class _ViewerStateBase extends State<NativeViewerLiveScreen>
         id: credentials.callId,
       );
       _call = call;
-      fvRequireSuccess(
-        call.setAudioBitrateProfile(SfuAudioBitrateProfile.voiceHighQuality),
-        'Could not configure high-quality live audio',
-      );
-      fvRequireSuccess(
-        await call.join(
-          connectOptions: CallConnectOptions(
-            camera: TrackOption.disabled(),
-            microphone: TrackOption.disabled(),
-          ),
-        ),
-        'Could not join the livestream',
+      await joinViewerMedia(
+        platform: defaultTargetPlatform,
+        hifiEnabled: () =>
+            !_connectCancelled && call.state.value.settings.audio.hifiAudioEnabled,
+        configureVoice: (requiredForJoin) {
+          final result = call.setAudioBitrateProfile(
+            SfuAudioBitrateProfile.voiceHighQuality,
+          );
+          if (requiredForJoin) {
+            fvRequireSuccess(result, 'Could not configure high-quality live audio');
+          }
+        },
+        join: () async {
+          fvRequireSuccess(
+            await call.join(
+              connectOptions: CallConnectOptions(
+                camera: TrackOption.disabled(),
+                microphone: TrackOption.disabled(),
+              ),
+            ),
+            'Could not join the livestream',
+          );
+        },
       );
       if (_connectCancelled) return;
 

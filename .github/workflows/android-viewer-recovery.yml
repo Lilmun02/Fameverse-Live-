@@ -1,0 +1,36 @@
+name: Android viewer recovery validation
+on:
+  push:
+    branches: [repair/android-live-viewability-dec06]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    if: github.ref_name == 'repair/android-live-viewability-dec06'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: native/flutter_v1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+      - name: Targeted Android viewer regressions
+        run: flutter test --reporter expanded test/android_viewer_media_test.dart
+      - name: Full native test suite
+        if: ${{ !cancelled() }}
+        run: flutter test --reporter expanded
+      - name: Native foundation validation
+        if: ${{ !cancelled() }}
+        run: dart run tool/check_native_contract.dart
+      - name: Flutter analyzer
+        if: ${{ !cancelled() }}
+        run: flutter analyze
+      - name: Formatting
+        if: ${{ !cancelled() }}
+        run: dart format --output=none --set-exit-if-changed lib test tool
