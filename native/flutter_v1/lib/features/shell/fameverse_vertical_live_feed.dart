@@ -50,7 +50,9 @@ class _FameverseVerticalLiveFeedState extends State<FameverseVerticalLiveFeed> {
     final rooms = widget.rooms.toList();
     rooms.sort((left, right) {
       final leftBoost = widget.followingIds.contains(left.hostUserId) ? 80 : 0;
-      final rightBoost = widget.followingIds.contains(right.hostUserId) ? 80 : 0;
+      final rightBoost = widget.followingIds.contains(right.hostUserId)
+          ? 80
+          : 0;
       return (right.fameTaps + rightBoost).compareTo(left.fameTaps + leftBoost);
     });
     return rooms;
@@ -134,10 +136,7 @@ class _FameverseVerticalLiveFeedState extends State<FameverseVerticalLiveFeed> {
                   const Text(
                     'No creators are live yet',
                     textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 21,
-                      fontWeight: FontWeight.w900,
-                    ),
+                    style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900),
                   ),
                   const SizedBox(height: 10),
                   const Text(

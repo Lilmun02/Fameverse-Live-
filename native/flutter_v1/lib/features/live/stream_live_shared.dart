@@ -306,7 +306,8 @@ class FvLiveChatList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final profileTap = onProfileTap ?? FvLiveChatProfileScope.callbackOf(context);
+    final profileTap =
+        onProfileTap ?? FvLiveChatProfileScope.callbackOf(context);
     final visible = messages.length > 6
         ? messages.sublist(messages.length - 6)
         : messages;

@@ -142,7 +142,10 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(live.statsRequests, ['self']);
-    expect(find.byKey(const Key('native-live-profile-follow-button')), findsNothing);
+    expect(
+      find.byKey(const Key('native-live-profile-follow-button')),
+      findsNothing,
+    );
   });
 
   testWidgets('Tapping a chat identity sends the actual user ID', (
