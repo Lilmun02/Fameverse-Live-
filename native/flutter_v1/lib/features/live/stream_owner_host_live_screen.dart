@@ -267,10 +267,13 @@ class _NativeHostLiveScreenState extends State<NativeHostLiveScreen> {
           giftButtonEnabled: !_giftBusy,
         ),
         if (_giftPlayback != null)
-          NativeGiftOverlay(
-            key: ValueKey<String>('owner-host-qa-gift-$_giftSerial'),
-            playback: _giftPlayback!,
-            onFinished: _playNextQaGift,
+          Material(
+            type: MaterialType.transparency,
+            child: NativeGiftOverlay(
+              key: ValueKey<String>('owner-host-qa-gift-$_giftSerial'),
+              playback: _giftPlayback!,
+              onFinished: _playNextQaGift,
+            ),
           ),
       ],
     );

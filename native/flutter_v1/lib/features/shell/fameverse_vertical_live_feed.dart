@@ -1,13 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../data/fameverse_backend.dart';
 import '../../data/fameverse_live_backend.dart';
 import '../live/stream_viewer_live_screen.dart';
 
-/// Home Live Feed: one actual full-screen Stream Video room at a time.
-///
-/// Discover keeps the separate, two-column live-room card browser. This
-/// screen deliberately does not substitute creator avatars for video.
+/// Browse rooms before explicitly joining real fullscreen video.
+/// A room invitation is not a video preview.
 class FameverseVerticalLiveFeed extends StatefulWidget {
   const FameverseVerticalLiveFeed({
     required this.backend,
@@ -39,32 +39,17 @@ class FameverseVerticalLiveFeed extends StatefulWidget {
       _FameverseVerticalLiveFeedState();
 }
 
-enum _LiveFeedLane { forYou, following, rising }
-
 class _FameverseVerticalLiveFeedState extends State<FameverseVerticalLiveFeed> {
   final PageController _pages = PageController();
-  _LiveFeedLane _lane = _LiveFeedLane.forYou;
   int _activeIndex = 0;
   String? _activeRoomId;
+  String? _joinedRoomId;
 
   List<FvLiveRoom> get _rooms {
     final rooms = widget.rooms.toList();
-    if (_lane == _LiveFeedLane.following) {
-      rooms.removeWhere(
-        (room) => !widget.followingIds.contains(room.hostUserId),
-      );
-    }
     rooms.sort((left, right) {
-      final leftBoost =
-          _lane == _LiveFeedLane.forYou &&
-              widget.followingIds.contains(left.hostUserId)
-          ? 80
-          : 0;
-      final rightBoost =
-          _lane == _LiveFeedLane.forYou &&
-              widget.followingIds.contains(right.hostUserId)
-          ? 80
-          : 0;
+      final leftBoost = widget.followingIds.contains(left.hostUserId) ? 80 : 0;
+      final rightBoost = widget.followingIds.contains(right.hostUserId) ? 80 : 0;
       return (right.fameTaps + rightBoost).compareTo(left.fameTaps + leftBoost);
     });
     return rooms;
@@ -76,8 +61,12 @@ class _FameverseVerticalLiveFeedState extends State<FameverseVerticalLiveFeed> {
     final rooms = _rooms;
     if (rooms.isEmpty) {
       _activeRoomId = null;
+      _joinedRoomId = null;
       _activeIndex = 0;
       return;
+    }
+    if (!rooms.any((room) => room.id == _joinedRoomId)) {
+      _joinedRoomId = null;
     }
     final selected = rooms.indexWhere((room) => room.id == _activeRoomId);
     final next = selected >= 0
@@ -92,33 +81,21 @@ class _FameverseVerticalLiveFeedState extends State<FameverseVerticalLiveFeed> {
     _activeRoomId = rooms[_activeIndex].id;
   }
 
-  void _selectLane(_LiveFeedLane lane) {
-    if (lane == _lane) return;
-    setState(() {
-      _lane = lane;
-      _activeIndex = 0;
-      final nextRooms = _rooms;
-      _activeRoomId = nextRooms.isEmpty ? null : nextRooms.first.id;
-    });
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && _pages.hasClients) _pages.jumpToPage(0);
-    });
-  }
-
   void _onPageChanged(int index) {
     final rooms = _rooms;
     if (index < 0 || index >= rooms.length) return;
     setState(() {
       _activeIndex = index;
+      if (_activeRoomId != rooms[index].id) _joinedRoomId = null;
       _activeRoomId = rooms[index].id;
     });
   }
 
   void _onLeave() {
     if (!mounted) return;
-    // The viewer handles its own Stream call leave and transport cleanup.
-    // Returning to Discover prevents an ended feed session looping.
-    widget.onOpenDiscover();
+    // Leaving or ending a live must never automatically rejoin.
+    setState(() => _joinedRoomId = null);
+    unawaited(widget.onRefresh());
   }
 
   @override
@@ -146,31 +123,20 @@ class _FameverseVerticalLiveFeedState extends State<FameverseVerticalLiveFeed> {
                     color: Color(0xFFC18BEB),
                   ),
                   const SizedBox(height: 14),
-                  Text(
-                    _lane == _LiveFeedLane.following
-                        ? 'Nobody you follow is live'
-                        : 'No creators are live yet',
+                  const Text(
+                    'No creators are live yet',
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 21,
                       fontWeight: FontWeight.w900,
                     ),
                   ),
                   const SizedBox(height: 10),
                   const Text(
-                    'Swipe down to refresh, or explore Fameverse creators.',
+                    'Refresh to see who is live.',
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 16),
-                  FilledButton.icon(
-                    onPressed: widget.onOpenDiscover,
-                    icon: const Icon(Icons.explore_rounded),
-                    label: const Text('Discover'),
-                  ),
-                  TextButton(
-                    onPressed: () => _selectLane(_LiveFeedLane.forYou),
-                    child: const Text('For You'),
-                  ),
                   TextButton.icon(
                     onPressed: widget.onRefresh,
                     icon: const Icon(Icons.refresh_rounded),
@@ -217,6 +183,12 @@ class _FameverseVerticalLiveFeedState extends State<FameverseVerticalLiveFeed> {
                 ),
               );
             }
+            if (_joinedRoomId != room.id) {
+              return _LiveRoomInvitation(
+                room: room,
+                onJoin: () => setState(() => _joinedRoomId = room.id),
+              );
+            }
             return NativeViewerLiveScreen(
               key: ValueKey('active-live-${room.id}'),
               backend: widget.backend,
@@ -228,67 +200,6 @@ class _FameverseVerticalLiveFeedState extends State<FameverseVerticalLiveFeed> {
               onLiveJoined: widget.onLiveJoined,
             );
           },
-        ),
-        Positioned(
-          top: MediaQuery.paddingOf(context).top + 74,
-          right: 10,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              PopupMenuButton<_LiveFeedLane>(
-                key: const Key('live-feed-lane-picker'),
-                tooltip: 'Choose Live Feed',
-                initialValue: _lane,
-                onSelected: _selectLane,
-                itemBuilder: (_) => const [
-                  PopupMenuItem(
-                    value: _LiveFeedLane.forYou,
-                    child: Text('For You'),
-                  ),
-                  PopupMenuItem(
-                    value: _LiveFeedLane.following,
-                    child: Text('Following'),
-                  ),
-                  PopupMenuItem(
-                    value: _LiveFeedLane.rising,
-                    child: Text('Rising'),
-                  ),
-                ],
-                child: _FeedActionChip(
-                  icon: Icons.swap_vert_rounded,
-                  label: _lane == _LiveFeedLane.forYou
-                      ? 'For You'
-                      : _lane == _LiveFeedLane.following
-                      ? 'Following'
-                      : 'Rising',
-                ),
-              ),
-              const SizedBox(height: 8),
-              Semantics(
-                button: true,
-                label: 'Discover creators',
-                child: GestureDetector(
-                  onTap: widget.onOpenDiscover,
-                  child: const _FeedActionChip(
-                    icon: Icons.explore_rounded,
-                    label: 'Discover',
-                  ),
-                ),
-              ),
-              const SizedBox(height: 8),
-              Semantics(
-                button: true,
-                label: 'Open Stories',
-                child: GestureDetector(
-                  onTap: widget.onOpenStories,
-                  child: const _FeedActionChip(
-                    icon: Icons.auto_stories_rounded,
-                    label: 'Stories',
-                  ),
-                ),
-              ),
-            ],
-          ),
         ),
         if (rooms.length > 1)
           const Positioned(
@@ -302,7 +213,7 @@ class _FameverseVerticalLiveFeedState extends State<FameverseVerticalLiveFeed> {
                   child: Padding(
                     padding: EdgeInsets.only(top: 74),
                     child: Text(
-                      'SWIPE FOR NEXT LIVE',
+                      'SWIPE TO BROWSE',
                       style: TextStyle(
                         color: Color(0xFFD8CEE0),
                         fontSize: 9,
@@ -320,34 +231,52 @@ class _FameverseVerticalLiveFeedState extends State<FameverseVerticalLiveFeed> {
   }
 }
 
-class _FeedActionChip extends StatelessWidget {
-  const _FeedActionChip({required this.icon, required this.label});
+class _LiveRoomInvitation extends StatelessWidget {
+  const _LiveRoomInvitation({required this.room, required this.onJoin});
 
-  final IconData icon;
-  final String label;
+  final FvLiveRoom room;
+  final VoidCallback onJoin;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-    decoration: BoxDecoration(
-      color: const Color(0xCB130D1B),
-      border: Border.all(color: const Color(0xFF68437D)),
-      borderRadius: BorderRadius.circular(20),
-    ),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, color: const Color(0xFFE4C4FF), size: 15),
-        const SizedBox(width: 5),
-        Text(
-          label,
-          style: const TextStyle(
-            fontSize: 11,
-            color: Colors.white,
-            fontWeight: FontWeight.w800,
+  Widget build(BuildContext context) {
+    return ColoredBox(
+      color: const Color(0xFF241033),
+      child: SafeArea(
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                CircleAvatar(
+                  radius: 40,
+                  foregroundImage: room.host.avatarUrl == null
+                      ? null
+                      : NetworkImage(room.host.avatarUrl!),
+                  child: Text(room.host.initial),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  room.hostDisplayName,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(room.title, textAlign: TextAlign.center),
+                const SizedBox(height: 18),
+                FilledButton(
+                  key: const Key('home-live-explicit-join'),
+                  onPressed: onJoin,
+                  child: const Text('Watch live'),
+                ),
+              ],
+            ),
           ),
         ),
-      ],
-    ),
-  );
+      ),
+    );
+  }
 }

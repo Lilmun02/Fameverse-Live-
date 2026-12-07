@@ -21,6 +21,14 @@ void main() {
     expect(feed, contains('onPageChanged: _onPageChanged'));
     expect(feed, contains('onExitFeed: _onLeave'));
     expect(feed, contains('if (index != _activeIndex)'));
+    expect(feed, contains('if (_joinedRoomId != room.id)'));
+    expect(feed, contains("Key('home-live-explicit-join')"));
+    expect(feed, contains('setState(() => _joinedRoomId = room.id)'));
+    expect(feed, contains('setState(() => _joinedRoomId = null)'));
+    expect(feed, isNot(contains('live-feed-lane-picker')));
+    expect(feed, isNot(contains("'For You'")));
+    expect(feed, isNot(contains("'Following'")));
+    expect(feed, isNot(contains("'Discover'")));
     expect(shell, contains('if (_tab == 0 && _rooms.isNotEmpty)'));
     expect(shell, contains('FameverseVerticalLiveFeed('));
     expect(viewer, contains('NativeViewerV2Stage('));

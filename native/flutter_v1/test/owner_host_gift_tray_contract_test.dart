@@ -33,6 +33,7 @@ void main() {
       reason:
           'The privileged host gift entry point must stay beside the canonical composer.',
     );
+    expect(wrapper, contains('type: MaterialType.transparency'));
     expect(
       wrapper,
       contains("'record_beta_gift'"),
