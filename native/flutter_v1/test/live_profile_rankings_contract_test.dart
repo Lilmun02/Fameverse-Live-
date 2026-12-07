@@ -18,7 +18,9 @@ void main() {
       expect(combined, contains("label: 'Spark Gifter'"));
       expect(combined, contains("label: 'Silver Gifter'"));
       expect(combined, contains("label: 'Fame Icon'"));
-      expect(combined, contains('LinearProgressIndicator'));
+      expect(combined, isNot(contains('LinearProgressIndicator')));
+      expect(profile, isNot(contains('_GifterProgressCard')));
+      expect(profile, contains('public-gifter-level'));
       expect(profile, contains("return 'Follow back'"));
       expect(profile, contains("return 'Following'"));
       expect(profile, isNot(contains("return 'Friends'")));

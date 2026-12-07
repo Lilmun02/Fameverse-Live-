@@ -111,6 +111,7 @@ void main() {
             identity: _identity,
             roomId: _room.id,
             profile: _host,
+            publicGifterLevelLoader: (roomId, userId) async => 23,
           ),
         ),
       ),
@@ -122,11 +123,14 @@ void main() {
     expect(find.text('Host'), findsNothing);
     expect(find.text('@host'), findsNothing);
     expect(find.text('Follow back'), findsOneWidget);
+    expect(find.text('Gifter Lv. 23'), findsOneWidget);
+    expect(find.text('Followers'), findsNothing);
+    expect(find.text('Following'), findsNothing);
     expect(find.text('Gift coins'), findsNothing);
     expect(find.byType(LinearProgressIndicator), findsNothing);
   });
 
-  testWidgets('Self profile requests own progress without follow control', (
+  testWidgets('Self profile has counts and no progress or follow control', (
     tester,
   ) async {
     final live = _LiveBackend();
@@ -138,6 +142,7 @@ void main() {
             identity: _identity,
             roomId: _room.id,
             profile: _self,
+            backend: _Backend(),
           ),
         ),
       ),
@@ -146,6 +151,10 @@ void main() {
     expect(live.statsRequests, ['self']);
     expect(find.text('Self'), findsOneWidget);
     expect(find.text('@self'), findsOneWidget);
+    expect(find.text('Followers'), findsOneWidget);
+    expect(find.text('Following'), findsOneWidget);
+    expect(find.text('Gift coins'), findsNothing);
+    expect(find.byType(LinearProgressIndicator), findsNothing);
     expect(
       find.byKey(const Key('native-live-profile-follow-button')),
       findsNothing,

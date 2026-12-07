@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../data/fameverse_backend.dart';
 import '../../data/fameverse_live_backend.dart';
@@ -17,13 +18,17 @@ Future<void> showNativeLiveProfileSheet({
   FameverseBackend? backend,
   ValueChanged<bool>? onFollowingChanged,
 }) {
+  final resolvedBackend = backend ??
+      (liveBackend is SupabaseFameverseLiveBackend
+          ? SupabaseFameverseBackend(Supabase.instance.client)
+          : null);
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
     builder: (context) => NativeLiveProfileSheet(
       liveBackend: liveBackend,
-      backend: backend,
+      backend: resolvedBackend,
       identity: identity,
       roomId: roomId,
       profile: profile,
@@ -40,6 +45,7 @@ class NativeLiveProfileSheet extends StatefulWidget {
     required this.profile,
     this.backend,
     this.onFollowingChanged,
+    this.publicGifterLevelLoader,
     super.key,
   });
 
@@ -49,6 +55,7 @@ class NativeLiveProfileSheet extends StatefulWidget {
   final String roomId;
   final FvProfile profile;
   final ValueChanged<bool>? onFollowingChanged;
+  final Future<int?> Function(String, String)? publicGifterLevelLoader;
 
   @override
   State<NativeLiveProfileSheet> createState() => _NativeLiveProfileSheetState();
@@ -59,6 +66,7 @@ class _NativeLiveProfileSheetState extends State<NativeLiveProfileSheet> {
   bool _followBusy = false;
   String? _error;
   FvViewerIdentityStats? _stats;
+  int? _publicGifterLevel;
   FvFollowNetwork? _viewerNetwork;
   FvFollowNetwork? _targetNetwork;
 
@@ -82,6 +90,31 @@ class _NativeLiveProfileSheetState extends State<NativeLiveProfileSheet> {
     unawaited(_load());
   }
 
+  Future<int?> _loadPublicGifterLevel() async {
+    try {
+      final loader = widget.publicGifterLevelLoader;
+      if (loader != null) {
+        return await loader(widget.roomId, widget.profile.id);
+      }
+      if (widget.liveBackend is! SupabaseFameverseLiveBackend) return null;
+      final rows = await Supabase.instance.client
+          .rpc(
+            'get_live_viewer_identity_stats',
+            params: {
+              'p_room_id': widget.roomId,
+              'p_user_ids': [widget.profile.id],
+            },
+          )
+          .select('gifter_level')
+          .gt('total_coins_sent', 0);
+      if (rows.isEmpty) return null;
+      return (rows.first['gifter_level'] as num?)?.toInt();
+    } catch (_) {
+      // No earned level is displayed when it cannot be verified.
+      return null;
+    }
+  }
+
   Future<void> _load() async {
     try {
       final statsFuture = _isSelf
@@ -99,11 +132,13 @@ class _NativeLiveProfileSheetState extends State<NativeLiveProfileSheet> {
       final results = await Future.wait<dynamic>(<Future<dynamic>>[
         statsFuture,
         viewerNetworkFuture,
+        _isSelf ? Future<int?>.value(null) : _loadPublicGifterLevel(),
       ]);
       if (!mounted) return;
       final stats = (results[0] as List<FvViewerIdentityStats>);
       setState(() {
         _stats = stats.isEmpty ? null : stats.first;
+        _publicGifterLevel = results[2] as int?;
         _viewerNetwork = results[1] as FvFollowNetwork?;
         _targetNetwork = _isSelf ? _viewerNetwork : null;
         _loading = false;
@@ -155,17 +190,13 @@ class _NativeLiveProfileSheetState extends State<NativeLiveProfileSheet> {
       level: stats?.gifterLevel ?? 1,
       totalCoinsSent: stats?.totalCoinsSent ?? 0,
     );
-    final progress = fvNativeGifterProgress(
-      level: stats?.gifterLevel ?? 1,
-      totalCoinsSent: stats?.totalCoinsSent ?? 0,
-    );
 
     return SafeArea(
       child: Container(
         key: const Key('native-live-profile-sheet'),
         margin: const EdgeInsets.fromLTRB(10, 0, 10, 8),
         constraints: BoxConstraints(
-          maxHeight: MediaQuery.sizeOf(context).height * (_isSelf ? .72 : .42),
+          maxHeight: MediaQuery.sizeOf(context).height * (_isSelf ? .52 : .42),
         ),
         padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
         decoration: BoxDecoration(
@@ -234,42 +265,6 @@ class _NativeLiveProfileSheetState extends State<NativeLiveProfileSheet> {
                   style: const TextStyle(color: Color(0xFFB6A9BC)),
                 )
               else if (_isSelf) ...[
-                if (badge != null)
-                  _GifterBadgeCard(
-                    badge: badge,
-                    level: stats?.gifterLevel ?? 1,
-                  ),
-                const SizedBox(height: 12),
-                _GifterProgressCard(
-                  level: stats?.gifterLevel ?? 1,
-                  totalCoinsSent: stats?.totalCoinsSent ?? 0,
-                  progress: progress,
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _MiniStat(
-                        label: 'Gift coins',
-                        value: '${stats?.totalCoinsSent ?? 0}',
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: _MiniStat(
-                        label: 'Live gifts',
-                        value: '${stats?.roomGiftCount ?? 0}',
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: _MiniStat(
-                        label: 'Fame taps',
-                        value: '${stats?.roomFameTaps ?? 0}',
-                      ),
-                    ),
-                  ],
-                ),
                 if (_targetNetwork != null) ...[
                   const SizedBox(height: 12),
                   Row(
@@ -290,7 +285,20 @@ class _NativeLiveProfileSheetState extends State<NativeLiveProfileSheet> {
                     ],
                   ),
                 ],
+                if (badge != null) ...[
+                  const SizedBox(height: 12),
+                  _GifterBadgeCard(
+                    badge: badge,
+                    level: stats!.gifterLevel,
+                  ),
+                ],
               ],
+              if (!_isSelf && _publicGifterLevel != null)
+                Text(
+                  'Gifter Lv. $_publicGifterLevel',
+                  key: const Key('public-gifter-level'),
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
               if (!_isSelf && widget.backend != null) ...[
                 const SizedBox(height: 16),
                 FilledButton(

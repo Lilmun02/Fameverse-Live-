@@ -286,62 +286,6 @@ class _GifterBadgeCard extends StatelessWidget {
   }
 }
 
-class _GifterProgressCard extends StatelessWidget {
-  const _GifterProgressCard({
-    required this.level,
-    required this.totalCoinsSent,
-    required this.progress,
-  });
-
-  final int level;
-  final int totalCoinsSent;
-  final FvNativeGifterProgress progress;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      key: const Key('native-gifter-progress'),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: const Color(0xFF1A121F),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFF3D2B45)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Text(
-                'Gifter Lv. $level',
-                style: const TextStyle(fontWeight: FontWeight.w900),
-              ),
-              const Spacer(),
-              Text(
-                '$totalCoinsSent coins',
-                style: const TextStyle(color: Color(0xFFB7A9BE), fontSize: 11),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          LinearProgressIndicator(
-            value: progress.progress,
-            minHeight: 7,
-            borderRadius: BorderRadius.circular(999),
-          ),
-          const SizedBox(height: 7),
-          Text(
-            progress.isMaxLevel
-                ? 'Max gifter level reached'
-                : '${progress.coinsToNext} coins to Lv. ${progress.nextLevel}',
-            style: const TextStyle(color: Color(0xFFA99BAC), fontSize: 11),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _MiniStat extends StatelessWidget {
   const _MiniStat({required this.label, required this.value});
 
