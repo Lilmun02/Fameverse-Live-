@@ -119,6 +119,8 @@ void main() {
     expect(live.statsRequests, isEmpty);
     expect(backend.networkRequests, ['self']);
     expect(find.text('Public bio'), findsOneWidget);
+    expect(find.text('Host'), findsNothing);
+    expect(find.text('@host'), findsNothing);
     expect(find.text('Follow back'), findsOneWidget);
     expect(find.text('Gift coins'), findsNothing);
     expect(find.byType(LinearProgressIndicator), findsNothing);
@@ -142,6 +144,8 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(live.statsRequests, ['self']);
+    expect(find.text('Self'), findsOneWidget);
+    expect(find.text('@self'), findsOneWidget);
     expect(
       find.byKey(const Key('native-live-profile-follow-button')),
       findsNothing,

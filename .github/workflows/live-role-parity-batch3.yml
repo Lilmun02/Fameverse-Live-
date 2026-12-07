@@ -1,0 +1,36 @@
+name: Live role parity batch 3 validation
+on:
+  push:
+    branches: [repair/live-role-parity-batch3]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    if: github.ref_name == 'repair/live-role-parity-batch3'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: native/flutter_v1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+      - name: Strict public profile and live regression tests
+        run: flutter test --reporter expanded test/combined_live_batch2_test.dart test/fullscreen_live_feed_contract_test.dart test/live_profile_rankings_contract_test.dart test/owner_host_gift_tray_contract_test.dart test/build47_live_keyboard_layout_contract_test.dart test/android_viewer_media_test.dart test/fv_live_tap_sync_test.dart
+      - name: Full native test suite
+        if: ${{ !cancelled() }}
+        run: flutter test --reporter expanded
+      - name: Native foundation validation
+        if: ${{ !cancelled() }}
+        run: dart run tool/check_native_contract.dart
+      - name: Flutter analyzer
+        if: ${{ !cancelled() }}
+        run: flutter analyze
+      - name: Formatting
+        if: ${{ !cancelled() }}
+        run: dart format --output=none --set-exit-if-changed lib test tool

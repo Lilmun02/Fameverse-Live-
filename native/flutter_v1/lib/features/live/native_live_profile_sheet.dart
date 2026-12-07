@@ -191,23 +191,25 @@ class _NativeLiveProfileSheetState extends State<NativeLiveProfileSheet> {
                 profile: widget.profile,
                 radius: _isSelf ? 36 : 28,
               ),
-              const SizedBox(height: 12),
-              Text(
-                widget.profile.displayName,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w900,
+              if (_isSelf) ...[
+                const SizedBox(height: 12),
+                Text(
+                  widget.profile.displayName,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w900,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 3),
-              Text(
-                widget.profile.handle,
-                style: const TextStyle(
-                  color: Color(0xFFAFA2B5),
-                  fontWeight: FontWeight.w700,
+                const SizedBox(height: 3),
+                Text(
+                  widget.profile.handle,
+                  style: const TextStyle(
+                    color: Color(0xFFAFA2B5),
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-              ),
+              ],
               if (widget.profile.bio.trim().isNotEmpty) ...[
                 const SizedBox(height: 10),
                 Text(
