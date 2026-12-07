@@ -1,0 +1,59 @@
+name: Batch 2 Android release compilation diagnostic
+on:
+  push:
+    branches: [diagnostic/android-batch2-release-compile]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: batch2-release-compile-diagnostic
+  cancel-in-progress: false
+jobs:
+  compile:
+    if: github.ref_name == 'diagnostic/android-batch2-release-compile'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: native/flutter_v1
+    env:
+      FAMEVERSE_OTA_STAGE: android-dry-run
+      FAMEVERSE_APP_NAME: Fameverse
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify exact failed build source
+        run: |
+          set -euo pipefail
+          git -C "$(git rev-parse --show-toplevel)" diff --exit-code 08cbd7f1b37004fee5a0d6d2785ddbd5e222fc9b HEAD -- . ':(exclude).github/workflows/android-batch2-release-compile.yml'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+          channel: stable
+          cache: true
+      - name: Install launcher rasterizer
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y librsvg2-bin
+      - name: Generate same Android shell and verify format
+        run: |
+          set -euo pipefail
+          bash tool/bootstrap_shorebird_android.sh
+          flutter pub get --enforce-lockfile
+          dart format --output=none --set-exit-if-changed lib test tool
+          dart run tool/check_native_contract.dart
+          git diff --exit-code HEAD -- lib test tool pubspec.lock
+      - name: Capture toolchain diagnostics
+        run: |
+          flutter --version
+          java -version
+          cat android/gradle/wrapper/gradle-wrapper.properties
+          df -h
+      - name: Compile release bundle locally with generated debug signing only
+        run: |
+          set -euo pipefail
+          flutter build appbundle --release --build-number=48 \
+            --dart-define=FAMEVERSE_BUILD_FAMILY=48 \
+            --dart-define=FAMEVERSE_SOURCE_SHA=326bce72fe3c0ed165784be757775c81ddb8f915 \
+            --dart-define=FAMEVERSE_PRIVATE_OTA=true
+          test -s build/app/outputs/bundle/release/app-release.aab
+          echo "Release compilation passed. No Shorebird or store upload performed."
