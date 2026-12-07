@@ -460,6 +460,7 @@ abstract class _ViewerStateBase extends State<NativeViewerLiveScreen>
   Future<void> _toggleCohostMic();
   Future<void> _toggleCohostCamera();
   void _showProfileSheet();
+  Future<void> _showCommentProfile(String userId);
   void _showViewerSheet();
   void _showFMenu();
 }

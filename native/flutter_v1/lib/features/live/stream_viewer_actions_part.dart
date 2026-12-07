@@ -26,6 +26,33 @@ mixin _ViewerActions on _ViewerStateBase {
   }
 
   @override
+  Future<void> _showCommentProfile(String userId) async {
+    try {
+      final profile = userId == widget.identity.id
+          ? widget.viewerProfile
+          : userId == widget.room.hostUserId
+          ? widget.room.host
+          : await widget.backend.loadProfile(userId);
+      if (!mounted || _leaving || profile == null) return;
+      await showNativeLiveProfileSheet(
+        context: context,
+        liveBackend: widget.liveBackend,
+        backend: widget.backend,
+        identity: widget.identity,
+        roomId: widget.room.id,
+        profile: profile,
+        onFollowingChanged: userId == widget.room.hostUserId
+            ? (following) {
+                if (mounted) setState(() => _following = following);
+              }
+            : null,
+      );
+    } catch (_) {
+      if (mounted) _showMessage('Profile could not load.');
+    }
+  }
+
+  @override
   void _showViewerSheet() {
     final call = _call;
     if (call == null) return;

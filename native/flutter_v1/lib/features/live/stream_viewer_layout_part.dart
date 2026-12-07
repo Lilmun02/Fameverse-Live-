@@ -193,7 +193,11 @@ mixin _ViewerLayout on _ViewerStateBase {
                         Expanded(
                           child: SingleChildScrollView(
                             reverse: true,
-                            child: FvLiveChatList(messages: _chat),
+                            child: FvLiveChatList(
+                              messages: _chat,
+                              onProfileTap: (userId) =>
+                                  unawaited(_showCommentProfile(userId)),
+                            ),
                           ),
                         )
                       else
@@ -201,7 +205,11 @@ mixin _ViewerLayout on _ViewerStateBase {
                           height: cohostActive ? 250 : 220,
                           child: SingleChildScrollView(
                             reverse: true,
-                            child: FvLiveChatList(messages: _chat),
+                            child: FvLiveChatList(
+                              messages: _chat,
+                              onProfileTap: (userId) =>
+                                  unawaited(_showCommentProfile(userId)),
+                            ),
                           ),
                         ),
                       const SizedBox(height: 8),

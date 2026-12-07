@@ -6,6 +6,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../data/fameverse_backend.dart';
 import '../../data/fameverse_live_backend.dart';
 import 'native_live_components.dart';
+import 'native_live_profile_sheet.dart';
+import 'stream_live_shared.dart';
 import 'stream_host_live_screen.dart' as base;
 
 /// Build 23 owner/admin host wrapper.
@@ -236,6 +238,26 @@ class _NativeHostLiveScreenState extends State<NativeHostLiveScreen> {
     );
   }
 
+  Future<void> _showCommentProfile(String userId) async {
+    try {
+      final backend = SupabaseFameverseBackend(Supabase.instance.client);
+      final profile = userId == widget.identity.id
+          ? widget.room.host
+          : await backend.loadProfile(userId);
+      if (!mounted || profile == null) return;
+      await showNativeLiveProfileSheet(
+        context: context,
+        liveBackend: widget.liveBackend,
+        backend: backend,
+        identity: widget.identity,
+        roomId: widget.room.id,
+        profile: profile,
+      );
+    } catch (_) {
+      if (mounted) _message('Profile could not load.');
+    }
+  }
+
   void _message(String text) {
     if (!mounted) return;
     ScaffoldMessenger.of(context)
@@ -258,13 +280,16 @@ class _NativeHostLiveScreenState extends State<NativeHostLiveScreen> {
     return Stack(
       fit: StackFit.expand,
       children: [
-        base.NativeHostLiveScreen(
-          liveBackend: widget.liveBackend,
-          identity: widget.identity,
-          room: widget.room,
-          credentials: widget.credentials,
-          onGiftPressed: _qaGiftAllowed ? _showGiftTray : null,
-          giftButtonEnabled: !_giftBusy,
+        FvLiveChatProfileScope(
+          onProfileTap: (userId) => unawaited(_showCommentProfile(userId)),
+          child: base.NativeHostLiveScreen(
+            liveBackend: widget.liveBackend,
+            identity: widget.identity,
+            room: widget.room,
+            credentials: widget.credentials,
+            onGiftPressed: _qaGiftAllowed ? _showGiftTray : null,
+            giftButtonEnabled: !_giftBusy,
+          ),
         ),
         if (_giftPlayback != null)
           Material(

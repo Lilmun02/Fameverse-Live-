@@ -10,13 +10,21 @@ void main() {
       final profile = File(
         'lib/features/live/native_live_profile_sheet.dart',
       ).readAsStringSync();
-      expect(profile, contains('totalCoinsSent <= 0'));
-      expect(profile, contains("label: 'Spark Gifter'"));
-      expect(profile, contains("label: 'Silver Gifter'"));
-      expect(profile, contains("label: 'Fame Icon'"));
-      expect(profile, contains('LinearProgressIndicator'));
-      expect(profile, contains("return 'Follow Back'"));
-      expect(profile, contains("return 'Friends'"));
+      final progress = File(
+        'lib/features/live/native_live_gifter_progress_part.dart',
+      ).readAsStringSync();
+      final combined = '$profile\n$progress';
+      expect(combined, contains('totalCoinsSent <= 0'));
+      expect(combined, contains("label: 'Spark Gifter'"));
+      expect(combined, contains("label: 'Silver Gifter'"));
+      expect(combined, contains("label: 'Fame Icon'"));
+      expect(combined, contains('LinearProgressIndicator'));
+      expect(profile, contains("return 'Follow back'"));
+      expect(profile, contains("return 'Following'"));
+      expect(profile, isNot(contains("return 'Friends'")));
+      expect(profile, contains('else if (_isSelf)'));
+      expect(profile, contains('final statsFuture = _isSelf'));
+      expect(profile, isNot(contains('loadFollowNetwork(widget.profile.id)')));
       expect(profile, contains('loadViewerIdentityStats'));
     });
 

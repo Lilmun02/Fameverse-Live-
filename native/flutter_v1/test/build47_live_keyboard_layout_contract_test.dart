@@ -15,7 +15,8 @@ void main() {
         expect(source, contains('if (!keyboardVisible) ...['));
         expect(source, contains('if (keyboardVisible)'));
         expect(source, contains('Expanded('));
-        expect(source, contains('FvLiveChatList(messages: _chat)'));
+        expect(source, contains('FvLiveChatList('));
+        expect(source, contains('messages: _chat'));
         expect(source, contains('FvLiveCommentComposer('));
       });
     }

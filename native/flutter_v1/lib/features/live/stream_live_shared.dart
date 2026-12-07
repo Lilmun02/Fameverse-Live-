@@ -280,13 +280,33 @@ class FvFameActionButton extends StatelessWidget {
   }
 }
 
+class FvLiveChatProfileScope extends InheritedWidget {
+  const FvLiveChatProfileScope({
+    required this.onProfileTap,
+    required super.child,
+    super.key,
+  });
+
+  final ValueChanged<String> onProfileTap;
+
+  static ValueChanged<String>? callbackOf(BuildContext context) => context
+      .dependOnInheritedWidgetOfExactType<FvLiveChatProfileScope>()
+      ?.onProfileTap;
+
+  @override
+  bool updateShouldNotify(FvLiveChatProfileScope oldWidget) =>
+      onProfileTap != oldWidget.onProfileTap;
+}
+
 class FvLiveChatList extends StatelessWidget {
-  const FvLiveChatList({required this.messages, super.key});
+  const FvLiveChatList({required this.messages, this.onProfileTap, super.key});
 
   final List<dynamic> messages;
+  final ValueChanged<String>? onProfileTap;
 
   @override
   Widget build(BuildContext context) {
+    final profileTap = onProfileTap ?? FvLiveChatProfileScope.callbackOf(context);
     final visible = messages.length > 6
         ? messages.sublist(messages.length - 6)
         : messages;
@@ -302,102 +322,109 @@ class FvLiveChatList extends StatelessWidget {
             ? 'F'
             : user.characters.first.toUpperCase();
         final isGift = kind == 'gift';
+        final userId = profileTap == null ? null : raw.userId as String?;
 
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: Container(
-            key: isGift ? const Key('v2-highlighted-gift-chat') : null,
-            padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 32,
-                  height: 32,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: const LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [Color(0xFF8E4DFF), Color(0xFF3C1A5A)],
+        return GestureDetector(
+          onTap: userId == null || userId.isEmpty
+              ? null
+              : () => profileTap?.call(userId),
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Container(
+              key: isGift ? const Key('v2-highlighted-gift-chat') : null,
+              padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 32,
+                    height: 32,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: const LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [Color(0xFF8E4DFF), Color(0xFF3C1A5A)],
+                      ),
+                      border: Border.all(color: const Color(0xFFB478FF)),
                     ),
-                    border: Border.all(color: const Color(0xFFB478FF)),
-                  ),
-                  child: Center(
-                    child: Text(
-                      initial,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w900,
+                    child: Center(
+                      child: Text(
+                        initial,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w900,
+                        ),
                       ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 9),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Flexible(
-                            child: Text(
-                              user.isEmpty ? 'Fameverse viewer' : user,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w900,
-                              ),
-                            ),
-                          ),
-                          if (level > 1) ...[
-                            const SizedBox(width: 7),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 7,
-                                vertical: 2,
-                              ),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFF6E32B9),
-                                borderRadius: BorderRadius.circular(999),
-                                border: Border.all(
-                                  color: const Color(0xFFAF6DFF),
-                                  width: .8,
-                                ),
-                              ),
+                  const SizedBox(width: 9),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Flexible(
                               child: Text(
-                                'Lv. $level',
+                                user.isEmpty ? 'Fameverse viewer' : user,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
-                                  fontSize: 9,
+                                  fontSize: 13,
                                   fontWeight: FontWeight.w900,
                                 ),
                               ),
                             ),
-                          ],
-                        ],
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        text,
-                        style: TextStyle(
-                          color: isGift
-                              ? const Color(0xFFFFD8FF)
-                              : const Color(0xFFF5EFF8),
-                          fontSize: 15,
-                          height: 1.3,
-                          fontWeight: isGift
-                              ? FontWeight.w700
-                              : FontWeight.w500,
-                          shadows: const [
-                            Shadow(color: Colors.black, blurRadius: 7),
+                            if (level > 1) ...[
+                              const SizedBox(width: 7),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 7,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFF6E32B9),
+                                  borderRadius: BorderRadius.circular(999),
+                                  border: Border.all(
+                                    color: const Color(0xFFAF6DFF),
+                                    width: .8,
+                                  ),
+                                ),
+                                child: Text(
+                                  'Lv. $level',
+                                  style: const TextStyle(
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ],
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: 3),
+                        Text(
+                          text,
+                          style: TextStyle(
+                            color: isGift
+                                ? const Color(0xFFFFD8FF)
+                                : const Color(0xFFF5EFF8),
+                            fontSize: 15,
+                            decoration: TextDecoration.none,
+                            height: 1.3,
+                            fontWeight: isGift
+                                ? FontWeight.w700
+                                : FontWeight.w500,
+                            shadows: const [
+                              Shadow(color: Colors.black, blurRadius: 7),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         );
