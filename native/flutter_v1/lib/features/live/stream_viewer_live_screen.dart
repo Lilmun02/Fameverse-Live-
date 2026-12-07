@@ -35,6 +35,7 @@ class NativeViewerLiveScreen extends StatefulWidget {
     required this.room,
     this.onLiveJoined,
     this.onExitFeed,
+    this.onRecoverFeed,
     super.key,
   });
 
@@ -45,6 +46,7 @@ class NativeViewerLiveScreen extends StatefulWidget {
   final FvLiveRoom room;
   final VoidCallback? onLiveJoined;
   final VoidCallback? onExitFeed;
+  final VoidCallback? onRecoverFeed;
 
   @override
   State<NativeViewerLiveScreen> createState() => _NativeViewerLiveScreenState();
@@ -75,6 +77,7 @@ abstract class _ViewerStateBase extends State<NativeViewerLiveScreen>
   Timer? _cohostGiftLeaseTimer;
   FvGiftPlayback? _giftPlayback;
   bool _connecting = true;
+  bool _manualRecoveryBusy = false;
   bool _leaving = false;
   bool _walletReady = false;
   bool _giftSending = false;

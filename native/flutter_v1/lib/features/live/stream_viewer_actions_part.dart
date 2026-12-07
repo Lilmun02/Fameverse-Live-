@@ -125,6 +125,75 @@ mixin _ViewerActions on _ViewerStateBase {
     );
   }
 
+  bool get _canManuallyRecover =>
+      !_connecting &&
+      !_leaving &&
+      !_manualRecoveryBusy &&
+      !_selfIsCohost &&
+      _selfCohostState == null;
+
+  Future<void> _recoverConnection() async {
+    if (!_canManuallyRecover) return;
+    setState(() => _manualRecoveryBusy = true);
+    try {
+      // Never start another call until the backend confirms this room is live.
+      final rooms = await widget.backend
+          .listActiveLiveRooms(excludeUserId: widget.identity.id)
+          .timeout(const Duration(seconds: 8));
+      if (!mounted || _leaving || _selfIsCohost || _selfCohostState != null) {
+        return;
+      }
+      FvLiveRoom? currentRoom;
+      for (final room in rooms) {
+        if (room.id == widget.room.id) {
+          currentRoom = room;
+          break;
+        }
+      }
+      if (currentRoom == null) {
+        _exitEndedLive();
+        return;
+      }
+
+      // Retire the existing one-shot viewer state before starting a new one.
+      setState(() => _leaving = true);
+      _tapSync.stop();
+      _queueTapBuffer();
+      unawaited(_drainTapQueue());
+      await _disposeTransport();
+      if (!mounted) return;
+      final recoverFeed = widget.onRecoverFeed;
+      if (recoverFeed != null) {
+        recoverFeed();
+        return;
+      }
+      if (!context.mounted) return;
+      unawaited(
+        Navigator.of(context).pushReplacement<void, void>(
+          MaterialPageRoute(
+            builder: (_) => NativeViewerLiveScreen(
+              backend: widget.backend,
+              liveBackend: widget.liveBackend,
+              identity: widget.identity,
+              viewerProfile: widget.viewerProfile,
+              room: currentRoom!,
+            ),
+          ),
+        ),
+      );
+    } catch (_) {
+      if (mounted) {
+        if (_leaving) {
+          _schedulePop();
+        } else {
+          _showMessage('Connection could not recover. Try again.');
+        }
+      }
+    } finally {
+      if (mounted) setState(() => _manualRecoveryBusy = false);
+    }
+  }
+
   @override
   void _showFMenu() {
     showModalBottomSheet<void>(
@@ -141,6 +210,18 @@ mixin _ViewerActions on _ViewerStateBase {
                 style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
               ),
               const SizedBox(height: 14),
+              if (!_selfIsCohost && _selfCohostState == null)
+                ListTile(
+                  key: const Key('viewer-recover-connection'),
+                  leading: const Icon(Icons.wifi_tethering_rounded),
+                  title: const Text('Recover Connection'),
+                  onTap: _canManuallyRecover
+                      ? () {
+                          Navigator.of(context).pop();
+                          unawaited(_recoverConnection());
+                        }
+                      : null,
+                ),
               if (_selfIsCohost) ...[
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,

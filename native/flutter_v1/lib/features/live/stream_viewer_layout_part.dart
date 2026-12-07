@@ -88,12 +88,15 @@ mixin _ViewerLayout on _ViewerStateBase {
                                       child: FittedBox(
                                         fit: BoxFit.scaleDown,
                                         alignment: Alignment.centerLeft,
-                                        child: Text(
-                                          widget.room.host.handle,
-                                          maxLines: 1,
-                                          softWrap: false,
-                                          style: const TextStyle(
-                                            fontWeight: FontWeight.w900,
+                                        child: GestureDetector(
+                                          onTap: _showProfileSheet,
+                                          child: Text(
+                                            widget.room.host.handle,
+                                            maxLines: 1,
+                                            softWrap: false,
+                                            style: const TextStyle(
+                                              fontWeight: FontWeight.w900,
+                                            ),
                                           ),
                                         ),
                                       ),

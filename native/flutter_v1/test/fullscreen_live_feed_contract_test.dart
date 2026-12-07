@@ -23,7 +23,7 @@ void main() {
     expect(feed, contains('if (index != _activeIndex)'));
     expect(feed, contains('if (_joinedRoomId != room.id)'));
     expect(feed, contains("Key('home-live-explicit-join')"));
-    expect(feed, contains('setState(() => _joinedRoomId = room.id)'));
+    expect(feed, contains('_joinedRoomId = room.id'));
     expect(feed, contains('setState(() => _joinedRoomId = null)'));
     expect(feed, isNot(contains('live-feed-lane-picker')));
     expect(feed, isNot(contains("'For You'")));

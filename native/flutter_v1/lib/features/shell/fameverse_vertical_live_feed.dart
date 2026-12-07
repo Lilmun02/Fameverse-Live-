@@ -44,6 +44,7 @@ class _FameverseVerticalLiveFeedState extends State<FameverseVerticalLiveFeed> {
   int _activeIndex = 0;
   String? _activeRoomId;
   String? _joinedRoomId;
+  int _viewerGeneration = 0;
 
   List<FvLiveRoom> get _rooms {
     final rooms = widget.rooms.toList();
@@ -89,6 +90,13 @@ class _FameverseVerticalLiveFeedState extends State<FameverseVerticalLiveFeed> {
       if (_activeRoomId != rooms[index].id) _joinedRoomId = null;
       _activeRoomId = rooms[index].id;
     });
+  }
+
+  void _recoverRoom(String roomId) {
+    if (!mounted || _joinedRoomId != roomId || _activeRoomId != roomId) {
+      return;
+    }
+    setState(() => _viewerGeneration++);
   }
 
   void _onLeave() {
@@ -186,18 +194,22 @@ class _FameverseVerticalLiveFeedState extends State<FameverseVerticalLiveFeed> {
             if (_joinedRoomId != room.id) {
               return _LiveRoomInvitation(
                 room: room,
-                onJoin: () => setState(() => _joinedRoomId = room.id),
+                onJoin: () => setState(() {
+                  _joinedRoomId = room.id;
+                  _viewerGeneration = 0;
+                }),
               );
             }
             return NativeViewerLiveScreen(
-              key: ValueKey('active-live-${room.id}'),
+              key: ValueKey('active-live-${room.id}-$_viewerGeneration'),
               backend: widget.backend,
               liveBackend: widget.liveBackend,
               identity: widget.identity,
               viewerProfile: widget.profile,
               room: room,
               onExitFeed: _onLeave,
-              onLiveJoined: widget.onLiveJoined,
+              onRecoverFeed: () => _recoverRoom(room.id),
+              onLiveJoined: _viewerGeneration == 0 ? widget.onLiveJoined : null,
             );
           },
         ),
