@@ -18,7 +18,10 @@ void main() {
     final source = File(
       'lib/features/live/native_gift_visual.dart',
     ).readAsStringSync();
-    expect(source, contains('initialize().timeout(const Duration(seconds: 10))'));
+    expect(
+      source,
+      contains('initialize().timeout(const Duration(seconds: 10))'),
+    );
     expect(source, contains('epoch != _loadEpoch'));
     expect(source, contains('await next.dispose();'));
     expect(source, contains('await next.setVolume(0);'));
