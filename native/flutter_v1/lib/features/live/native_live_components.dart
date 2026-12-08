@@ -6,6 +6,7 @@ import 'package:video_player/video_player.dart';
 import '../../data/fameverse_backend.dart';
 import '../../data/fameverse_live_backend.dart';
 import 'native_gift_visual.dart';
+import 'fv_live_coin_funding.dart';
 
 class FvLiveChatMessage {
   const FvLiveChatMessage({
@@ -467,6 +468,7 @@ class NativeGiftTray extends StatefulWidget {
     this.onBuyCoins,
     this.onExchange,
     this.recipientSelector,
+    this.loadFunding,
     super.key,
   });
 
@@ -477,6 +479,7 @@ class NativeGiftTray extends StatefulWidget {
   final VoidCallback? onBuyCoins;
   final VoidCallback? onExchange;
   final Widget? recipientSelector;
+  final Future<FvLiveCoinFunding> Function()? loadFunding;
 
   @override
   State<NativeGiftTray> createState() => _NativeGiftTrayState();
@@ -507,6 +510,7 @@ class _NativeGiftTrayState extends State<NativeGiftTray> {
   bool _sending = false;
   bool _refilling = false;
   late int _coins;
+  Future<FvLiveCoinFunding>? _funding;
 
   bool _matchesCategory(FvGiftDefinition gift, String category) {
     switch (category) {
@@ -547,6 +551,7 @@ class _NativeGiftTrayState extends State<NativeGiftTray> {
   void initState() {
     super.initState();
     _coins = widget.coins;
+    _funding = widget.loadFunding?.call();
   }
 
   @override
@@ -554,7 +559,13 @@ class _NativeGiftTrayState extends State<NativeGiftTray> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.coins != widget.coins && widget.coins != _coins) {
       _coins = widget.coins;
+      _funding = widget.loadFunding?.call();
     }
+  }
+
+  void _refreshFunding() {
+    if (!mounted || widget.loadFunding == null) return;
+    setState(() => _funding = widget.loadFunding!());
   }
 
   Future<void> _send(int quantity) async {
@@ -576,6 +587,7 @@ class _NativeGiftTrayState extends State<NativeGiftTray> {
     try {
       final balance = await widget.onRefill();
       if (mounted) setState(() => _coins = balance);
+      _refreshFunding();
     } finally {
       if (mounted) setState(() => _refilling = false);
     }
@@ -740,10 +752,19 @@ class _NativeGiftTrayState extends State<NativeGiftTray> {
                   ],
                 ),
                 const Spacer(),
-                Chip(label: Text('🪙 $_coins')),
+                if (widget.loadFunding == null)
+                  Chip(label: Text('🪙 $_coins')),
               ],
             ),
             const SizedBox(height: 8),
+            if (widget.loadFunding != null) ...[
+              FvLiveCoinFundingHeader(
+                funding: _funding,
+                qaOnly: widget.canRefill,
+                onRefresh: _refreshFunding,
+              ),
+              const SizedBox(height: 8),
+            ],
             if (widget.recipientSelector != null) ...[
               widget.recipientSelector!,
               const SizedBox(height: 8),
@@ -863,7 +884,7 @@ class _NativeGiftTrayState extends State<NativeGiftTray> {
             Row(
               children: [
                 const Text(
-                  'Fame Coin balance',
+                  'Fame Coin wallet',
                   style: TextStyle(color: Color(0xFFAFA4B6), fontSize: 12),
                 ),
                 const Spacer(),

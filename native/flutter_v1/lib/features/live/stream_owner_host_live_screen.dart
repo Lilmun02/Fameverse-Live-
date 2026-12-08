@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../data/fameverse_backend.dart';
 import '../../data/fameverse_live_backend.dart';
 import 'native_live_components.dart';
+import 'fv_live_coin_funding.dart';
 import 'native_live_profile_sheet.dart';
 import 'stream_live_shared.dart';
 import 'stream_host_live_screen.dart' as base;
@@ -232,6 +233,7 @@ class _NativeHostLiveScreenState extends State<NativeHostLiveScreen> {
       builder: (context) => NativeGiftTray(
         coins: _walletBalance,
         canRefill: true,
+        loadFunding: () => fvLoadOwnCoinFunding(widget.identity.id),
         onSend: _sendQaGift,
         onRefill: _refillQaWallet,
       ),

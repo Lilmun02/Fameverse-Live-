@@ -377,6 +377,7 @@ mixin _ViewerActivity on _ViewerStateBase {
         builder: (context, setSheetState) => NativeGiftTray(
           coins: _walletBalance,
           canRefill: _canRefill,
+          loadFunding: () => fvLoadOwnCoinFunding(widget.identity.id),
           recipientSelector: cohostId == null
               ? null
               : Row(
