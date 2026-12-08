@@ -4,7 +4,10 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 void main() {
   test('successful gift broadcast acknowledgment is accepted', () {
-    expect(() => fvRequireGiftBroadcastAck(ChannelResponse.ok), returnsNormally);
+    expect(
+      () => fvRequireGiftBroadcastAck(ChannelResponse.ok),
+      returnsNormally,
+    );
   });
 
   test('negative gift delivery responses activate existing retry path', () {

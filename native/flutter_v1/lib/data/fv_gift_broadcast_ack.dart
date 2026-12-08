@@ -5,6 +5,8 @@ part of 'fameverse_live_backend.dart';
 // receipt ID. Never retry the wallet debit or gift transaction here.
 void fvRequireGiftBroadcastAck(ChannelResponse response) {
   if (response != ChannelResponse.ok) {
-    throw StateError('Gift receipt broadcast not acknowledged: ${response.name}');
+    throw StateError(
+      'Gift receipt broadcast not acknowledged: ${response.name}',
+    );
   }
 }
