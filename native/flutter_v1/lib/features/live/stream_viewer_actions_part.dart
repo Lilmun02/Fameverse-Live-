@@ -91,8 +91,33 @@ mixin _ViewerActions on _ViewerStateBase {
         }
       }
       if (currentRoom == null) {
-        _exitEndedLive();
-        return;
+        final backend = widget.backend;
+        if (backend is FvLiveRoomRecoveryBackend) {
+          final recoveryBackend = backend as FvLiveRoomRecoveryBackend;
+          final availability = await recoveryBackend
+              .checkLiveRoomForRecovery(
+                roomId: widget.room.id,
+                hostUserId: widget.room.hostUserId,
+              )
+              .timeout(const Duration(seconds: 8));
+          if (!mounted ||
+              _leaving ||
+              _selfIsCohost ||
+              _selfCohostState != null) {
+            return;
+          }
+          if (availability == FvLiveRecoveryAvailability.stale) {
+            _showMessage('Host connection is recovering. Try again shortly.');
+            return;
+          }
+          if (availability == FvLiveRecoveryAvailability.active) {
+            currentRoom = widget.room;
+          }
+        }
+        if (currentRoom == null) {
+          _exitEndedLive();
+          return;
+        }
       }
 
       // Retire the existing one-shot viewer state before starting a new one.

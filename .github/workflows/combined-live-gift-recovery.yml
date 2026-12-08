@@ -1,0 +1,43 @@
+name: Combined gift accuracy and live recovery validation
+on:
+  push:
+    branches: [repair/combined-live-gift-recovery-dec08]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: native/flutter_v1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Preserve accepted Batch 3 and all unrelated source
+        run: |
+          git -C "$(git rev-parse --show-toplevel)" diff --exit-code bcf4224629d55b8f412bb2d10a92f7291a902345 HEAD -- . ':(exclude).github/workflows/combined-live-gift-recovery.yml' ':(exclude)codemagic.yaml' ':(exclude)native/flutter_v1/lib/features/live/stream_owner_host_live_screen.dart' ':(exclude)native/flutter_v1/lib/features/live/native_gift_visual.dart' ':(exclude)native/flutter_v1/test/gift_playback_accuracy_test.dart' ':(exclude)native/flutter_v1/lib/data/fameverse_backend.dart' ':(exclude)native/flutter_v1/lib/features/live/stream_viewer_actions_part.dart' ':(exclude)native/flutter_v1/test/live_recovery_heartbeat_test.dart'
+      - name: Preserve Material icon reference inventory
+        run: |
+          python3 - <<'PY'
+          import re, subprocess
+          def glyphs(ref):
+              source = subprocess.check_output(["git", "grep", "-h", "-E", r"Icons\.[A-Za-z_0-9]+", ref, "--", "lib"], text=True)
+              return set(re.findall(r"\bIcons\.([A-Za-z_0-9]+)", source))
+          assert glyphs("bcf4224629d55b8f412bb2d10a92f7291a902345") == glyphs("HEAD")
+          PY
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter test --reporter expanded test/gift_playback_accuracy_test.dart test/live_recovery_heartbeat_test.dart test/combined_live_batch2_test.dart test/android_viewer_media_test.dart test/fv_live_tap_sync_test.dart test/gift_rendering_context_test.dart test/gift_combo_replay_contract_test.dart test/build47_gift_combo_completion_test.dart
+      - run: flutter test --reporter expanded
+      - run: dart run tool/check_native_contract.dart
+      - run: flutter analyze
+      - name: Strict formatting
+        run: |
+          dart format lib test tool
+          git diff --exit-code -- lib test tool

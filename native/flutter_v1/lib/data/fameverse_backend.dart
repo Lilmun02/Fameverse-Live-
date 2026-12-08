@@ -134,7 +134,32 @@ abstract class FameverseBackend {
   });
 }
 
-class SupabaseFameverseBackend implements FameverseBackend {
+enum FvLiveRecoveryAvailability { active, stale, unavailable }
+
+/// Exact-room recovery lookup; absence from the discovery list is not proof
+/// that a room ended. Existing RLS still controls visibility.
+abstract interface class FvLiveRoomRecoveryBackend {
+  Future<FvLiveRecoveryAvailability> checkLiveRoomForRecovery({
+    required String roomId,
+    required String hostUserId,
+  });
+}
+
+FvLiveRecoveryAvailability fvLiveRecoveryAvailability({
+  required String? status,
+  required DateTime? heartbeat,
+  required DateTime now,
+}) {
+  if (status != 'live') return FvLiveRecoveryAvailability.unavailable;
+  if (heartbeat == null ||
+      heartbeat.isBefore(now.subtract(const Duration(seconds: 45)))) {
+    return FvLiveRecoveryAvailability.stale;
+  }
+  return FvLiveRecoveryAvailability.active;
+}
+
+class SupabaseFameverseBackend
+    implements FameverseBackend, FvLiveRoomRecoveryBackend {
   SupabaseFameverseBackend(this._client);
 
   final SupabaseClient _client;
@@ -406,6 +431,24 @@ class SupabaseFameverseBackend implements FameverseBackend {
         followerCount: (row['follower_count'] as num?)?.toInt() ?? 0,
       );
     }).toList();
+  }
+
+  @override
+  Future<FvLiveRecoveryAvailability> checkLiveRoomForRecovery({
+    required String roomId,
+    required String hostUserId,
+  }) async {
+    final row = await _client
+        .from('live_rooms')
+        .select('status, heartbeat_at')
+        .eq('id', roomId)
+        .eq('host_user_id', hostUserId)
+        .maybeSingle();
+    return fvLiveRecoveryAvailability(
+      status: row?['status'] as String?,
+      heartbeat: DateTime.tryParse(row?['heartbeat_at'] as String? ?? ''),
+      now: DateTime.now().toUtc(),
+    );
   }
 
   @override

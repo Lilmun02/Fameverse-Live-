@@ -206,7 +206,10 @@ class _NativeHostLiveScreenState extends State<NativeHostLiveScreen> {
     if (_giftPlayback == null) _playNextQaGift();
   }
 
-  void _playNextQaGift() {
+  void _playNextQaGift({int? expectedSerial}) {
+    if (!mounted || (expectedSerial != null && expectedSerial != _giftSerial)) {
+      return;
+    }
     _giftTimer?.cancel();
     if (_giftQueue.isEmpty) {
       if (mounted) setState(() => _giftPlayback = null);
@@ -219,7 +222,11 @@ class _NativeHostLiveScreenState extends State<NativeHostLiveScreen> {
         _giftSerial += 1;
       });
     }
-    _giftTimer = Timer(fvGiftPlaybackWatchdog(next), _playNextQaGift);
+    final serial = _giftSerial;
+    _giftTimer = Timer(
+      fvGiftPlaybackWatchdog(next),
+      () => _playNextQaGift(expectedSerial: serial),
+    );
   }
 
   void _showGiftTray() {
@@ -277,6 +284,7 @@ class _NativeHostLiveScreenState extends State<NativeHostLiveScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final playbackSerial = _giftSerial;
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -298,7 +306,8 @@ class _NativeHostLiveScreenState extends State<NativeHostLiveScreen> {
               child: NativeGiftOverlay(
                 key: ValueKey<String>('owner-host-qa-gift-$_giftSerial'),
                 playback: _giftPlayback!,
-                onFinished: _playNextQaGift,
+                onFinished: () =>
+                    _playNextQaGift(expectedSerial: playbackSerial),
               ),
             ),
           ),

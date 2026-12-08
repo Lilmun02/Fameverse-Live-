@@ -49,7 +49,7 @@ class _NativeGiftTrayVisualState extends State<NativeGiftTrayVisual> {
       await previous.dispose();
     }
 
-    if (!mounted) return;
+    if (!mounted || epoch != _loadEpoch) return;
 
     final url = widget.gift.videoUrl?.trim() ?? '';
     if (!widget.gift.cinematic) {
@@ -69,9 +69,17 @@ class _NativeGiftTrayVisualState extends State<NativeGiftTrayVisual> {
     );
 
     try {
-      await next.initialize();
+      await next.initialize().timeout(const Duration(seconds: 10));
+      if (!mounted || epoch != _loadEpoch) {
+        await next.dispose();
+        return;
+      }
       await next.setLooping(false);
       await next.setVolume(0);
+      if (!mounted || epoch != _loadEpoch) {
+        await next.dispose();
+        return;
+      }
 
       final durationMs = next.value.duration.inMilliseconds;
       if (durationMs > 0) {
