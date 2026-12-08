@@ -345,6 +345,21 @@ class _NativeGiftOverlayState extends State<NativeGiftOverlay> {
 
   @override
   Widget build(BuildContext context) {
+    // The QA host, regular host and viewer share a neutral rendering context.
+    return IgnorePointer(
+      child: DefaultTextStyle(
+        style: const TextStyle(
+          inherit: false,
+          color: Colors.white,
+          fontSize: 14,
+          decoration: TextDecoration.none,
+        ),
+        child: _buildGift(context),
+      ),
+    );
+  }
+
+  Widget _buildGift(BuildContext context) {
     final playback = widget.playback;
 
     if (playback.gift.cost < 100) {
