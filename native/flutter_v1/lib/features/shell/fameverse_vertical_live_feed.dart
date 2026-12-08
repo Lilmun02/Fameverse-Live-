@@ -166,6 +166,17 @@ class _FameverseVerticalLiveFeedState extends State<FameverseVerticalLiveFeed> {
       key: const Key('home-fullscreen-live-feed'),
       fit: StackFit.expand,
       children: [
+        // Keep Build 48's previously compiled Material glyphs available.
+        // These are not navigation controls and never paint or accept input.
+        const Offstage(
+          child: Row(
+            children: [
+              Icon(Icons.explore_rounded),
+              Icon(Icons.swap_vert_rounded),
+              Icon(Icons.auto_stories_rounded),
+            ],
+          ),
+        ),
         PageView.builder(
           key: const Key('home-live-vertical-swiper'),
           controller: _pages,

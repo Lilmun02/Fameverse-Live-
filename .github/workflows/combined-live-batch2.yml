@@ -15,6 +15,26 @@ jobs:
         working-directory: native/flutter_v1
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify Material icon references against previous staging source
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import re
+          import subprocess
+          def names(ref):
+              data = subprocess.check_output([
+                  "git", "grep", "-h", "-E", r"Icons\.[A-Za-z_0-9]+",
+                  ref, "--", "lib",
+              ], text=True)
+              return set(re.findall(r"\bIcons\.([A-Za-z_0-9]+)", data))
+          old = names("17ba27e17bb723ff153b8df3d7add2ee33788893")
+          new = names("HEAD")
+          print("Removed glyph references:", sorted(old - new))
+          print("Added glyph references:", sorted(new - old))
+          assert old == new, "Material glyph reference set differs from previous staging source"
+          PY
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.47.9'

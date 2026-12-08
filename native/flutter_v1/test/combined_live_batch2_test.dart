@@ -95,6 +95,14 @@ void main() {
     expect(find.byType(NativeViewerLiveScreen), findsNothing);
     expect(find.text('For You'), findsNothing);
     expect(find.text('Discover'), findsNothing);
+    for (final icon in [
+      Icons.explore_rounded,
+      Icons.swap_vert_rounded,
+      Icons.auto_stories_rounded,
+    ]) {
+      expect(find.byIcon(icon), findsNothing);
+      expect(find.byIcon(icon, skipOffstage: false), findsOneWidget);
+    }
   });
 
   testWidgets('Other profile never requests or renders private stats', (
