@@ -283,7 +283,9 @@ class FvOwnerBroadcastOverlay extends StatelessWidget {
               place(
                 'menu',
                 _circle(
-                  key: Key(isHost ? 'host-f-menu-button' : 'viewer-f-menu-button'),
+                  key: Key(
+                    isHost ? 'host-f-menu-button' : 'viewer-f-menu-button',
+                  ),
                   size: actionSize,
                   color: const Color(0xFF743AC2),
                   tooltip: isHost ? 'Live controls' : 'Live actions',
@@ -316,7 +318,7 @@ class FvOwnerBroadcastOverlay extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           SizedBox(
-            width: 72,
+            width: 104,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -342,10 +344,20 @@ class FvOwnerBroadcastOverlay extends StatelessWidget {
                   child: const Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.emoji_events_rounded,
-                          color: Color(0xFFEAB64A), size: 12),
+                      Icon(
+                        Icons.emoji_events_rounded,
+                        color: Color(0xFFEAB64A),
+                        size: 12,
+                      ),
                       SizedBox(width: 3),
-                      Text('Rankings', style: TextStyle(fontSize: 10)),
+                      Flexible(
+                        child: Text(
+                          'Rankings',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 10),
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -360,7 +372,10 @@ class FvOwnerBroadcastOverlay extends StatelessWidget {
                 backgroundColor: const Color(0xFFEAB64A),
                 minimumSize: Size.zero,
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 11,
+                  vertical: 5,
+                ),
               ),
               child: Text(
                 following ? 'Following' : 'Follow',
@@ -430,9 +445,15 @@ class FvOwnerBroadcastOverlay extends StatelessWidget {
           foregroundColor: const Color(0xFFD4A0FF),
         ),
         icon: icon == null
-            ? const Text('F', style: TextStyle(
-                fontFamily: 'Georgia', fontSize: 20,
-                fontWeight: FontWeight.bold, color: Colors.white))
+            ? const Text(
+                'F',
+                style: TextStyle(
+                  fontFamily: 'Georgia',
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.white,
+                ),
+              )
             : Icon(icon, size: 19),
       ),
     );

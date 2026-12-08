@@ -33,7 +33,11 @@ void main() {
         'lib/features/live/stream_live_screen.dart',
       ).readAsStringSync();
 
-      expect(host, contains("Key('owner-host-gift-button')"));
+      final overlay = File(
+        'lib/features/live/fv_owner_broadcast_overlay.dart',
+      ).readAsStringSync();
+      expect(overlay, contains("'owner-host-gift-button'"));
+      expect(host, contains('showGiftActions: widget.onGiftPressed != null'));
       expect(wrapper, contains("'record_beta_gift'"));
       expect(
         liveExport,
@@ -46,11 +50,15 @@ void main() {
         'lib/features/live/stream_host_live_screen.dart',
       ).readAsStringSync();
 
-      expect(host, contains("Key('native-end-live')"));
+      final overlay = File(
+        'lib/features/live/fv_owner_broadcast_overlay.dart',
+      ).readAsStringSync();
+      expect(overlay, contains("'native-end-live'"));
+      expect(overlay, contains("isHost ? 'End live' : 'Leave live'"));
       expect(host, contains(': _confirmEndLive,'));
       expect(host, contains('Future<void> _confirmEndLive() async'));
       expect(host, isNot(contains('onPressed: _ending ? null : _endLive')));
-      expect(host, contains("Text(_ending ? 'Ending…' : 'End')"));
+      expect(host, contains('onClose: _ending || _confirmingEnd'));
     });
 
     test('branded splash stays visible for 2.5 seconds after first frame', () {

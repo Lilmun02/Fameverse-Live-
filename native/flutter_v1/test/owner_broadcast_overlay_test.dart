@@ -27,12 +27,7 @@ const _messages = [
     text: 'Sent a rose',
     kind: 'gift',
   ),
-  FvLiveChatMessage(
-    id: '2',
-    user: 'Viewer',
-    userId: 'viewer',
-    text: 'Hello',
-  ),
+  FvLiveChatMessage(id: '2', user: 'Viewer', userId: 'viewer', text: 'Hello'),
 ];
 
 void main() {
@@ -86,7 +81,15 @@ void main() {
       await tester.tap(find.byKey(const Key('broadcast-send-comment')));
       await tester.tap(find.byKey(const Key('viewer-live-rankings-button')));
       await tester.tap(find.text('Follow'));
-      expect(events, ['leave', 'menu', 'gift', 'gift', 'send', 'rankings', 'follow']);
+      expect(events, [
+        'leave',
+        'menu',
+        'gift',
+        'gift',
+        'send',
+        'rankings',
+        'follow',
+      ]);
       expect(tester.takeException(), isNull);
 
       events.clear();

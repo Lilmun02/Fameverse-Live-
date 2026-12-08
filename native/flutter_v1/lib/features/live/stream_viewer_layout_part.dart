@@ -56,13 +56,14 @@ mixin _ViewerLayout on _ViewerStateBase {
                 onMenu: _showFMenu,
                 showGiftActions: true,
                 onGift: _walletReady ? _showGiftTray : null,
-                onFollow: _followBusy ||
-                        widget.room.hostUserId == widget.identity.id
+                onFollow:
+                    _followBusy || widget.room.hostUserId == widget.identity.id
                     ? null
                     : _toggleFollow,
                 following: _following,
                 onCommentProfile: (id) => unawaited(_showCommentProfile(id)),
-                status: _error ??
+                status:
+                    _error ??
                     (_connecting
                         ? 'Joining live…'
                         : _selfCohostState == 'connecting'

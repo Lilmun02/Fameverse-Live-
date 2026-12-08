@@ -220,7 +220,10 @@ class FvLiveCommentComposer extends StatelessWidget {
                 onPressed: onSend,
                 icon: const Icon(Icons.send_rounded, size: 18),
               ),
-        suffixIconConstraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+        suffixIconConstraints: const BoxConstraints(
+          minWidth: 36,
+          minHeight: 36,
+        ),
         counterText: '',
         isDense: true,
         filled: true,

@@ -47,9 +47,13 @@ void main() {
 
       expect(discover, contains("Key('discover-fameboard-card')"));
       expect(discover, contains('showNativeLiveRankings(context)'));
-      expect(host, contains("Key('host-live-rankings-left')"));
+      final overlay = File(
+        'lib/features/live/fv_owner_broadcast_overlay.dart',
+      ).readAsStringSync();
+      expect(overlay, contains("'host-live-rankings-left'"));
+      expect(overlay, contains('onTap: onRankings'));
       expect(host, contains('showNativeLiveRankings(context)'));
-      expect(viewer, contains("Key('viewer-live-rankings-button')"));
+      expect(overlay, contains("'viewer-live-rankings-button'"));
       expect(viewer, contains('showNativeLiveRankings(context)'));
     });
 

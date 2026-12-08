@@ -1206,8 +1206,8 @@ class _NativeHostLiveScreenState extends State<NativeHostLiveScreen> {
               onMenu: _showFMenu,
               showGiftActions: widget.onGiftPressed != null,
               onGift: widget.giftButtonEnabled ? widget.onGiftPressed : null,
-              status: _error ??
-                  (_connecting ? 'Connecting your broadcast…' : null),
+              status:
+                  _error ?? (_connecting ? 'Connecting your broadcast…' : null),
             ),
             if (_giftPlayback != null)
               NativeGiftOverlay(
