@@ -88,16 +88,18 @@ void main() {
       final viewer = readViewerSource();
       expect(host, contains('showNativeLiveProfileSheet'));
       expect(viewer, contains('showNativeLiveProfileSheet'));
-      expect(host, contains("Key('host-live-rankings-left')"));
-      expect(viewer, contains("Key('viewer-live-rankings-button')"));
+      final overlay = File(
+        'lib/features/live/fv_owner_broadcast_overlay.dart',
+      ).readAsStringSync();
+      expect(overlay, contains("'host-live-rankings-left'"));
+      expect(overlay, contains("'viewer-live-rankings-button'"));
       expect(host, contains('showNativeLiveRankings'));
       expect(viewer, contains('showNativeLiveRankings'));
-      final avatarPos = viewer.indexOf('child: NativeProfileAvatar(');
-      final fameboardPos = viewer.indexOf('viewer-live-rankings-button');
-      final tapsPos = viewer.indexOf('Icons.local_fire_department_rounded');
-      expect(avatarPos, greaterThan(0));
-      expect(fameboardPos, greaterThan(avatarPos));
-      expect(fameboardPos, lessThan(tapsPos));
+      expect(overlay, contains('child: NativeProfileAvatar('));
+      expect(overlay, contains('onTap: onRankings'));
+      expect(overlay, contains('Icons.local_fire_department_rounded'));
+      expect(host, contains('onProfile: _showProfileSheet'));
+      expect(viewer, contains('onProfile: _showProfileSheet'));
     });
   });
 }

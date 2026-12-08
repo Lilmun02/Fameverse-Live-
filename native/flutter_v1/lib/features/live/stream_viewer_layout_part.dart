@@ -39,224 +39,37 @@ mixin _ViewerLayout on _ViewerStateBase {
               else
                 const FvLiveBackground(),
               const FvLiveGradient(),
-              SafeArea(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          IconButton.filledTonal(
-                            onPressed: _leaving ? null : _leave,
-                            icon: const Icon(Icons.arrow_back_rounded),
-                          ),
-                          const SizedBox(width: 6),
-                          GestureDetector(
-                            onTap: _showProfileSheet,
-                            child: NativeProfileAvatar(
-                              profile: widget.room.host,
-                              radius: 18,
-                            ),
-                          ),
-                          const SizedBox(width: 3),
-                          IconButton(
-                            key: const Key('viewer-live-rankings-button'),
-                            onPressed: () =>
-                                unawaited(showNativeLiveRankings(context)),
-                            constraints: const BoxConstraints.tightFor(
-                              width: 28,
-                              height: 28,
-                            ),
-                            padding: EdgeInsets.zero,
-                            visualDensity: VisualDensity.compact,
-                            icon: const Icon(
-                              Icons.emoji_events_rounded,
-                              size: 16,
-                              color: Color(0xFFFFC75A),
-                            ),
-                            tooltip: 'Rankings',
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Flexible(
-                                      child: FittedBox(
-                                        fit: BoxFit.scaleDown,
-                                        alignment: Alignment.centerLeft,
-                                        child: GestureDetector(
-                                          onTap: _showProfileSheet,
-                                          child: Text(
-                                            widget.room.host.handle,
-                                            maxLines: 1,
-                                            softWrap: false,
-                                            style: const TextStyle(
-                                              fontWeight: FontWeight.w900,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 6),
-                                    const FvLiveBadge(),
-                                  ],
-                                ),
-                                Text(
-                                  widget.room.title,
-                                  maxLines: 1,
-                                  softWrap: false,
-                                  overflow: TextOverflow.fade,
-                                  style: const TextStyle(
-                                    color: Color(0xFFD1C7D7),
-                                    fontSize: 11,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          if (widget.room.hostUserId != widget.identity.id)
-                            TextButton(
-                              onPressed: _followBusy ? null : _toggleFollow,
-                              child: Text(_following ? 'Following' : 'Follow'),
-                            ),
-                          if (call != null)
-                            GestureDetector(
-                              onTap: _showViewerSheet,
-                              child: PartialCallStateBuilder<int>(
-                                call: call,
-                                selector: (state) =>
-                                    state.callParticipants.length,
-                                builder: (context, count) => _ViewerStatChip(
-                                  icon: Icons.visibility_rounded,
-                                  text: '$count',
-                                ),
-                              ),
-                            ),
-                          const SizedBox(width: 5),
-                          _ViewerStatChip(
-                            icon: Icons.local_fire_department_rounded,
-                            text: '$_fameTaps',
-                          ),
-                        ],
-                      ),
-                      if (_connecting || _error != null) ...[
-                        const SizedBox(height: 10),
-                        if (_connecting)
-                          const FvLiveStatusCard(
-                            icon: Icons.wifi_tethering_rounded,
-                            text: 'Joining live…',
-                          ),
-                        if (_error != null)
-                          FvLiveStatusCard(
-                            icon: Icons.error_outline_rounded,
-                            text: _error!,
-                          ),
-                      ],
-                      if (!keyboardVisible) ...[
-                        if (cohostActive)
-                          SizedBox(height: cohostCameraHeight + 32)
-                        else
-                          const Spacer(),
-                        if (widget.room.goal.isNotEmpty)
-                          Container(
-                            margin: const EdgeInsets.only(bottom: 8),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 7,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.black.withValues(alpha: .44),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Text(
-                              'Goal · ${widget.room.goal}',
-                              style: const TextStyle(fontSize: 11),
-                            ),
-                          ),
-                        if (_selfCohostState == 'requested' ||
-                            _selfCohostState == 'connecting')
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 8),
-                            child: Text(
-                              _selfCohostState == 'connecting'
-                                  ? 'Connecting co-host camera…'
-                                  : 'Co-host request pending…',
-                              style: const TextStyle(
-                                color: Color(0xFFD9C4FF),
-                                fontSize: 11,
-                              ),
-                            ),
-                          ),
-                      ],
-                      if (keyboardVisible)
-                        Expanded(
-                          child: SingleChildScrollView(
-                            reverse: true,
-                            child: FvLiveChatList(
-                              messages: _chat,
-                              onProfileTap: (userId) =>
-                                  unawaited(_showCommentProfile(userId)),
-                            ),
-                          ),
-                        )
-                      else
-                        SizedBox(
-                          height: cohostActive ? 250 : 220,
-                          child: SingleChildScrollView(
-                            reverse: true,
-                            child: FvLiveChatList(
-                              messages: _chat,
-                              onProfileTap: (userId) =>
-                                  unawaited(_showCommentProfile(userId)),
-                            ),
-                          ),
-                        ),
-                      const SizedBox(height: 8),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Expanded(
-                            child: FvLiveCommentComposer(
-                              controller: _comment,
-                              hintText: 'Say something...',
-                            ),
-                          ),
-                          const SizedBox(width: 5),
-                          IconButton.filled(
-                            onPressed: _postComment,
-                            style: IconButton.styleFrom(
-                              backgroundColor: const Color(0xFF6F35C5),
-                              foregroundColor: Colors.white,
-                            ),
-                            icon: const Icon(Icons.arrow_upward_rounded),
-                            tooltip: 'Send comment',
-                          ),
-                          const SizedBox(width: 4),
-                          IconButton.filled(
-                            key: const Key('viewer-gift-button'),
-                            onPressed: _walletReady ? _showGiftTray : null,
-                            style: IconButton.styleFrom(
-                              backgroundColor: const Color(0xFF211529),
-                              foregroundColor: const Color(0xFFFFC65A),
-                              side: const BorderSide(color: Color(0xFF4B365B)),
-                            ),
-                            icon: const Icon(Icons.card_giftcard_rounded),
-                            tooltip: 'Gifts',
-                          ),
-                          const SizedBox(width: 4),
-                          FvFameActionButton(
-                            onPressed: _showFMenu,
-                            tooltip: 'Live actions',
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
+              FvOwnerBroadcastOverlay(
+                room: widget.room,
+                isHost: false,
+                call: call,
+                fameTaps: _fameTaps,
+                messages: _chat,
+                comment: _comment,
+                keyboardVisible: keyboardVisible,
+                cohostCameraHeight: cohostActive ? cohostCameraHeight + 32 : 0,
+                onProfile: _showProfileSheet,
+                onRankings: () => unawaited(showNativeLiveRankings(context)),
+                onViewers: call == null ? null : _showViewerSheet,
+                onClose: _leaving ? null : _leave,
+                onSend: _postComment,
+                onMenu: _showFMenu,
+                showGiftActions: true,
+                onGift: _walletReady ? _showGiftTray : null,
+                onFollow: _followBusy ||
+                        widget.room.hostUserId == widget.identity.id
+                    ? null
+                    : _toggleFollow,
+                following: _following,
+                onCommentProfile: (id) => unawaited(_showCommentProfile(id)),
+                status: _error ??
+                    (_connecting
+                        ? 'Joining live…'
+                        : _selfCohostState == 'connecting'
+                        ? 'Connecting co-host camera…'
+                        : _selfCohostState == 'requested'
+                        ? 'Co-host request pending…'
+                        : null),
               ),
               ..._tapBursts.map(
                 (serial) => Positioned(
@@ -314,35 +127,6 @@ class _TapBurstParticle extends StatelessWidget {
           fontWeight: FontWeight.w900,
           shadows: const [Shadow(blurRadius: 8, color: Colors.black)],
         ),
-      ),
-    );
-  }
-}
-
-class _ViewerStatChip extends StatelessWidget {
-  const _ViewerStatChip({required this.icon, required this.text});
-
-  final IconData icon;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 6),
-      decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: .45),
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 12),
-          const SizedBox(width: 3),
-          Text(
-            text,
-            style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800),
-          ),
-        ],
       ),
     );
   }

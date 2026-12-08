@@ -14,7 +14,11 @@ void main() {
         host,
         contains('if (!didPop && !_ending) unawaited(_confirmEndLive());'),
       );
-      expect(host, contains("Key('native-end-live')"));
+      final overlay = File(
+        'lib/features/live/fv_owner_broadcast_overlay.dart',
+      ).readAsStringSync();
+      expect(overlay, contains("'native-end-live'"));
+      expect(host, contains('isHost: true'));
       expect(host, contains(': _confirmEndLive,'));
       expect(host, isNot(contains('unawaited(_endLive());')));
       expect(host, isNot(contains('onPressed: _ending ? null : _endLive')));

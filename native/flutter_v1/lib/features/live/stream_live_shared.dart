@@ -191,11 +191,13 @@ class FvLiveCommentComposer extends StatelessWidget {
   const FvLiveCommentComposer({
     required this.controller,
     required this.hintText,
+    this.onSend,
     super.key,
   });
 
   final TextEditingController controller;
   final String hintText;
+  final VoidCallback? onSend;
 
   @override
   Widget build(BuildContext context) {
@@ -210,6 +212,15 @@ class FvLiveCommentComposer extends StatelessWidget {
       style: const TextStyle(fontSize: 15, height: 1.28),
       decoration: InputDecoration(
         hintText: hintText,
+        suffixIcon: onSend == null
+            ? null
+            : IconButton(
+                key: const Key('broadcast-send-comment'),
+                tooltip: 'Send comment',
+                onPressed: onSend,
+                icon: const Icon(Icons.send_rounded, size: 18),
+              ),
+        suffixIconConstraints: const BoxConstraints(minWidth: 36, minHeight: 36),
         counterText: '',
         isDense: true,
         filled: true,

@@ -137,7 +137,7 @@ void main() {
       },
     );
 
-    test('approved clean solo host V2 layout stays wired', () async {
+    test('owner HTML broadcast overlay stays wired for both roles', () async {
       final host = await File(
         'lib/features/live/stream_host_live_screen.dart',
       ).readAsString();
@@ -145,16 +145,20 @@ void main() {
         'lib/features/live/stream_live_shared.dart',
       ).readAsString();
 
+      final overlay = File(
+        'lib/features/live/fv_owner_broadcast_overlay.dart',
+      ).readAsStringSync();
+      final viewer = await readViewerSourceAsync();
       expect(host, isNot(contains('_FameverseLiveWordmark')));
       expect(host, isNot(contains('host-v2-fameverse-wordmark')));
       expect(host, contains('widget.room.host.displayName'));
-      expect(host, contains('class _NeonHostAvatar'));
-      expect(host, contains('class _LiveStatsPill'));
-      expect(host, contains("Key('host-v2-combined-stats')"));
-      expect(host, contains('backgroundColor: const Color(0xFFE62952)'));
-      expect(host, contains("Key('host-f-menu-button')"));
-      expect(host, contains('height: cohostActive ? 230 : 245'));
-      expect(host, contains('FvLiveCommentComposer('));
+      expect(host, contains('FvOwnerBroadcastOverlay('));
+      expect(viewer, contains('FvOwnerBroadcastOverlay('));
+      expect(host, contains('isHost: true'));
+      expect(viewer, contains('isHost: false'));
+      expect(overlay, contains('fvSavedLivePlacements'));
+      expect(overlay, contains("'host-f-menu-button'"));
+      expect(overlay, contains('FvLiveCommentComposer('));
       expect(shared, contains('class FvFameActionButton'));
       expect(shared, contains('color: Color(0xFFE1B5FF)'));
       expect(shared, contains("Key('v2-highlighted-gift-chat')"));
@@ -178,8 +182,13 @@ void main() {
         expect(shared, contains('textInputAction: TextInputAction.newline'));
         expect(host, contains('cohostCameraHeight + 32'));
         expect(viewer, contains('cohostCameraHeight + 32'));
-        expect(host, contains('FvLiveCommentComposer('));
-        expect(viewer, contains('FvLiveCommentComposer('));
+        expect(host, contains('onSend: _postComment'));
+        expect(viewer, contains('onSend: _postComment'));
+        final overlay = File(
+          'lib/features/live/fv_owner_broadcast_overlay.dart',
+        ).readAsStringSync();
+        expect(overlay, contains('FvLiveCommentComposer('));
+        expect(overlay, contains('FvLiveChatList('));
       },
     );
 
@@ -253,10 +262,10 @@ void main() {
         'lib/features/live/stream_live_shared.dart',
       ).readAsString();
 
-      expect(viewer, contains("Key('viewer-gift-button')"));
+      expect(viewer, contains('onGift: _walletReady ? _showGiftTray : null'));
       expect(viewer, isNot(contains("if (_canRefill) ...[")));
       expect(viewer, contains('canRefill: _canRefill'));
-      expect(viewer, contains('widget.room.host.handle'));
+      expect(viewer, contains('room: widget.room'));
       expect(viewer, contains('state.liveEndedAt != null'));
       expect(viewer, contains('class _TapBurstParticle'));
       expect(viewer, isNot(contains("fvGiftById('rose')")));

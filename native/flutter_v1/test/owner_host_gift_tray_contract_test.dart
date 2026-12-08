@@ -29,7 +29,7 @@ void main() {
     );
     expect(
       host,
-      contains("Key('owner-host-gift-button')"),
+      contains('showGiftActions: widget.onGiftPressed != null'),
       reason:
           'The privileged host gift entry point must stay beside the canonical composer.',
     );

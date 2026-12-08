@@ -14,7 +14,11 @@ void main() {
     expect(source, contains("text: 'joined the Live'"));
     expect(source, contains('await _viewerJoinSubscription?.cancel();'));
     expect(source, contains('void _showViewerSheet()'));
-    expect(source, contains('FvLiveChatList(messages: _chat)'));
+    expect(source, contains('messages: _chat'));
+    final overlay = File(
+      'lib/features/live/fv_owner_broadcast_overlay.dart',
+    ).readAsStringSync();
+    expect(overlay, contains('FvLiveChatList('));
     expect(source, isNot(contains("activity.send('viewer-joined'")));
   });
 }

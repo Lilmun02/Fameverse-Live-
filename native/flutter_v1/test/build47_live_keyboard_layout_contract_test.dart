@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 
 import 'live_source.dart';
@@ -12,12 +14,15 @@ void main() {
         final source = readLiveSource('lib/features/live/$filename');
         expect(source, contains('resizeToAvoidBottomInset: true'));
         expect(source, contains('MediaQuery.viewInsetsOf(context).bottom > 0'));
-        expect(source, contains('if (!keyboardVisible) ...['));
-        expect(source, contains('if (keyboardVisible)'));
-        expect(source, contains('Expanded('));
-        expect(source, contains('FvLiveChatList('));
+        expect(source, contains('keyboardVisible: keyboardVisible'));
         expect(source, contains('messages: _chat'));
-        expect(source, contains('FvLiveCommentComposer('));
+        final overlay = File(
+          'lib/features/live/fv_owner_broadcast_overlay.dart',
+        ).readAsStringSync();
+        expect(overlay, contains('final chatTop = keyboardVisible'));
+        expect(overlay, contains('Expanded('));
+        expect(overlay, contains('FvLiveChatList('));
+        expect(overlay, contains('FvLiveCommentComposer('));
       });
     }
   });

@@ -60,7 +60,7 @@ void main() {
 
     test('viewer gifting is not owner-refill gated', () {
       final viewer = readViewerSource();
-      expect(viewer, contains("Key('viewer-gift-button')"));
+      expect(viewer, contains('onGift: _walletReady ? _showGiftTray : null'));
       expect(viewer, isNot(contains("if (_canRefill) ...[")));
       expect(viewer, contains('canRefill: _canRefill'));
     });
@@ -74,7 +74,7 @@ void main() {
         final wrapper = File(
           'lib/features/live/stream_owner_host_live_screen.dart',
         ).readAsStringSync();
-        expect(host, contains("Key('owner-host-gift-button')"));
+        expect(host, contains('showGiftActions: widget.onGiftPressed != null'));
         expect(host, contains('onGiftPressed'));
         expect(wrapper, contains('onGiftPressed: _qaGiftAllowed'));
         expect(

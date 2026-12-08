@@ -13,6 +13,7 @@ import 'native_live_rankings.dart';
 import 'native_live_stage.dart';
 import 'fv_host_viewer_arrival_tracker.dart';
 import 'stream_live_shared.dart';
+import 'fv_owner_broadcast_overlay.dart';
 
 class NativeHostLiveScreen extends StatefulWidget {
   const NativeHostLiveScreen({
@@ -1188,229 +1189,25 @@ class _NativeHostLiveScreenState extends State<NativeHostLiveScreen> {
             else
               const FvLiveBackground(icon: Icons.videocam_off_rounded),
             const FvLiveGradient(),
-            SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(14, 10, 14, 14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        GestureDetector(
-                          onTap: _showProfileSheet,
-                          child: _NeonHostAvatar(profile: widget.room.host),
-                        ),
-                        const SizedBox(width: 11),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Flexible(
-                                    child: Text(
-                                      widget.room.host.displayName,
-                                      key: const Key('host-live-handle'),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.fade,
-                                      softWrap: false,
-                                      style: const TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w900,
-                                        letterSpacing: .1,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  const FvLiveBadge(),
-                                ],
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                widget.room.title,
-                                maxLines: 1,
-                                overflow: TextOverflow.fade,
-                                softWrap: false,
-                                style: const TextStyle(
-                                  color: Color(0xFFD6CADC),
-                                  fontSize: 9.5,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              const SizedBox(height: 3),
-                              Align(
-                                alignment: Alignment.centerLeft,
-                                child: TextButton.icon(
-                                  key: const Key('host-live-rankings-left'),
-                                  onPressed: () => unawaited(
-                                    showNativeLiveRankings(context),
-                                  ),
-                                  style: TextButton.styleFrom(
-                                    foregroundColor: const Color(0xFFFFC75A),
-                                    minimumSize: Size.zero,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 1,
-                                      vertical: 1,
-                                    ),
-                                    tapTargetSize:
-                                        MaterialTapTargetSize.shrinkWrap,
-                                    visualDensity: VisualDensity.compact,
-                                  ),
-                                  icon: const Icon(
-                                    Icons.emoji_events_rounded,
-                                    size: 12,
-                                  ),
-                                  label: const Text(
-                                    'Rankings',
-                                    style: TextStyle(
-                                      fontSize: 9,
-                                      fontWeight: FontWeight.w800,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        if (call != null)
-                          GestureDetector(
-                            onTap: _showViewerSheet,
-                            child: PartialCallStateBuilder<int>(
-                              call: call,
-                              selector: (state) =>
-                                  state.callParticipants.length,
-                              builder: (context, count) => _LiveStatsPill(
-                                viewerCount: count > 0 ? count - 1 : 0,
-                                fameTaps: _fameTaps,
-                              ),
-                            ),
-                          )
-                        else
-                          _LiveStatsPill(viewerCount: 0, fameTaps: _fameTaps),
-                        const SizedBox(width: 6),
-                        FilledButton(
-                          key: const Key('native-end-live'),
-                          onPressed: _ending || _confirmingEnd
-                              ? null
-                              : _confirmEndLive,
-                          style: FilledButton.styleFrom(
-                            backgroundColor: const Color(0xFFE62952),
-                            foregroundColor: Colors.white,
-                            minimumSize: const Size(0, 36),
-                            visualDensity: VisualDensity.compact,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 11,
-                              vertical: 8,
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                          ),
-                          child: Text(_ending ? 'Ending…' : 'End'),
-                        ),
-                      ],
-                    ),
-                    if (_connecting || _error != null) ...[
-                      const SizedBox(height: 9),
-                      if (_connecting)
-                        const FvLiveStatusCard(
-                          icon: Icons.wifi_tethering_rounded,
-                          text: 'Connecting your broadcast…',
-                        ),
-                      if (_error != null)
-                        FvLiveStatusCard(
-                          icon: Icons.error_outline_rounded,
-                          text: _error!,
-                        ),
-                    ],
-                    if (!keyboardVisible) ...[
-                      if (cohostActive)
-                        SizedBox(height: cohostCameraHeight + 32)
-                      else
-                        const Spacer(),
-                      if (widget.room.goal.isNotEmpty)
-                        Container(
-                          margin: const EdgeInsets.only(bottom: 8),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 7,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.black.withValues(alpha: .44),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: const Color(0x556F35C5)),
-                          ),
-                          child: Text(
-                            'Goal · ${widget.room.goal}',
-                            style: const TextStyle(fontSize: 11),
-                          ),
-                        ),
-                    ],
-                    if (keyboardVisible)
-                      Expanded(
-                        child: SingleChildScrollView(
-                          reverse: true,
-                          child: FvLiveChatList(messages: _chat),
-                        ),
-                      )
-                    else
-                      SizedBox(
-                        height: cohostActive ? 230 : 245,
-                        child: SingleChildScrollView(
-                          reverse: true,
-                          child: FvLiveChatList(messages: _chat),
-                        ),
-                      ),
-                    const SizedBox(height: 8),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Expanded(
-                          child: FvLiveCommentComposer(
-                            controller: _comment,
-                            hintText: 'Say something...',
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        IconButton.filled(
-                          key: const Key('host-live-send-comment'),
-                          onPressed: _postComment,
-                          style: IconButton.styleFrom(
-                            backgroundColor: const Color(0xFF6F35C5),
-                            foregroundColor: Colors.white,
-                            side: const BorderSide(color: Color(0xFFAD73FF)),
-                          ),
-                          icon: const Icon(Icons.send_rounded),
-                          tooltip: 'Send comment',
-                        ),
-                        if (widget.onGiftPressed != null) ...[
-                          const SizedBox(width: 4),
-                          IconButton.filled(
-                            key: const Key('owner-host-gift-button'),
-                            onPressed: widget.giftButtonEnabled
-                                ? widget.onGiftPressed
-                                : null,
-                            style: IconButton.styleFrom(
-                              backgroundColor: const Color(0xFF211529),
-                              foregroundColor: const Color(0xFFFFC65A),
-                              side: const BorderSide(color: Color(0xFF4B365B)),
-                            ),
-                            icon: const Icon(Icons.card_giftcard_rounded),
-                            tooltip: 'Gifts',
-                          ),
-                        ],
-                        const SizedBox(width: 4),
-                        FvFameActionButton(
-                          keyValue: const Key('host-f-menu-button'),
-                          onPressed: _showFMenu,
-                          tooltip: 'Live controls',
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
+            FvOwnerBroadcastOverlay(
+              room: widget.room,
+              isHost: true,
+              call: call,
+              fameTaps: _fameTaps,
+              messages: _chat,
+              comment: _comment,
+              keyboardVisible: keyboardVisible,
+              cohostCameraHeight: cohostActive ? cohostCameraHeight + 32 : 0,
+              onProfile: _showProfileSheet,
+              onRankings: () => unawaited(showNativeLiveRankings(context)),
+              onViewers: call == null ? null : _showViewerSheet,
+              onClose: _ending || _confirmingEnd ? null : _confirmEndLive,
+              onSend: _postComment,
+              onMenu: _showFMenu,
+              showGiftActions: widget.onGiftPressed != null,
+              onGift: widget.giftButtonEnabled ? widget.onGiftPressed : null,
+              status: _error ??
+                  (_connecting ? 'Connecting your broadcast…' : null),
             ),
             if (_giftPlayback != null)
               NativeGiftOverlay(
@@ -1420,94 +1217,6 @@ class _NativeHostLiveScreenState extends State<NativeHostLiveScreen> {
               ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _NeonHostAvatar extends StatelessWidget {
-  const _NeonHostAvatar({required this.profile});
-
-  final FvProfile profile;
-
-  @override
-  Widget build(BuildContext context) {
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        Container(
-          padding: const EdgeInsets.all(2),
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(color: const Color(0xFFA94DFF), width: 2),
-            boxShadow: const [
-              BoxShadow(color: Color(0x778A2BE2), blurRadius: 12),
-            ],
-          ),
-          child: NativeProfileAvatar(profile: profile, radius: 20),
-        ),
-        Positioned(
-          right: -1,
-          bottom: 1,
-          child: Container(
-            width: 10,
-            height: 10,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: const Color(0xFF35E36A),
-              border: Border.all(color: Colors.black, width: 1.5),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _LiveStatsPill extends StatelessWidget {
-  const _LiveStatsPill({required this.viewerCount, required this.fameTaps});
-
-  final int viewerCount;
-  final int fameTaps;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      key: const Key('host-v2-combined-stats'),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-      decoration: BoxDecoration(
-        color: const Color(0xB30D0911),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: const Color(0xFF4E3561)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(
-            Icons.local_fire_department_rounded,
-            size: 13,
-            color: Color(0xFFFF9D2E),
-          ),
-          const SizedBox(width: 3),
-          Text(
-            '$fameTaps',
-            style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900),
-          ),
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 6),
-            child: SizedBox(
-              width: 1,
-              height: 14,
-              child: ColoredBox(color: Color(0xFF4E3561)),
-            ),
-          ),
-          const Icon(Icons.visibility_rounded, size: 12),
-          const SizedBox(width: 3),
-          Text(
-            '$viewerCount',
-            style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900),
-          ),
-        ],
       ),
     );
   }
