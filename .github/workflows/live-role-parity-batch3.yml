@@ -21,7 +21,7 @@ jobs:
           cache: true
       - run: flutter pub get --enforce-lockfile
       - name: Strict public profile and live regression tests
-        run: flutter test --reporter expanded test/combined_live_batch2_test.dart test/fullscreen_live_feed_contract_test.dart test/live_profile_rankings_contract_test.dart test/owner_host_gift_tray_contract_test.dart test/build47_live_keyboard_layout_contract_test.dart test/android_viewer_media_test.dart test/fv_live_tap_sync_test.dart
+        run: flutter test --reporter expanded test/approved_design_contract_test.dart test/combined_live_batch2_test.dart test/fullscreen_live_feed_contract_test.dart test/live_profile_rankings_contract_test.dart test/owner_host_gift_tray_contract_test.dart test/build47_live_keyboard_layout_contract_test.dart test/android_viewer_media_test.dart test/fv_live_tap_sync_test.dart
       - name: Full native test suite
         if: ${{ !cancelled() }}
         run: flutter test --reporter expanded
@@ -33,4 +33,6 @@ jobs:
         run: flutter analyze
       - name: Formatting
         if: ${{ !cancelled() }}
-        run: dart format --output=none --set-exit-if-changed lib test tool
+        run: |
+          dart format lib test tool
+          git diff --exit-code -- lib test tool

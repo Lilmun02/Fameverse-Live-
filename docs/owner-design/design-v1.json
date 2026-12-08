@@ -1,0 +1,268 @@
+{
+  "schema": 1,
+  "id": "c83db681-6ea1-4546-9eac-60e247a185a7",
+  "number": 1,
+  "status": "Approved",
+  "saved": "2026-12-06T04:27:41.477Z",
+  "design": {
+    "name": "Fameverse Live",
+    "pages": [
+      {
+        "id": "d723ba5b-2968-4012-b093-ed785daa1645",
+        "name": "Home",
+        "background": "#241033",
+        "padding": 20,
+        "items": [],
+        "navIcon": "house"
+      },
+      {
+        "id": "e5840072-4779-4355-b612-35c42cb78f56",
+        "name": "Profile",
+        "background": "#0c0810",
+        "padding": 20,
+        "items": [],
+        "nativeProfile": true,
+        "navIcon": "profile"
+      },
+      {
+        "id": "48af44bb-e7ba-4934-bd7e-8463665e5f23",
+        "name": "Live",
+        "background": "#241033",
+        "padding": 20,
+        "items": [
+          {
+            "id": "c4d36a5e-f1e1-4e1a-98fa-9d180027f94e",
+            "type": "heading",
+            "text": "Set up your live",
+            "color": "#ffffff",
+            "background": "#241033",
+            "size": 30,
+            "font": "Georgia",
+            "gap": 12,
+            "width": 80,
+            "height": 55,
+            "target": "",
+            "src": "",
+            "stage": "setup",
+            "position": {
+              "x": 0.1,
+              "y": 0.1
+            }
+          },
+          {
+            "id": "c6d97637-d8a1-47d1-acf3-05ee3dd2115a",
+            "type": "text",
+            "text": "Setup controls",
+            "color": "#ffffff",
+            "background": "transparent",
+            "size": 15,
+            "font": "Arial",
+            "gap": 12,
+            "width": 88,
+            "height": 275,
+            "target": "",
+            "src": "",
+            "hostSetup": true,
+            "stage": "setup",
+            "position": {
+              "x": 0.5,
+              "y": 0.45
+            }
+          },
+          {
+            "id": "1d761ae2-9ba8-46f5-addc-6108141f1c6b",
+            "type": "text",
+            "text": "Sample comments",
+            "color": "#ffffff",
+            "background": "transparent",
+            "size": 15,
+            "font": "Arial",
+            "gap": 12,
+            "width": 82,
+            "height": 90,
+            "target": "",
+            "src": "",
+            "hostComments": true,
+            "stage": "broadcast",
+            "position": {
+              "x": 0.08,
+              "y": 0.86
+            }
+          },
+          {
+            "id": "f1e3d5e8-80c4-4d3c-9400-2b294ae5e77e",
+            "type": "button",
+            "text": "Go live",
+            "color": "#ffffff",
+            "background": "#7438b9",
+            "size": 15,
+            "font": "Arial",
+            "gap": 12,
+            "width": 44,
+            "height": 42,
+            "target": "",
+            "src": "",
+            "stage": "setup",
+            "liveAction": "start",
+            "position": {
+              "x": 0.5,
+              "y": 0.9
+            }
+          },
+          {
+            "id": "8862d675-f956-4ea8-a67f-0eed3acdd1d6",
+            "type": "button",
+            "text": "End live",
+            "color": "#ffffff",
+            "background": "#7438b9",
+            "size": 15,
+            "font": "Arial",
+            "gap": 12,
+            "width": 44,
+            "height": 42,
+            "target": "",
+            "src": "",
+            "stage": "broadcast",
+            "liveAction": "end",
+            "position": {
+              "x": 0.97,
+              "y": 0.05
+            }
+          },
+          {
+            "id": "4b335afb-acb3-4ee6-b346-95dd50cc6600",
+            "type": "eyebrow",
+            "text": "Simulated live",
+            "color": "#ffffff",
+            "background": "#421b69",
+            "size": 10,
+            "font": "monospace",
+            "gap": 12,
+            "width": 48,
+            "height": 30,
+            "target": "",
+            "src": "",
+            "stage": "broadcast",
+            "position": {
+              "x": 0.03,
+              "y": 0.12
+            }
+          },
+          {
+            "id": "e535b852-9455-4634-a9cb-b30cd6244492",
+            "type": "text",
+            "text": "F menu",
+            "color": "#ffffff",
+            "background": "#271c36",
+            "size": 15,
+            "font": "Arial",
+            "gap": 12,
+            "width": 48,
+            "height": 36,
+            "target": "",
+            "src": "",
+            "stage": "broadcast",
+            "hostAction": "menu",
+            "position": {
+              "x": 0.025,
+              "y": 0.98
+            }
+          },
+          {
+            "id": "e3e9067f-e02e-4b73-9caa-1e2cdaa2b725",
+            "type": "text",
+            "text": "Comment…",
+            "color": "#ffffff",
+            "background": "#271c36",
+            "size": 15,
+            "font": "Arial",
+            "gap": 12,
+            "width": 48,
+            "height": 36,
+            "target": "",
+            "src": "",
+            "stage": "broadcast",
+            "hostAction": "comment",
+            "position": {
+              "x": 0.28,
+              "y": 0.98
+            }
+          },
+          {
+            "id": "acd3dbf7-3bd2-47f6-9826-132ff6534ca7",
+            "type": "text",
+            "text": "Rose",
+            "color": "#ffffff",
+            "background": "#271c36",
+            "size": 15,
+            "font": "Arial",
+            "gap": 12,
+            "width": 48,
+            "height": 36,
+            "target": "",
+            "src": "",
+            "stage": "broadcast",
+            "hostAction": "rose",
+            "position": {
+              "x": 0.83,
+              "y": 0.98
+            }
+          },
+          {
+            "id": "6a290fc7-19c0-48ec-9f45-50b9439bf78e",
+            "type": "text",
+            "text": "Gift box",
+            "color": "#ffffff",
+            "background": "#271c36",
+            "size": 15,
+            "font": "Arial",
+            "gap": 12,
+            "width": 48,
+            "height": 36,
+            "target": "",
+            "src": "",
+            "stage": "broadcast",
+            "hostAction": "gift",
+            "position": {
+              "x": 0.98,
+              "y": 0.98
+            }
+          },
+          {
+            "id": "672d941e-1956-43c9-a889-968cf5ed0abd",
+            "type": "text",
+            "text": "Nova Beats",
+            "color": "#ffffff",
+            "background": "#2b1a39",
+            "size": 13,
+            "font": "Arial",
+            "gap": 12,
+            "width": 56,
+            "height": 42,
+            "target": "",
+            "src": "",
+            "creatorBubble": true,
+            "stage": "broadcast",
+            "position": {
+              "x": 0.025,
+              "y": 0.016
+            }
+          }
+        ],
+        "liveWorkspace": true,
+        "cameraSetupReady": true,
+        "liveActionsReady": true,
+        "creatorHeaderReady": true,
+        "nativeSetupReady": true
+      }
+    ],
+    "nav": [
+      "d723ba5b-2968-4012-b093-ed785daa1645",
+      "e5840072-4779-4355-b612-35c42cb78f56"
+    ],
+    "profileParityReady": true,
+    "liveWorkspaceReady": true,
+    "homePurpleApplied": true,
+    "homeNavConfigured": true
+  }
+}

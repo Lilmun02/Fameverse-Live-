@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../data/fameverse_backend.dart';
 import '../../data/fameverse_live_backend.dart';
 import '../live/stream_viewer_live_screen.dart';
+import 'fv_approved_design.dart';
 
 /// Browse rooms before explicitly joining real fullscreen video.
 /// A room invitation is not a video preview.
@@ -119,7 +120,7 @@ class _FameverseVerticalLiveFeedState extends State<FameverseVerticalLiveFeed> {
     final rooms = _rooms;
     if (rooms.isEmpty) {
       return ColoredBox(
-        color: const Color(0xFF0D0912),
+        color: fvApprovedHomeBackground,
         child: SafeArea(
           child: Center(
             child: Padding(
@@ -178,7 +179,7 @@ class _FameverseVerticalLiveFeedState extends State<FameverseVerticalLiveFeed> {
             // Video uses a shared client that disconnects on route disposal.
             if (index != _activeIndex) {
               return ColoredBox(
-                color: const Color(0xFF120D19),
+                color: fvApprovedHomeBackground,
                 child: Center(
                   child: Text(
                     room.hostDisplayName,
@@ -251,7 +252,7 @@ class _LiveRoomInvitation extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ColoredBox(
-      color: const Color(0xFF241033),
+      color: fvApprovedHomeBackground,
       child: SafeArea(
         child: Center(
           child: Padding(
