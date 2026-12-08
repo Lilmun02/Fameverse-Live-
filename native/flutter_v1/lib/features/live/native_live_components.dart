@@ -752,8 +752,7 @@ class _NativeGiftTrayState extends State<NativeGiftTray> {
                   ],
                 ),
                 const Spacer(),
-                if (widget.loadFunding == null)
-                  Chip(label: Text('🪙 $_coins')),
+                if (widget.loadFunding == null) Chip(label: Text('🪙 $_coins')),
               ],
             ),
             const SizedBox(height: 8),
