@@ -1,0 +1,87 @@
+name: Follow-up Android release and Material font preflight
+on:
+  push:
+    branches: [diagnostic/dec08-followup-release-preflight]
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: gift-recovery
+            sha: 067a4deadc98b86e7e9225e65fe9fd5c52c0e17a
+          - label: coin-funding
+            sha: 96c965ae3352c8e1f9658fc85350162ac7223cd9
+    defaults:
+      run:
+        working-directory: native/flutter_v1
+    env:
+      FAMEVERSE_OTA_STAGE: android-dry-run
+      FAMEVERSE_APP_NAME: Fameverse
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ matrix.sha }}
+      - name: Verify exact candidate application source
+        run: |
+          test "$(git rev-parse HEAD)" = "${{ matrix.sha }}"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+          channel: stable
+          cache: true
+      - name: Install launcher rasterizer
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y librsvg2-bin
+      - name: Generate native shell and install locked dependencies
+        run: |
+          set -euo pipefail
+          bash tool/bootstrap_shorebird_android.sh
+          flutter pub get --enforce-lockfile
+          dart format --output=none --set-exit-if-changed lib test tool
+      - name: Apply previously validated builder memory limits
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/gradle.properties")
+          settings = {
+              "org.gradle.jvmargs": "-Xmx3g -XX:MaxMetaspaceSize=1g -XX:ReservedCodeCacheSize=256m -Dfile.encoding=UTF-8",
+              "org.gradle.workers.max": "2",
+              "org.gradle.parallel": "false",
+              "org.gradle.daemon": "false",
+              "kotlin.compiler.execution.strategy": "in-process",
+          }
+          lines = [x for x in p.read_text().splitlines() if x.split("=", 1)[0] not in settings]
+          lines.extend(f"{k}={v}" for k, v in settings.items())
+          p.write_text("\n".join(lines) + "\n")
+          PY
+      - name: Compile Android release bundle without upload
+        run: |
+          set -euo pipefail
+          flutter build appbundle --release --build-number=48 \
+            --dart-define=FAMEVERSE_BUILD_FAMILY=48 \
+            --dart-define=FAMEVERSE_SOURCE_SHA=326bce72fe3c0ed165784be757775c81ddb8f915 \
+            --dart-define=FAMEVERSE_PRIVATE_OTA=true
+      - name: Compare Material font bytes to verified Batch 2 compilation
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, zipfile
+          from pathlib import Path
+          aab = Path("build/app/outputs/bundle/release/app-release.aab")
+          assert aab.is_file() and aab.stat().st_size > 0
+          with zipfile.ZipFile(aab) as z:
+              data = z.read("base/assets/flutter_assets/fonts/MaterialIcons-Regular.otf")
+          actual = hashlib.sha256(data).hexdigest()
+          expected = "bc4d69199bf9a24de69e1343ba4af82bf5f54c4140adc0e99fe207a96abc1f3a"
+          print("Batch 2 font digest:", expected)
+          print("Candidate font digest:", actual)
+          assert actual == expected, "Material font differs from previously compiled Batch 2"
+          print("PASS: compiled Material font is byte-identical to Batch 2.")
+          PY
