@@ -18,7 +18,8 @@ Future<void> showNativeLiveProfileSheet({
   FameverseBackend? backend,
   ValueChanged<bool>? onFollowingChanged,
 }) {
-  final resolvedBackend = backend ??
+  final resolvedBackend =
+      backend ??
       (liveBackend is SupabaseFameverseLiveBackend
           ? SupabaseFameverseBackend(Supabase.instance.client)
           : null);
@@ -105,8 +106,8 @@ class _NativeLiveProfileSheetState extends State<NativeLiveProfileSheet> {
               'p_user_ids': [widget.profile.id],
             },
           )
-          .select('gifter_level')
-          .gt('total_coins_sent', 0);
+          .gt('total_coins_sent', 0)
+          .select('gifter_level');
       if (rows.isEmpty) return null;
       return (rows.first['gifter_level'] as num?)?.toInt();
     } catch (_) {
@@ -287,10 +288,7 @@ class _NativeLiveProfileSheetState extends State<NativeLiveProfileSheet> {
                 ],
                 if (badge != null) ...[
                   const SizedBox(height: 12),
-                  _GifterBadgeCard(
-                    badge: badge,
-                    level: stats!.gifterLevel,
-                  ),
+                  _GifterBadgeCard(badge: badge, level: stats!.gifterLevel),
                 ],
               ],
               if (!_isSelf && _publicGifterLevel != null)
