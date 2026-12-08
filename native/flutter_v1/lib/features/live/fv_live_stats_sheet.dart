@@ -53,12 +53,17 @@ void showFvLiveStatsSheet({
                             final image = viewer.image?.trim();
                             return ListTile(
                               leading: CircleAvatar(
-                                foregroundImage: image != null && image.isNotEmpty
+                                foregroundImage:
+                                    image != null && image.isNotEmpty
                                     ? NetworkImage(image)
                                     : null,
-                                child: Text(name.isEmpty ? 'F' : name[0].toUpperCase()),
+                                child: Text(
+                                  name.isEmpty ? 'F' : name[0].toUpperCase(),
+                                ),
                               ),
-                              title: Text(name.isEmpty ? 'Fameverse viewer' : name),
+                              title: Text(
+                                name.isEmpty ? 'Fameverse viewer' : name,
+                              ),
                               subtitle: const Text('Viewer'),
                             );
                           },
