@@ -884,7 +884,7 @@ class _NativeGiftTrayState extends State<NativeGiftTray> {
             Row(
               children: [
                 const Text(
-                  'Fame Coin wallet',
+                  'Fame Coin balance',
                   style: TextStyle(color: Color(0xFFAFA4B6), fontSize: 12),
                 ),
                 const Spacer(),
