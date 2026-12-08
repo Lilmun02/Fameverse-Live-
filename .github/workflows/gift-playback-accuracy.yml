@@ -1,0 +1,34 @@
+name: Gift playback accuracy validation
+on:
+  push:
+    branches: [repair/gift-playback-accuracy-dec08]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: native/flutter_v1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Preserve all non-gift application and backend files
+        run: |
+          git -C "$(git rev-parse --show-toplevel)" diff --exit-code bcf4224629d55b8f412bb2d10a92f7291a902345 HEAD -- . ':(exclude).github/workflows/gift-playback-accuracy.yml' ':(exclude)native/flutter_v1/lib/features/live/stream_owner_host_live_screen.dart' ':(exclude)native/flutter_v1/lib/features/live/native_gift_visual.dart' ':(exclude)native/flutter_v1/test/gift_playback_accuracy_test.dart'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter test --reporter expanded test/gift_playback_accuracy_test.dart test/gift_rendering_context_test.dart test/gift_combo_replay_contract_test.dart test/build47_gift_combo_completion_test.dart test/owner_host_gift_tray_contract_test.dart test/cinematic_gift_tray_visual_contract_test.dart
+      - run: flutter test --reporter expanded
+      - run: dart run tool/check_native_contract.dart
+      - run: flutter analyze
+      - name: Strict formatting
+        run: |
+          dart format lib test tool
+          git diff --exit-code -- lib test tool
