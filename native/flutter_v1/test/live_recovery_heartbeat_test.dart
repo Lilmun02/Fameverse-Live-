@@ -16,10 +16,7 @@ void main() {
   });
 
   test('a stale heartbeat is not evidence that a live ended', () {
-    for (final heartbeat in [
-      now.subtract(const Duration(seconds: 46)),
-      null,
-    ]) {
+    for (final heartbeat in [now.subtract(const Duration(seconds: 46)), null]) {
       expect(
         fvLiveRecoveryAvailability(
           status: 'live',

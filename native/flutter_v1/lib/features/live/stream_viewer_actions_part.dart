@@ -100,7 +100,10 @@ mixin _ViewerActions on _ViewerStateBase {
                 hostUserId: widget.room.hostUserId,
               )
               .timeout(const Duration(seconds: 8));
-          if (!mounted || _leaving || _selfIsCohost || _selfCohostState != null) {
+          if (!mounted ||
+              _leaving ||
+              _selfIsCohost ||
+              _selfCohostState != null) {
             return;
           }
           if (availability == FvLiveRecoveryAvailability.stale) {
