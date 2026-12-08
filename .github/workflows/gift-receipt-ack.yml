@@ -1,0 +1,37 @@
+name: Gift receipt acknowledgment validation
+on:
+  push:
+    branches: [repair/gift-receipt-ack-dec07]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    if: github.ref_name == 'repair/gift-receipt-ack-dec07'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: native/flutter_v1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify financial and accepted media source unchanged
+        run: |
+          git -C "$(git rev-parse --show-toplevel)" diff --exit-code 6ff639c3b451faa3770f197a2c7746c062de546c HEAD -- supabase native/flutter_v1/pubspec.yaml native/flutter_v1/pubspec.lock native/flutter_v1/lib/features/live native/flutter_v1/lib/features/shell native/flutter_v1/lib/features/profile codemagic.yaml
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+      - name: Gift acknowledgment and existing gift regressions
+        run: flutter test --reporter expanded test/fv_gift_broadcast_ack_test.dart test/live_gift_and_owner_payout_contract_test.dart test/gift_combo_contract_test.dart test/gift_overlay_layer_contract_test.dart test/owner_host_gift_tray_contract_test.dart
+      - name: Full native test suite
+        run: flutter test --reporter expanded
+      - run: dart run tool/check_native_contract.dart
+      - run: flutter analyze
+      - name: Strict formatting
+        run: |
+          dart format lib test tool
+          git diff --exit-code -- lib test tool

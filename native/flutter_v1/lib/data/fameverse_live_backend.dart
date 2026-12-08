@@ -2,6 +2,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'fameverse_backend.dart';
 
+part 'fv_gift_broadcast_ack.dart';
+
 class FvLiveCredentials {
   const FvLiveCredentials({
     required this.apiKey,
@@ -641,7 +643,11 @@ class FvLiveActivitySession {
   final RealtimeChannel _channel;
 
   Future<void> send(String event, Map<String, dynamic> payload) async {
-    await _channel.sendBroadcastMessage(event: event, payload: payload);
+    final response = await _channel.sendBroadcastMessage(
+      event: event,
+      payload: payload,
+    );
+    if (event == 'gift') fvRequireGiftBroadcastAck(response);
   }
 
   Future<void> close() async {
