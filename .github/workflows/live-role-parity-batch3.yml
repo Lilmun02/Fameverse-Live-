@@ -20,13 +20,25 @@ jobs:
       - name: Preserve approved native parity and accepted tap transport
         run: |
           git -C "$(git rev-parse --show-toplevel)" diff --exit-code 19f8a0c18a692ab0340d1f4f52e21409e8dee151 HEAD -- native/flutter_v1/lib/features/shell/fameverse_discover_screen.dart native/flutter_v1/lib/features/live/native_camera_screen.dart native/flutter_v1/lib/features/live/fv_live_tap_sync.dart native/flutter_v1/lib/features/live/stream_viewer_taps_part.dart native/flutter_v1/lib/features/live/native_live_stage.dart native/flutter_v1/lib/features/profile supabase
+      - name: Preserve exact Material glyph reference set
+        run: |
+          python3 - <<'PY'
+          import re, subprocess
+          def glyphs(ref):
+              source = subprocess.check_output(["git", "grep", "-h", "-E", r"Icons\.[A-Za-z_0-9]+", ref, "--", "lib"], text=True)
+              return set(re.findall(r"\bIcons\.([A-Za-z_0-9]+)", source))
+          old, new = glyphs("6ff639c3b451faa3770f197a2c7746c062de546c"), glyphs("HEAD")
+          print("Removed glyphs:", sorted(old - new))
+          print("Added glyphs:", sorted(new - old))
+          assert old == new
+          PY
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.47.9'
           cache: true
       - run: flutter pub get --enforce-lockfile
       - name: Strict public profile and live regression tests
-        run: flutter test --reporter expanded test/approved_design_contract_test.dart test/owner_broadcast_overlay_test.dart test/combined_live_batch2_test.dart test/fullscreen_live_feed_contract_test.dart test/live_profile_rankings_contract_test.dart test/owner_host_gift_tray_contract_test.dart test/build47_live_keyboard_layout_contract_test.dart test/android_viewer_media_test.dart test/fv_live_tap_sync_test.dart
+        run: flutter test --reporter expanded test/fv_gift_broadcast_ack_test.dart test/approved_design_contract_test.dart test/owner_broadcast_overlay_test.dart test/combined_live_batch2_test.dart test/fullscreen_live_feed_contract_test.dart test/live_profile_rankings_contract_test.dart test/owner_host_gift_tray_contract_test.dart test/build47_live_keyboard_layout_contract_test.dart test/android_viewer_media_test.dart test/fv_live_tap_sync_test.dart
       - name: Full native test suite
         if: ${{ !cancelled() }}
         run: flutter test --reporter expanded

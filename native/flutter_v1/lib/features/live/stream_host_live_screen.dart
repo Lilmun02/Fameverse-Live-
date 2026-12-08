@@ -14,6 +14,7 @@ import 'native_live_stage.dart';
 import 'fv_host_viewer_arrival_tracker.dart';
 import 'stream_live_shared.dart';
 import 'fv_owner_broadcast_overlay.dart';
+import 'fv_live_stats_sheet.dart';
 
 class NativeHostLiveScreen extends StatefulWidget {
   const NativeHostLiveScreen({
@@ -833,94 +834,15 @@ class _NativeHostLiveScreenState extends State<NativeHostLiveScreen> {
     );
   }
 
-  void _showViewerSheet() {
+  void _showViewerSheet({bool taps = false}) {
     final call = _call;
     if (call == null) return;
-    showModalBottomSheet<void>(
+    showFvLiveStatsSheet(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: const Color(0xFF17101F),
-      builder: (context) => SafeArea(
-        child: SizedBox(
-          height: MediaQuery.sizeOf(context).height * .62,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(18, 12, 18, 18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Viewers',
-                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
-                ),
-                const SizedBox(height: 12),
-                Expanded(
-                  child: PartialCallStateBuilder<List<CallParticipantState>>(
-                    call: call,
-                    selector: (state) => state.callParticipants,
-                    builder: (context, participants) {
-                      final viewers = participants
-                          .where((participant) => !participant.isLocal)
-                          .toList();
-                      if (viewers.isEmpty) {
-                        return const Center(child: Text('No viewers yet.'));
-                      }
-                      return ListView.separated(
-                        itemCount: viewers.length,
-                        separatorBuilder: (_, __) => const Divider(height: 1),
-                        itemBuilder: (context, index) {
-                          final participant = viewers[index];
-                          final active =
-                              participant.userId == _activeCohostUserId;
-                          return ListTile(
-                            leading: CircleAvatar(
-                              foregroundImage:
-                                  participant.image != null &&
-                                      participant.image!.isNotEmpty
-                                  ? NetworkImage(participant.image!)
-                                  : null,
-                              child: Text(
-                                participant.name.isEmpty
-                                    ? 'F'
-                                    : participant.name[0].toUpperCase(),
-                              ),
-                            ),
-                            title: Text(
-                              participant.name.isEmpty
-                                  ? 'Fameverse viewer'
-                                  : participant.name,
-                            ),
-                            subtitle: Text(
-                              active ? 'Co-hosting now' : 'Viewer',
-                            ),
-                            trailing: active
-                                ? TextButton(
-                                    onPressed: () {
-                                      Navigator.of(context).pop();
-                                      unawaited(_endCohost());
-                                    },
-                                    child: const Text('End'),
-                                  )
-                                : _activeCohostUserId == null &&
-                                      _pendingInviteUserId == null
-                                ? TextButton(
-                                    onPressed: () {
-                                      Navigator.of(context).pop();
-                                      unawaited(_inviteCohost(participant));
-                                    },
-                                    child: const Text('Invite'),
-                                  )
-                                : null,
-                          );
-                        },
-                      );
-                    },
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
+      call: call,
+      hostUserId: widget.room.hostUserId,
+      initialTaps: taps,
+      readTaps: () => _fameTaps,
     );
   }
 
@@ -1201,6 +1123,7 @@ class _NativeHostLiveScreenState extends State<NativeHostLiveScreen> {
               onProfile: _showProfileSheet,
               onRankings: () => unawaited(showNativeLiveRankings(context)),
               onViewers: call == null ? null : _showViewerSheet,
+              onTaps: call == null ? null : () => _showViewerSheet(taps: true),
               onClose: _ending || _confirmingEnd ? null : _confirmEndLive,
               onSend: _postComment,
               onMenu: _showFMenu,

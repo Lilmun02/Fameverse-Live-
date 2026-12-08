@@ -51,6 +51,7 @@ mixin _ViewerLayout on _ViewerStateBase {
                 onProfile: _showProfileSheet,
                 onRankings: () => unawaited(showNativeLiveRankings(context)),
                 onViewers: call == null ? null : _showViewerSheet,
+                onTaps: call == null ? null : () => _showViewerSheet(taps: true),
                 onClose: _leaving ? null : _leave,
                 onSend: _postComment,
                 onMenu: _showFMenu,

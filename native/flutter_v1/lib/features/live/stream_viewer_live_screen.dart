@@ -16,6 +16,7 @@ import 'native_live_rankings.dart';
 import 'native_live_stage.dart';
 import 'stream_live_shared.dart';
 import 'fv_owner_broadcast_overlay.dart';
+import 'fv_live_stats_sheet.dart';
 import 'fv_live_tap_sync.dart';
 import 'viewer_media_join.dart';
 
@@ -465,7 +466,7 @@ abstract class _ViewerStateBase extends State<NativeViewerLiveScreen>
   Future<void> _toggleCohostCamera();
   void _showProfileSheet();
   Future<void> _showCommentProfile(String userId);
-  void _showViewerSheet();
+  void _showViewerSheet({bool taps = false});
   void _showFMenu();
 }
 

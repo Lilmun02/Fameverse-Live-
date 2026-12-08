@@ -54,7 +54,8 @@ void main() {
                 keyboardVisible: keyboard,
                 onProfile: () => events.add('profile'),
                 onRankings: () => events.add('rankings'),
-                onViewers: null,
+                onViewers: () => events.add('views'),
+                onTaps: () => events.add('taps'),
                 onClose: () => events.add(isHost ? 'end' : 'leave'),
                 onSend: () => events.add('send'),
                 onMenu: () => events.add('menu'),
@@ -81,6 +82,8 @@ void main() {
       await tester.tap(find.byKey(const Key('broadcast-send-comment')));
       await tester.tap(find.byKey(const Key('viewer-live-rankings-button')));
       await tester.tap(find.text('Follow'));
+      await tester.tap(find.text('F 27'));
+      await tester.tap(find.text('—'));
       expect(events, [
         'leave',
         'menu',
@@ -89,6 +92,8 @@ void main() {
         'send',
         'rankings',
         'follow',
+        'taps',
+        'views',
       ]);
       expect(tester.takeException(), isNull);
 

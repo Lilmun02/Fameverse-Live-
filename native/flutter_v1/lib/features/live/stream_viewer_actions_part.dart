@@ -53,75 +53,15 @@ mixin _ViewerActions on _ViewerStateBase {
   }
 
   @override
-  void _showViewerSheet() {
+  void _showViewerSheet({bool taps = false}) {
     final call = _call;
     if (call == null) return;
-    showModalBottomSheet<void>(
+    showFvLiveStatsSheet(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: const Color(0xFF17101F),
-      builder: (context) => SafeArea(
-        child: SizedBox(
-          height: MediaQuery.sizeOf(context).height * .6,
-          child: Padding(
-            padding: const EdgeInsets.all(18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Viewers',
-                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
-                ),
-                const SizedBox(height: 12),
-                Expanded(
-                  child: PartialCallStateBuilder<List<CallParticipantState>>(
-                    call: call,
-                    selector: (state) => state.callParticipants,
-                    builder: (context, participants) {
-                      if (participants.isEmpty) {
-                        return const Center(child: Text('No viewers yet.'));
-                      }
-                      return ListView.separated(
-                        itemCount: participants.length,
-                        separatorBuilder: (_, __) => const Divider(height: 1),
-                        itemBuilder: (context, index) {
-                          final participant = participants[index];
-                          return ListTile(
-                            leading: CircleAvatar(
-                              foregroundImage:
-                                  participant.image != null &&
-                                      participant.image!.isNotEmpty
-                                  ? NetworkImage(participant.image!)
-                                  : null,
-                              child: Text(
-                                participant.name.isEmpty
-                                    ? 'F'
-                                    : participant.name[0].toUpperCase(),
-                              ),
-                            ),
-                            title: Text(
-                              participant.name.isEmpty
-                                  ? 'Fameverse viewer'
-                                  : participant.name,
-                            ),
-                            subtitle: Text(
-                              participant.userId == widget.room.hostUserId
-                                  ? 'Host'
-                                  : participant.userId == _activeCohostUserId
-                                  ? 'Co-host'
-                                  : 'Viewer',
-                            ),
-                          );
-                        },
-                      );
-                    },
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
+      call: call,
+      hostUserId: widget.room.hostUserId,
+      initialTaps: taps,
+      readTaps: () => _fameTaps,
     );
   }
 

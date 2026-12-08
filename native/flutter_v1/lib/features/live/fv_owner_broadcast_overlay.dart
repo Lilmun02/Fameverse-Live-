@@ -22,6 +22,7 @@ class FvOwnerBroadcastOverlay extends StatelessWidget {
     required this.onProfile,
     required this.onRankings,
     required this.onViewers,
+    this.onTaps,
     required this.onClose,
     required this.onSend,
     required this.onMenu,
@@ -45,6 +46,7 @@ class FvOwnerBroadcastOverlay extends StatelessWidget {
   final VoidCallback onProfile;
   final VoidCallback onRankings;
   final VoidCallback? onViewers;
+  final VoidCallback? onTaps;
   final VoidCallback? onClose;
   final VoidCallback onSend;
   final VoidCallback onMenu;
@@ -167,6 +169,7 @@ class FvOwnerBroadcastOverlay extends StatelessWidget {
                 _chip(
                   icon: Icons.local_fire_department_rounded,
                   label: 'F $fameTaps',
+                  onTap: onTaps,
                 ),
                 width: w * .32,
                 top: math.max(47.0, h * _position('taps').y / 100),
@@ -174,7 +177,11 @@ class FvOwnerBroadcastOverlay extends StatelessWidget {
               place(
                 'viewers',
                 call == null
-                    ? _chip(icon: Icons.visibility_rounded, label: '—')
+                    ? _chip(
+                        icon: Icons.visibility_rounded,
+                        label: '—',
+                        onTap: onViewers,
+                      )
                     : PartialCallStateBuilder<int>(
                         call: call!,
                         selector: (state) => state.callParticipants
@@ -255,7 +262,7 @@ class FvOwnerBroadcastOverlay extends StatelessWidget {
                   'rose',
                   _circle(
                     key: const Key('broadcast-rose-button'),
-                    icon: Icons.local_florist_rounded,
+                    rose: true,
                     size: actionSize,
                     color: const Color(0xFF332044),
                     tooltip: 'Rose gifts',
@@ -430,6 +437,7 @@ class FvOwnerBroadcastOverlay extends StatelessWidget {
     required String tooltip,
     required VoidCallback? onPressed,
     IconData? icon,
+    bool rose = false,
   }) {
     return SizedBox(
       width: size,
@@ -444,7 +452,9 @@ class FvOwnerBroadcastOverlay extends StatelessWidget {
           backgroundColor: color,
           foregroundColor: const Color(0xFFD4A0FF),
         ),
-        icon: icon == null
+        icon: rose
+            ? const Text('🌹', style: TextStyle(fontSize: 19))
+            : icon == null
             ? const Text(
                 'F',
                 style: TextStyle(
