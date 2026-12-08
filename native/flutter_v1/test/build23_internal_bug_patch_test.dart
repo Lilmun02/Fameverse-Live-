@@ -78,7 +78,9 @@ void main() {
       final source = _source('lib/features/live/stream_host_live_screen.dart');
 
       expect(source, isNot(contains('Icons.verified_rounded')));
-      final overlay = _source('lib/features/live/fv_owner_broadcast_overlay.dart');
+      final overlay = _source(
+        'lib/features/live/fv_owner_broadcast_overlay.dart',
+      );
       expect(overlay, isNot(contains('Icons.verified_rounded')));
       expect(source, contains('FvOwnerBroadcastOverlay('));
     });
