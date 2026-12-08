@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../data/fameverse_story_backend.dart';
+import '../../data/fv_daily_open_recorder.dart';
 import '../stories/creator_stories_screen.dart';
 import 'fv_profile_patch_icon.dart';
 
@@ -45,10 +46,15 @@ class _FvProfileStreakState extends State<FvProfileStreak>
   }
 
   Future<({int current, int best})?> _load() async {
+    final userId = widget.userId;
     try {
+      // Await any in-flight own-account daily open before reading the counter.
+      // Looking at another person's profile must never credit that person.
+      await fvDailyOpenRecorder.record(userId);
+      if (!mounted || widget.userId != userId) return null;
       final rows = await Supabase.instance.client.rpc(
         'get_profile_open_streak',
-        params: {'p_user_id': widget.userId},
+        params: {'p_user_id': userId},
       );
       if (rows is! List || rows.isEmpty || rows.first is! Map) return null;
       final row = rows.first as Map;

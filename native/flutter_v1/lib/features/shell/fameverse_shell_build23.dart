@@ -10,6 +10,7 @@ import '../../data/fameverse_creator_backend.dart';
 import '../../data/fameverse_live_backend.dart';
 import '../../data/fameverse_story_backend.dart';
 import '../../data/fv_policy_access.dart';
+import '../../data/fv_daily_open_recorder.dart';
 import '../profile/fv_profile_photo_picker.dart';
 import '../live/livekit_live_screen.dart';
 import '../live/native_camera_screen.dart';
@@ -85,6 +86,9 @@ class _FameverseBuild23ShellState extends State<FameverseBuild23Shell>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    if (widget.backend is SupabaseFameverseBackend) {
+      unawaited(fvDailyOpenRecorder.record(widget.identity.id));
+    }
     unawaited(_refreshAll());
     unawaited(_refreshRole().then((_) => _refreshBeta()));
     unawaited(_refreshStories());
@@ -103,6 +107,9 @@ class _FameverseBuild23ShellState extends State<FameverseBuild23Shell>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
+      if (widget.backend is SupabaseFameverseBackend) {
+        unawaited(fvDailyOpenRecorder.record(widget.identity.id));
+      }
       _startRoomRefreshTimer();
       if (_tab == 0 || _tab == 1) unawaited(_refreshRooms());
     } else {

@@ -1,0 +1,34 @@
+name: Native daily open streak validation
+on:
+  push:
+    branches: [repair/native-daily-open-streak-dec08]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: native/flutter_v1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Preserve protected native and backend files
+        run: |
+          git -C "$(git rev-parse --show-toplevel)" diff --exit-code bcf4224629d55b8f412bb2d10a92f7291a902345 HEAD -- . ':(exclude).github/workflows/native-daily-open-streak.yml' ':(exclude)native/flutter_v1/lib/features/shell/fameverse_shell_build23.dart' ':(exclude)native/flutter_v1/lib/features/profile/fv_profile_activity.dart' ':(exclude)native/flutter_v1/lib/data/fv_daily_open_recorder.dart' ':(exclude)native/flutter_v1/test/native_daily_open_recorder_test.dart'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter test --reporter expanded test/native_daily_open_recorder_test.dart
+      - run: flutter test --reporter expanded
+      - run: dart run tool/check_native_contract.dart
+      - run: flutter analyze
+      - name: Strict formatting
+        run: |
+          dart format lib test tool
+          git diff --exit-code -- lib test tool
