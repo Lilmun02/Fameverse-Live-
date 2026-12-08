@@ -436,6 +436,142 @@ workflows:
           fi
 
 
+  shorebird-android-combined-live-gift-recovery-dec08:
+    name: Fameverse Android - Gift Accuracy and Live Recovery Validate and Stage
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    working_directory: native/flutter_v1
+
+    # One owner-run build: fail-closed validation then private staging only. No store upload or database changes.
+    environment:
+      flutter: 3.47.9
+      android_signing:
+        - fameverse_android
+      groups:
+        - shorebird
+      vars:
+        FAMEVERSE_OTA_STAGE: "android-dry-run"
+        FAMEVERSE_APP_NAME: "Fameverse"
+
+    scripts:
+      - name: Enforce owner-run source and credential gate
+        script: |
+          set -euo pipefail
+          if [ "${CM_TRIGGER_SOURCE:-}" != "api" ]; then
+            echo "BLOCKED: owner must manually authorize and run private staging publish."
+            exit 1
+          fi
+          if [ "${CM_BRANCH:-}" != "repair/combined-live-gift-recovery-dec08" ]; then
+            echo "BLOCKED: unapproved source branch."
+            exit 1
+          fi
+          : "${CM_COMMIT:?BLOCKED: source commit is missing}"
+          if [ "$(git rev-parse HEAD)" != "$CM_COMMIT" ]; then
+            echo "BLOCKED: mismatched GitHub source SHA."
+            exit 1
+          fi
+          if [ -z "${SHOREBIRD_TOKEN:-}" ]; then
+            echo "BLOCKED: secure Shorebird token is missing."
+            exit 1
+          fi
+          git -C "$(git rev-parse --show-toplevel)" diff --exit-code 6eda59194ce19e3d0c79ecd0ad1922579c3715f4 HEAD -- . ':(exclude)codemagic.yaml'
+          grep -Fxq 'name: fameverse_live' pubspec.yaml
+          grep -Fxq 'app_id: ea33cadb-6ccd-4491-af48-6a617223a462' shorebird.yaml
+          grep -Fxq '    - shorebird.yaml' pubspec.yaml
+          echo "Exact gift accuracy and live recovery source verified (secret value not logged)."
+
+      - name: Generate locked Android shell and run native checks
+        script: |
+          set -euo pipefail
+          bash tool/bootstrap_shorebird_android.sh
+          flutter pub get --enforce-lockfile
+          dart format --output=none --set-exit-if-changed lib test tool
+          dart run tool/check_native_contract.dart
+          flutter analyze
+          flutter test --reporter expanded test/gift_playback_accuracy_test.dart test/live_recovery_heartbeat_test.dart test/owner_broadcast_overlay_test.dart test/fv_gift_broadcast_ack_test.dart test/gift_rendering_context_test.dart test/host_viewer_arrival_contract_test.dart test/combined_live_batch2_test.dart test/fullscreen_live_feed_contract_test.dart test/live_profile_rankings_contract_test.dart test/owner_host_gift_tray_contract_test.dart test/build47_live_keyboard_layout_contract_test.dart test/android_viewer_media_test.dart test/fv_live_tap_sync_test.dart
+          flutter test --reporter expanded
+          git diff --exit-code HEAD -- lib test tool pubspec.lock
+
+      - name: Install Shorebird CLI
+        script: |
+          set -euo pipefail
+          curl -fsSL https://shorebird.dev/install.sh | bash
+          echo "PATH=$HOME/.shorebird/bin:$PATH" >> "$CM_ENV"
+
+      - name: Configure persistent Android upload signing
+        script: |
+          set -euo pipefail
+          : "${CM_KEYSTORE_PATH:?Missing keystore}"
+          : "${CM_KEYSTORE_PASSWORD:?Missing store password}"
+          : "${CM_KEY_ALIAS:?Missing alias}"
+          : "${CM_KEY_PASSWORD:?Missing key password}"
+          test -s "$CM_KEYSTORE_PATH"
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/app/build.gradle.kts")
+          s = p.read_text()
+          old = 'signingConfig = signingConfigs.getByName("debug")'
+          assert s.count(old) == 1, "Unexpected generated signing configuration"
+          assert s.count("    buildTypes {") == 1
+          s = s.replace("    buildTypes {", """    signingConfigs {
+                  create("release") {
+                      storeFile = file(System.getenv("CM_KEYSTORE_PATH"))
+                      storePassword = System.getenv("CM_KEYSTORE_PASSWORD")
+                      keyAlias = System.getenv("CM_KEY_ALIAS")
+                      keyPassword = System.getenv("CM_KEY_PASSWORD")
+                  }
+              }
+              buildTypes {""").replace(old, 'signingConfig = signingConfigs.getByName("release")')
+          p.write_text(s)
+          PY
+
+      - name: Bound Android Gradle memory on the M2 builder
+        script: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/gradle.properties")
+          settings = {
+              "org.gradle.jvmargs": "-Xmx3g -XX:MaxMetaspaceSize=1g -XX:ReservedCodeCacheSize=256m -Dfile.encoding=UTF-8",
+              "org.gradle.workers.max": "2",
+              "org.gradle.parallel": "false",
+              "org.gradle.daemon": "false",
+              "kotlin.compiler.execution.strategy": "in-process",
+          }
+          lines = p.read_text().splitlines()
+          print("Original Gradle JVM settings:", [x for x in lines if x.startswith("org.gradle.jvmargs=")])
+          lines = [x for x in lines if x.split("=", 1)[0] not in settings]
+          lines.extend(f"{k}={v}" for k, v in settings.items())
+          p.write_text("\n".join(lines) + "\n")
+          for k, v in settings.items():
+              assert p.read_text().splitlines().count(f"{k}={v}") == 1
+          print("Builder-only Gradle memory limits verified.")
+          PY
+          sysctl -n hw.memsize
+          java -version
+          df -h .
+          git diff --exit-code HEAD -- lib test tool pubspec.lock
+
+      - name: Publish validated Android gift accuracy and live recovery to staging only
+        script: |
+          set -euo pipefail
+          shorebird --version
+          shorebird patches list --release-version 0.2.0+48
+          if shorebird patch android --release-version=0.2.0+48 --track=staging --verbose \
+            --build-number=48 \
+            --dart-define=FAMEVERSE_BUILD_FAMILY=48 \
+            --dart-define=FAMEVERSE_SOURCE_SHA=326bce72fe3c0ed165784be757775c81ddb8f915 \
+            --dart-define=FAMEVERSE_PRIVATE_OTA=true; then
+            echo "Shorebird staging patch command succeeded."
+          else
+            status=$?
+            echo "Shorebird patch command failed with exit status $status."
+            echo "Check the existing patch list before any retry."
+            shorebird patches list --release-version 0.2.0+48 || true
+            exit "$status"
+          fi
+
+
   shorebird-android-fametaps-sync-dec06:
     name: Fameverse Android - FameTaps Validate and Stage
     instance_type: mac_mini_m2
