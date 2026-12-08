@@ -93,7 +93,8 @@ mixin _ViewerActions on _ViewerStateBase {
       if (currentRoom == null) {
         final backend = widget.backend;
         if (backend is FvLiveRoomRecoveryBackend) {
-          final availability = await backend
+          final recoveryBackend = backend as FvLiveRoomRecoveryBackend;
+          final availability = await recoveryBackend
               .checkLiveRoomForRecovery(
                 roomId: widget.room.id,
                 hostUserId: widget.room.hostUserId,
