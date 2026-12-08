@@ -1,0 +1,34 @@
+name: Live recovery heartbeat validation
+on:
+  push:
+    branches: [repair/live-recovery-heartbeat-dec08]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: native/flutter_v1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Preserve unrelated source and protected backend
+        run: |
+          git -C "$(git rev-parse --show-toplevel)" diff --exit-code bcf4224629d55b8f412bb2d10a92f7291a902345 HEAD -- . ':(exclude).github/workflows/live-recovery-heartbeat.yml' ':(exclude)native/flutter_v1/lib/data/fameverse_backend.dart' ':(exclude)native/flutter_v1/lib/features/live/stream_viewer_actions_part.dart' ':(exclude)native/flutter_v1/test/live_recovery_heartbeat_test.dart'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter test --reporter expanded test/live_recovery_heartbeat_test.dart test/combined_live_batch2_test.dart test/android_viewer_media_test.dart test/fullscreen_live_feed_contract_test.dart test/fv_live_tap_sync_test.dart
+      - run: flutter test --reporter expanded
+      - run: dart run tool/check_native_contract.dart
+      - run: flutter analyze
+      - name: Strict formatting
+        run: |
+          dart format lib test tool
+          git diff --exit-code -- lib test tool
