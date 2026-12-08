@@ -1,0 +1,114 @@
+name: Batch 2 Build 48 Material font binary parity
+on:
+  push:
+    branches: [diagnostic/batch2-material-font-parity]
+permissions:
+  contents: read
+jobs:
+  font:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: release-source
+            ref: 326bce72fe3c0ed165784be757775c81ddb8f915
+          - label: batch2-candidate
+            ref: 6ff639c3b451faa3770f197a2c7746c062de546c
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: native/flutter_v1
+    env:
+      FAMEVERSE_OTA_STAGE: android-dry-run
+      FAMEVERSE_APP_NAME: Fameverse
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+      - name: Require exact source revision
+        run: test "$(git rev-parse HEAD)" = "${{ matrix.ref }}"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+          channel: stable
+          cache: true
+      - name: Install launcher rasterizer
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y librsvg2-bin
+      - name: Generate native shell and install locked dependencies
+        run: |
+          set -euo pipefail
+          bash tool/bootstrap_shorebird_android.sh
+          flutter pub get --enforce-lockfile
+      - name: Bound Gradle memory using validated settings
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/gradle.properties")
+          settings = {
+              "org.gradle.jvmargs": "-Xmx3g -XX:MaxMetaspaceSize=1g -XX:ReservedCodeCacheSize=256m -Dfile.encoding=UTF-8",
+              "org.gradle.workers.max": "2",
+              "org.gradle.parallel": "false",
+              "org.gradle.daemon": "false",
+              "kotlin.compiler.execution.strategy": "in-process",
+          }
+          lines = [x for x in p.read_text().splitlines() if x.split("=", 1)[0] not in settings]
+          lines.extend(f"{k}={v}" for k, v in settings.items())
+          p.write_text("\n".join(lines) + "\n")
+          PY
+      - name: Build release bundle for font comparison only
+        run: |
+          set -euo pipefail
+          flutter build appbundle --release --build-number=48 \
+            --dart-define=FAMEVERSE_BUILD_FAMILY=48 \
+            --dart-define=FAMEVERSE_SOURCE_SHA=326bce72fe3c0ed165784be757775c81ddb8f915 \
+            --dart-define=FAMEVERSE_PRIVATE_OTA=true
+      - name: Record only font digest and codepoint inventory
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/font-audit"
+          "$RUNNER_TEMP/font-audit/bin/pip" install fonttools
+          "$RUNNER_TEMP/font-audit/bin/python" - <<'PY'
+          import hashlib, io, json, os, zipfile
+          from pathlib import Path
+          from fontTools.ttLib import TTFont
+          with zipfile.ZipFile("build/app/outputs/bundle/release/app-release.aab") as z:
+              data = z.read("base/assets/flutter_assets/fonts/MaterialIcons-Regular.otf")
+          font = TTFont(io.BytesIO(data))
+          result = {
+              "sha256": hashlib.sha256(data).hexdigest(),
+              "size": len(data),
+              "codepoints": sorted(font.getBestCmap()),
+          }
+          print(json.dumps(result, indent=2))
+          Path(os.environ["RUNNER_TEMP"], "font-manifest.json").write_text(json.dumps(result))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: font-manifest-${{ matrix.label }}
+          path: ${{ runner.temp }}/font-manifest.json
+          retention-days: 2
+  compare:
+    needs: font
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: font-manifest-*
+          path: manifests
+      - name: Require byte-identical reconstructed release font
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          old = json.loads(Path("manifests/font-manifest-release-source/font-manifest.json").read_text())
+          new = json.loads(Path("manifests/font-manifest-batch2-candidate/font-manifest.json").read_text())
+          print("Release font SHA256:", old["sha256"])
+          print("Candidate font SHA256:", new["sha256"])
+          print("Missing codepoints:", sorted(set(old["codepoints"]) - set(new["codepoints"])))
+          print("New codepoints:", sorted(set(new["codepoints"]) - set(old["codepoints"])))
+          assert old == new, "Reconstructed release font and candidate differ"
+          print("PASS: reconstructed release Material font is byte-identical.")
+          PY
