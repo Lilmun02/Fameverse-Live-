@@ -1,0 +1,25 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {fileURLToPath} from 'node:url';
+import {createServer} from 'vite';
+const {chromium}=createRequire(import.meta.url)('playwright');
+
+test('own and public profiles show the two approved social counts in order',async(t)=>{
+  const server=await createServer({configFile:fileURLToPath(new URL('../fixtures/vite.visual.config.mjs',import.meta.url)),logLevel:'error'});
+  await server.listen();t.after(()=>server.close());
+  const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium'});
+  t.after(()=>browser.close());
+  const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,serviceWorkers:'block'});
+  await context.route('https://**/*',route=>route.abort());
+  const page=await context.newPage();
+  for(const view of ['profile-own','profile-public']){
+    await page.goto(server.resolvedUrls.local[0].replace(/\/$/,'')+'/test/fixtures/live-layout.html?view='+view);
+    await page.locator('.native-stats').waitFor();
+    assert.deepEqual(await page.locator('.native-stats small').allTextContents(),['Following','Followers']);
+    assert.deepEqual(await page.locator('.native-stats strong').allTextContents(),['7','12']);
+    assert.equal(await page.getByText('Friends',{exact:true}).count(),0);
+    assert.equal(await page.getByText('User ID',{exact:true}).count(),0);
+    assert.ok(await page.locator('.native-stats').evaluate(el=>el.scrollWidth<=el.clientWidth));
+  }
+});

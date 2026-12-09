@@ -19,3 +19,12 @@ test('connection stats use distinct real follower and following IDs',async()=>{
   const client={auth:{getSession:async()=>({data:{session}})},from:()=>({select:column=>({eq:()=>({order:()=>({range:()=>({abortSignal:async()=>({data:(column==='follower_id'?['b','c']:['b','d','e']).map(id=>({[column]:id}))})})})})})})};
   assert.deepEqual(await createCommunityData(client,'a').connections('b',new AbortController().signal),{followers:2,following:3,friends:1});
 });
+
+test('approved public and own profile show Following then Followers without Friends or public user ID',async()=>{
+  const {readFileSync}=await import('node:fs');
+  const source=readFileSync(new URL('../src/native-profile.jsx',import.meta.url),'utf8');
+  assert.match(source,/\[\['following','Following'\],\['followers','Followers'\]\]/);
+  assert.doesNotMatch(source,/\['friends','Friends'\]|User ID/);
+  const css=readFileSync(new URL('../src/community.css',import.meta.url),'utf8');
+  assert.match(css,/\.native-stats \{[^}]*repeat\(2,minmax\(0,1fr\)\)/);
+});
