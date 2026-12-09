@@ -51,12 +51,27 @@ test('isolated mobile Live components preserve responsive header, stage and call
       assert.ok(layout.nameScroll>layout.nameWidth,'long names truncate');
       assert.ok(layout.identity.right<=layout.count.left&&layout.count.right<=layout.exit.left,'top controls do not overlap');
       assert.ok(layout.heartInside&&layout.heart.y>=layout.name.bottom&&layout.heart.bottom<=layout.identity.bottom,'heart is below the name inside the bubble');
-      assert.equal(await page.locator('.fv-live-count svg[aria-hidden="true"]').count(),1,'viewer count includes an icon');
+      assert.equal(await page.locator('.fv-live-count svg[data-symbol="human"]').count(),1,'viewer count uses a human symbol');
       assert.equal(layout.exit.right<=width,true,'exit stays on screen');
       assert.equal(layout.canvas.width,width,'stage fills the viewport');
       assert.equal(layout.scrollWidth<=layout.innerWidth,true,'no horizontal overflow');
       assert.equal(await page.getByLabel('Viewers').innerText(),'42');
       assert.match(await page.getByLabel('Hearts').innerText(),/137/);
+      if(view!=='host'){
+        assert.equal(await page.locator('.fv-live-count-divider').count(),1);
+        assert.match(await page.getByRole('button',{name:'FameTaps',exact:true}).innerText(),/137/);
+        await page.getByRole('button',{name:'Viewers',exact:true}).click();
+        const panel=page.getByRole('dialog',{name:'Live activity'});
+        await panel.waitFor();
+        assert.equal(await panel.locator('.fv-live-activity-value strong').innerText(),'42');
+        await panel.getByRole('button',{name:'FameTaps',exact:true}).click();
+        assert.equal(await panel.locator('.fv-live-activity-value strong').innerText(),'137');
+        await panel.getByRole('button',{name:'Close live activity'}).click();
+        assert.equal(await panel.count(),0);
+      }else{
+        assert.equal(await page.locator('.fv-live-count-divider').count(),0);
+        assert.equal(await page.getByRole('button',{name:'FameTaps',exact:true}).count(),0);
+      }
       assert.equal(await page.locator('.fv-live-chat form button').count(),0,'no separate send control');
       assert.equal(await page.getByLabel('Comment',{exact:true}).getAttribute('enterkeyhint'),'send');
       if(view!=='cohost'){
