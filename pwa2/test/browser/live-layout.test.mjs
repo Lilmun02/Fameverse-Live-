@@ -78,6 +78,8 @@ test('isolated mobile Live components preserve responsive header, stage and call
       if(width===390){
         await page.screenshot({path:output+'/'+view+'.png'});
         if(view==='host'){
+          assert.equal(await page.getByRole('button',{name:'Open FameTaps'}).count(),0);
+          assert.equal(await page.getByRole('dialog',{name:'Live activity'}).count(),0);
           await page.getByLabel('Live controls').click();
           assert.equal(await page.getByRole('button',{name:'Flip camera'}).count(),1);
           await page.screenshot({path:output+'/f-menu.png'});
@@ -87,6 +89,17 @@ test('isolated mobile Live components preserve responsive header, stage and call
           await page.getByRole('button',{name:'Cancel'}).click();
         }
         if(view==='viewer'){
+          await page.getByRole('button',{name:'Open FameTaps'}).click();
+          const panel=page.getByRole('dialog',{name:'Live activity'});
+          await panel.waitFor();
+          assert.match(await panel.getByLabel('Total FameTaps').innerText(),/137/);
+          await panel.getByRole('button',{name:'Viewers',exact:true}).click();
+          assert.match(await panel.getByLabel('Current viewers').innerText(),/42/);
+          await panel.getByRole('button',{name:'Close live activity'}).click();
+          await page.getByRole('button',{name:'Open viewer count'}).click();
+          assert.match(await panel.getByLabel('Current viewers').innerText(),/42/);
+          await page.keyboard.press('Escape');
+          await panel.waitFor({state:'hidden'});
           assert.equal(await page.getByRole('button',{name:'Follow',exact:true}).count(),1);
           await page.getByRole('button',{name:'Follow',exact:true}).click();
           await page.getByRole('button',{name:'Following',exact:true}).waitFor();

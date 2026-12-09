@@ -21,3 +21,23 @@
 .fv-live-follow {width:auto;flex-shrink:0;background:#7939b8;border-radius:999px;min-height:28px;padding:4px 8px;font-size:11px;text-decoration:none;}
 .fv-live-hearts {max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#c98bff;font-size:12px;font-weight:800;line-height:1.2;text-shadow:0 1px 4px black;pointer-events:none;}
 .fv-live-feedback {position:absolute;bottom:calc(100px + var(--fv-live-keyboard-offset,0px));left:12px;right:12px;z-index:4;background:#291729;border-radius:8px;padding:8px;}
+
+/* Shared pill, independent counters; viewer-only right-side dialog. */
+.fv-live-split {flex:0 1 auto;border-radius:999px;background:#0009;padding:3px 4px;gap:3px;overflow:visible;}
+.fv-live-split button {display:flex;align-items:center;gap:3px;min-width:0;width:auto;min-height:30px;padding:3px 4px;background:transparent;font-size:12px;}
+.fv-live-split button b {color:#c98bff;}
+.fv-live-split button span {max-width:8ch;overflow:hidden;text-overflow:ellipsis;}
+.fv-live-counter-divider {width:1px;height:18px;flex:0 0 1px;background:#ffffff70;}
+.fv-live-counter-panel {position:fixed;inset:0 0 0 auto;margin:0;width:min(86vw,360px);max-width:100vw;height:100dvh;max-height:100dvh;border:0;background:#17101f;color:#fff;padding:max(18px,env(safe-area-inset-top)) 14px max(18px,env(safe-area-inset-bottom));}
+.fv-live-counter-panel[open] {animation:fv-counter-slide .18s ease-out;}
+.fv-live-counter-panel::backdrop {background:#0006;}
+.fv-live-counter-panel header {display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.fv-live-counter-panel header button {width:36px;min-height:36px;padding:0;background:transparent;font-size:24px;}
+.fv-live-counter-pages {display:flex;gap:6px;margin:18px 0;}
+.fv-live-counter-pages button {min-width:0;min-height:40px;padding:6px;background:#30223a;font-size:13px;}
+.fv-live-counter-pages button[aria-pressed=true] {background:#7939b8;}
+.fv-live-counter-panel section {display:grid;gap:8px;}
+.fv-live-counter-panel section strong {font-size:30px;}
+@keyframes fv-counter-slide {from{transform:translateX(100%)}to{transform:translateX(0)}}
+@media(prefers-reduced-motion:reduce){.fv-live-counter-panel[open]{animation:none;}}
+@media(max-width:360px){.fv-live-header{gap:4px;left:6px;right:6px;}.fv-live-identity{padding:4px;gap:3px;flex:1 1 auto;}.fv-live-split button{font-size:11px;padding:2px;}.fv-live-split button span{max-width:6ch;}.fv-live-follow{padding:4px;font-size:10px;}}
