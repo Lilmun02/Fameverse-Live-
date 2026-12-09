@@ -53,6 +53,16 @@ export function createCommunityData(client, userId) {
   return {
     connections,
     relationship,
+    async recordAppOpen(signal){
+      return read(()=>client.rpc('record_daily_open_v2'),signal);
+    },
+    async profileStreak(id,signal){
+      const rows=await read(()=>client.rpc('get_profile_open_streak_v2',{p_user_id:id}),signal);
+      const row=Array.isArray(rows)&&rows.length===1?rows[0]:null;
+      const current=validCount(row?.current_days),best=validCount(row?.best_days);
+      if(current===null||best===null||best<current)throw Error('Streak unavailable');
+      return {current,best};
+    },
     async ownConnections(id,kind,offset,signal){
       if(id!==userId||!['following','followers'].includes(kind)||!Number.isSafeInteger(offset)||offset<0||offset>100000)throw Error('Private connection list');
       const column=kind==='following'?'following_id':'follower_id';

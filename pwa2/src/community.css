@@ -171,3 +171,9 @@ body:has(.community-app) { padding: 0; }
 .fv-private-connection img {width:40px;height:40px;border-radius:50%;object-fit:cover;}
 .fv-private-connection span {display:grid;gap:4px;}
 .fv-private-connection small {color:#c2b5d0;}
+
+.fv-profile-streak {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:0 0 18px;padding:10px 0;text-align:center;}
+.fv-profile-streak div {display:grid;gap:4px;border-right:1px solid #32263a;}
+.fv-profile-streak div:last-child {border:0;}
+.fv-profile-streak strong {color:#c98bff;font-size:21px;font-weight:900;}
+.fv-profile-streak small {font-size:12px;color:#d9cce6;}

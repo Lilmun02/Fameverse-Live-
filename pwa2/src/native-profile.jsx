@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useRef } from 'react';
 import {PrivateConnections} from './private-connections.jsx';
+import {ProfileStreak} from './profile-streak.jsx';
 
 function Avatar({ profile }) {
   const [failed,setFailed]=useState(false);
@@ -22,7 +23,7 @@ function EditProfile({ profile, busy, onCancel, onSave }) {
     <button disabled={busy}>{busy?'Saving…':'Save profile'}</button><button type="button" disabled={busy} className="community-link" onClick={onCancel}>Cancel</button>
   </form>;
 }
-export function NativeProfile({ data, id, own, onInbox, onSettings }) {
+export function NativeProfile({ data, id, own, onInbox, onSettings, openRevision=0 }) {
   const [state,setState]=useState({loading:true});
   const [revision,setRevision]=useState(0);
   const [recognition,setRecognition]=useState(null);
@@ -65,6 +66,7 @@ export function NativeProfile({ data, id, own, onInbox, onSettings }) {
       <div className={'native-hero'+(own?'':' public')+(recognition?.owner?' owner':'')}><div className="native-banner">{own&&<small>{recognition?.owner?'OWNER PREMIUM PROFILE':'YOUR FAMEVERSE'}</small>}</div><Avatar key={p.id+String(p.avatar)} profile={p}/></div>
       <div className="native-identity"><div className="fv-profile-name"><h2>{p.name}</h2>{recognition?.appreciation&&<AppreciationMark/>}{recognition?.owner?<span className="fv-owner-mark" aria-label="Owner">♛</span>:recognition?.verified?<span className="fv-verified-mark" aria-label="Verified">✓</span>:null}</div><p className="muted">{p.username?'@'+p.username:''}</p>{recognition?.pioneer&&<span className="fv-pioneer">✦ VERSE PIONEER</span>}{recognition?.owner&&<p className="fv-owner-label">FAMEVERSE OWNER • PREMIUM</p>}<p>{['admin - owner','admin-owner'].includes(p.bio.trim().toLowerCase())?'':p.bio||(own?'Add a bio and tell Fameverse who you are.':'')}</p></div>
       <div className="native-stats">{[['following','Following'],['followers','Followers']].map(([key,label])=><div key={key}>{own?<button type="button" aria-label={'Open '+label} onClick={()=>setConnectionsOpen(key)}><strong>{state.stats?.[key]??'—'}</strong><small>{label}</small></button>:<><strong>{state.stats?.[key]??'—'}</strong><small>{label}</small></>}</div>)}</div>
+      <ProfileStreak data={data} id={id} revision={openRevision}/>
       {own&&connectionsOpen&&<PrivateConnections key={id+connectionsOpen} data={data} id={id} kind={connectionsOpen} onClose={()=>setConnectionsOpen(null)}/>}
       {state.stats===null&&<button className="community-refresh" onClick={()=>setRevision(n=>n+1)}>Retry social counts</button>}
       {own&&state.accepted&&!editing&&<button className="native-primary" onClick={()=>setEditing(true)}>Edit profile</button>}

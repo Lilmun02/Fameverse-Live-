@@ -18,6 +18,11 @@ test('own and public profiles show the two approved social counts in order',asyn
     await page.locator('.native-stats').waitFor();
     assert.deepEqual(await page.locator('.native-stats small').allTextContents(),['Following','Followers']);
     assert.deepEqual(await page.locator('.native-stats strong').allTextContents(),['7','12']);
+    const streak=page.locator('.fv-profile-streak');
+    await streak.getByText('12',{exact:true}).waitFor();
+    assert.deepEqual(await streak.locator('small').allTextContents(),['Streak','Best']);
+    assert.deepEqual(await streak.locator('strong').allTextContents(),['5','12']);
+    assert.doesNotMatch(await streak.innerText(),/days/i);
     assert.equal(await page.getByText('Friends',{exact:true}).count(),0);
     assert.equal(await page.getByText('User ID',{exact:true}).count(),0);
     assert.ok(await page.locator('.native-stats').evaluate(el=>el.scrollWidth<=el.clientWidth));
