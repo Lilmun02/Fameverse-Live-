@@ -1,5 +1,5 @@
 import React, { lazy, Suspense, useEffect, useMemo, useState } from 'react';
-import {liveLaneIds,adjacentLiveRoom} from './live-feed.mjs';
+import {liveLaneIds,adjacentLiveRoom,selectHomeLiveLane} from './live-feed.mjs';
 import {LiveErrorBoundary} from './live-error-boundary.jsx';
 import { createCommunityData } from './community-data.mjs';
 import './community.css';
@@ -122,7 +122,7 @@ function HomeTopBar({data,userId,onProfile}) {
     <button type="button" aria-label="Open profile" onClick={onProfile}>{profile?<Avatar key={profile.id+String(profile.avatar)} profile={profile}/>:<NavIcon name="profile"/>}</button>
   </header>;
 }
-function Home({data,userId,onOpen,onWatch,onDiscover,onProfile}) {
+export function Home({data,userId,onOpen,onWatch,onDiscover,onProfile}) {
   const [feed,setFeed]=useState('Live Feed'),[lane,setLane]=useState('For You'),[story,setStory]=useState(null);
   const [composer,setComposer]=useState(false),[storyRevision,setStoryRevision]=useState(0);
   const [canPost,setCanPost]=useState(false);
@@ -151,14 +151,10 @@ function Home({data,userId,onOpen,onWatch,onDiscover,onProfile}) {
       </>;
     }}</DataPanel>
     {feed==='Live Feed'&&<DataPanel key={homeRevision} load={load} showRefresh={false}>{({rooms,creators,following})=>{
-      const counts=new Map(creators.map(p=>[p.id,p.followerCount]));
-      const ranked=rooms.filter(room=>lane!=='Following'||following.has(room.host.id)).sort((a,b)=>{
-        const score=r=>lane==='Rising'?(r.taps??0)+(counts.has(r.host.id)&&counts.get(r.host.id)<1000?60:0):Math.min(r.taps??0,120)+(following.has(r.host.id)?90:0)+(counts.has(r.host.id)&&counts.get(r.host.id)<1000?18:0);
-        return score(b)-score(a);
-      });
+      const ranked=selectHomeLiveLane({rooms,creators,following,lane});
       return <>
         <div className="native-home-section"><small>LIVE NOW</small><h1>Happening right now</h1></div>
-        {rooms.length?<div className="fv-home-rail">{rooms.map(room=><button type="button" key={room.id} className="fv-home-bubble" onClick={()=>onWatch(room,rooms)}><Avatar profile={room.host}/><span className="live-indicator">LIVE</span><small>{room.host.name}</small></button>)}</div>:<div className="community-message"><strong>Nobody is live yet</strong><p>Creators will appear here as soon as they go live.</p></div>}
+        {ranked.length?<div className="fv-home-rail">{ranked.map(room=><button type="button" key={room.id} className="fv-home-bubble" onClick={()=>onWatch(room,ranked)}><Avatar profile={room.host}/><span className="live-indicator">LIVE</span><small>{room.host.name}</small></button>)}</div>:<div className="community-message"><strong>{lane==='Following'?'Nobody you follow is live':'Nobody is live yet'}</strong><p>Creators will appear here as soon as they go live.</p></div>}
         <div className="fv-home-lanes" role="group" aria-label="Live recommendations">{['For You','Following','Rising'].map(label=><button type="button" key={label} aria-pressed={lane===label} onClick={()=>setLane(label)}>{label}</button>)}</div>
         {ranked.length?<RoomList rooms={ranked.slice(0,8)} onOpen={onOpen} onWatch={room=>onWatch(room,ranked)}/>:<div className="community-message"><strong>{lane==='Following'?'Nobody you follow is live':'No recommendations yet'}</strong><p>Try another feed or discover more creators.</p></div>}
         <div className="fv-home-section-row"><div className="native-home-section"><small>DISCOVER PEOPLE</small><h2>Creators to know</h2></div><button type="button" onClick={onDiscover}>See more</button></div>

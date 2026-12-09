@@ -18,3 +18,12 @@ export function adjacentLiveRoom({lane,currentId,direction,activeRooms,userId}){
   }
   return null;
 }
+
+// One selected lane drives both Home entry points and in-live swipe navigation.
+export function selectHomeLiveLane({rooms,creators,following,lane}){
+  const counts=new Map(creators.map(p=>[p.id,p.followerCount]));
+  return rooms.filter(room=>lane!=='Following'||following.has(room.host.id)).sort((a,b)=>{
+    const score=r=>lane==='Rising'?(r.taps??0)+(counts.has(r.host.id)&&counts.get(r.host.id)<1000?60:0):Math.min(r.taps??0,120)+(following.has(r.host.id)?90:0)+(counts.has(r.host.id)&&counts.get(r.host.id)<1000?18:0);
+    return score(b)-score(a);
+  });
+}
