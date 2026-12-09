@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
+import {PrivateConnections} from './private-connections.jsx';
 
 function Avatar({ profile }) {
   const [failed,setFailed]=useState(false);
@@ -26,6 +27,8 @@ export function NativeProfile({ data, id, own, onInbox, onSettings }) {
   const [revision,setRevision]=useState(0);
   const [recognition,setRecognition]=useState(null);
   useEffect(()=>{const controller=new AbortController();setRecognition(null);data.profileRecognition(id,controller.signal).then(value=>{if(!controller.signal.aborted)setRecognition(value);},()=>{});return()=>controller.abort();},[data,id,revision]);
+  const [connectionsOpen,setConnectionsOpen]=useState(null);
+  useEffect(()=>setConnectionsOpen(null),[id,own]);
   const [editing,setEditing]=useState(false);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState('');
@@ -61,7 +64,8 @@ export function NativeProfile({ data, id, own, onInbox, onSettings }) {
     {state.loading?<p role="status">Loading profile…</p>:state.error?<div role="alert" className="community-message">Profile unavailable.<button onClick={()=>setRevision(n=>n+1)}>Retry</button></div>:<>
       <div className={'native-hero'+(own?'':' public')+(recognition?.owner?' owner':'')}><div className="native-banner">{own&&<small>{recognition?.owner?'OWNER PREMIUM PROFILE':'YOUR FAMEVERSE'}</small>}</div><Avatar key={p.id+String(p.avatar)} profile={p}/></div>
       <div className="native-identity"><div className="fv-profile-name"><h2>{p.name}</h2>{recognition?.appreciation&&<AppreciationMark/>}{recognition?.owner?<span className="fv-owner-mark" aria-label="Owner">♛</span>:recognition?.verified?<span className="fv-verified-mark" aria-label="Verified">✓</span>:null}</div><p className="muted">{p.username?'@'+p.username:''}</p>{recognition?.pioneer&&<span className="fv-pioneer">✦ VERSE PIONEER</span>}{recognition?.owner&&<p className="fv-owner-label">FAMEVERSE OWNER • PREMIUM</p>}<p>{['admin - owner','admin-owner'].includes(p.bio.trim().toLowerCase())?'':p.bio||(own?'Add a bio and tell Fameverse who you are.':'')}</p></div>
-      <div className="native-stats">{[['following','Following'],['followers','Followers']].map(([key,label])=><div key={key}><strong>{state.stats?.[key]??'—'}</strong><small>{label}</small></div>)}</div>
+      <div className="native-stats">{[['following','Following'],['followers','Followers']].map(([key,label])=><div key={key}>{own?<button type="button" aria-label={'Open '+label} onClick={()=>setConnectionsOpen(key)}><strong>{state.stats?.[key]??'—'}</strong><small>{label}</small></button>:<><strong>{state.stats?.[key]??'—'}</strong><small>{label}</small></>}</div>)}</div>
+      {own&&connectionsOpen&&<PrivateConnections key={id+connectionsOpen} data={data} id={id} kind={connectionsOpen} onClose={()=>setConnectionsOpen(null)}/>}
       {state.stats===null&&<button className="community-refresh" onClick={()=>setRevision(n=>n+1)}>Retry social counts</button>}
       {own&&state.accepted&&!editing&&<button className="native-primary" onClick={()=>setEditing(true)}>Edit profile</button>}
       {own&&editing&&<EditProfile profile={p} busy={busy} onCancel={()=>setEditing(false)} onSave={act}/>}

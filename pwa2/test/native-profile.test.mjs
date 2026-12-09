@@ -28,3 +28,21 @@ test('approved public and own profile show Following then Followers without Frie
   const css=readFileSync(new URL('../src/community.css',import.meta.url),'utf8');
   assert.match(css,/\.native-stats \{[^}]*repeat\(2,minmax\(0,1fr\)\)/);
 });
+
+test('private list fails closed for other profiles and invalid directions before any data access',async()=>{
+  const service=createCommunityData({},'a');
+  const signal=new AbortController().signal;
+  await assert.rejects(service.ownConnections('b','followers',0,signal),/Private connection list/);
+  await assert.rejects(service.ownConnections('a','friends',0,signal),/Private connection list/);
+  await assert.rejects(service.ownConnections('a','followers',-1,signal),/Private connection list/);
+});
+test('private list queries only own edges and the resulting profile IDs',async()=>{
+  const calls=[];
+  const client={auth:{getSession:async()=>({data:{session}})},from(table){
+    const chain={select(){return this;},eq(column,id){calls.push([column,id]);return this;},order(){return this;},range(from,to){calls.push([from,to]);return this;},in(column,ids){calls.push([column,ids]);return this;},abortSignal:async()=>({data:table==='follows'?[{follower_id:'b'}]:[{id:'b',display_name:'Real connection'},{id:'unrelated',display_name:'Not a connection'}]})};return chain;
+  }};
+  const result=await createCommunityData(client,'a').ownConnections('a','followers',0,new AbortController().signal);
+  assert.deepEqual(result.profiles.map(p=>p.id),['b']);
+  assert.deepEqual(calls,[['following_id','a'],[0,49],['id',['b']]]);
+  assert.equal(result.next,null);
+});

@@ -21,5 +21,17 @@ test('own and public profiles show the two approved social counts in order',asyn
     assert.equal(await page.getByText('Friends',{exact:true}).count(),0);
     assert.equal(await page.getByText('User ID',{exact:true}).count(),0);
     assert.ok(await page.locator('.native-stats').evaluate(el=>el.scrollWidth<=el.clientWidth));
+    if(view==='profile-own'){
+      for(const [label,name] of [['Following','Following fixture'],['Followers','Follower fixture']]){
+        await page.getByRole('button',{name:'Open '+label}).click();
+        const dialog=page.getByRole('dialog',{name:label});
+        await dialog.getByText(name,{exact:true}).waitFor();
+        await dialog.getByRole('button',{name:'Close connections'}).click();
+        assert.equal(await dialog.count(),0);
+      }
+    }else{
+      assert.equal(await page.getByRole('button',{name:'Open Following'}).count(),0);
+      assert.equal(await page.getByRole('button',{name:'Open Followers'}).count(),0);
+    }
   }
 });

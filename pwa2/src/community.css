@@ -162,3 +162,12 @@ body:has(.community-app) { padding: 0; }
 .fv-discover-follow {width:auto;min-height:34px;padding:6px 12px;background:#7939b8;border-radius:999px;font-size:12px;flex-shrink:0;}
 .fv-discover-follow[aria-pressed=true] {background:#34253e;}
 .fv-discover-creator [role=alert] {width:100%;color:#ffcfdf;font-size:12px;margin:0;}
+
+.native-stats button {display:grid;gap:3px;min-height:0;padding:0;background:transparent;color:inherit;text-align:center;}
+.fv-private-connections {position:fixed;inset:0;z-index:12;overflow:auto;background:#170d20;padding:20px max(20px,env(safe-area-inset-left));text-align:left;}
+.fv-private-connections header {display:flex;align-items:center;justify-content:space-between;}
+.fv-private-connections header button {width:40px;min-height:40px;padding:0;}
+.fv-private-connection {display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid #392649;}
+.fv-private-connection img {width:40px;height:40px;border-radius:50%;object-fit:cover;}
+.fv-private-connection span {display:grid;gap:4px;}
+.fv-private-connection small {color:#c2b5d0;}

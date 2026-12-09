@@ -53,6 +53,20 @@ export function createCommunityData(client, userId) {
   return {
     connections,
     relationship,
+    async ownConnections(id,kind,offset,signal){
+      if(id!==userId||!['following','followers'].includes(kind)||!Number.isSafeInteger(offset)||offset<0||offset>100000)throw Error('Private connection list');
+      const column=kind==='following'?'following_id':'follower_id';
+      const filter=kind==='following'?'follower_id':'following_id';
+      const rows=await read(()=>client.from('follows').select(column).eq(filter,userId).order(column).range(offset,offset+49),signal);
+      if(!Array.isArray(rows)||rows.some(row=>typeof row[column]!=='string'))throw Error('Connections unavailable');
+      const ids=[...new Set(rows.map(row=>row[column]))];
+      if(!ids.length)return {profiles:[],next:null};
+      const records=await read(()=>client.from('profiles').select(profileFields).in('id',ids),signal);
+      if(!Array.isArray(records))throw Error('Profiles unavailable');
+      const byId=new Map(records.map(row=>[row.id,profileFromRow(row)]));
+      return {profiles:ids.map(id=>byId.get(id)).filter(Boolean),next:rows.length===50?offset+50:null};
+    },
+
     async followingIds(signal) {
       const ids=new Set();
       for(let offset=0;offset<100000;offset+=500){
