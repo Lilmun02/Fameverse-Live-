@@ -1,7 +1,7 @@
 name: Fameverse PWA 2.0 isolated preflight
 on:
   push:
-    branches: ['pwa2/production-development-dec02', 'cleanup/pwa-source-dec08', 'repair/pwa-viewer-counters-dec08']
+    branches: ['pwa2/production-development-dec02', 'cleanup/pwa-source-dec08', 'repair/pwa-viewer-counters-dec08', 'repair/pwa-purple-tap-effects-dec08']
     paths: ['pwa2/**', '.github/workflows/pwa2-preflight.yml']
   workflow_dispatch:
 permissions:
@@ -32,6 +32,24 @@ jobs:
         run: npm install --ignore-scripts --no-audit --no-fund
       - name: Compile isolated PWA
         run: npm run build
+      - name: Install isolated browser test dependencies
+        if: github.ref_name == 'repair/pwa-purple-tap-effects-dec08'
+        run: |
+          npm install --prefix /tmp/fameverse-visual-test playwright@1.62.1 --no-audit --no-fund
+          /tmp/fameverse-visual-test/node_modules/.bin/playwright install --with-deps chromium
+      - name: Browser interaction regression gate
+        if: github.ref_name == 'repair/pwa-purple-tap-effects-dec08'
+        run: |
+          export NODE_PATH=/tmp/fameverse-visual-test/node_modules
+          export CHROMIUM_PATH="$(node -p "require('playwright').chromium.executablePath()")"
+          node --test test/browser/live-layout.test.mjs
+      - name: Preserve browser evidence
+        if: always() && github.ref_name == 'repair/pwa-purple-tap-effects-dec08'
+        uses: actions/upload-artifact@v4
+        with:
+          name: pwa-live-browser-evidence
+          path: /tmp/fameverse-live-evidence
+          if-no-files-found: ignore
       - name: Preserve dependency lock for review
         uses: actions/upload-artifact@v4
         with:

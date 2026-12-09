@@ -41,3 +41,10 @@
 @keyframes fv-counter-slide {from{transform:translateX(100%)}to{transform:translateX(0)}}
 @media(prefers-reduced-motion:reduce){.fv-live-counter-panel[open]{animation:none;}}
 @media(max-width:360px){.fv-live-header{gap:4px;left:6px;right:6px;}.fv-live-identity{padding:4px;gap:3px;flex:1 1 auto;}.fv-live-split button{font-size:11px;padding:2px;}.fv-live-split button span{max-width:6ch;}.fv-live-follow{padding:4px;font-size:10px;}}
+
+/* Purple heart + F feedback only; never a fire effect or additional tap submission. */
+.fv-tap-effects {position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden;}
+.fv-tap-effect {position:absolute;right:calc(18px + var(--tap-lane)*22px);bottom:24%;display:flex;align-items:center;gap:3px;color:#b76aff;font-size:26px;font-weight:900;text-shadow:0 0 10px #6524b0;animation:fv-tap-rise .85s ease-out both;}
+.fv-tap-f {font-size:20px;font-style:italic;}
+@keyframes fv-tap-rise {0%{opacity:1;transform:translateY(0) scale(.8)}35%{opacity:1;transform:translateY(-24px) scale(1)}100%{opacity:0;transform:translateY(-135px) scale(.85)}}
+@media(prefers-reduced-motion:reduce){.fv-tap-effect{animation-duration:.18s;animation-name:fv-tap-fade;}@keyframes fv-tap-fade{from{opacity:1}to{opacity:0}}}
