@@ -18,6 +18,24 @@ export function createStripePayoutGateway({secret,fetchImpl=fetch}){
   return {
     account:id=>{if(!acct.test(id))throw Error('Invalid account');return call('/v1/accounts/'+id);},
     balance:()=>call('/v1/balance'),
+    async createConnectedAccount(actor){
+      if(!/^[0-9a-f-]{36}$/i.test(actor))throw Error('Invalid actor');
+      const account=await call('/v1/accounts',{idempotencyKey:'fv-us-owner-connect-'+actor,body:{
+        type:'express',country:'US','capabilities[transfers][requested]':'true',
+        'metadata[fameverse_creator_id]':actor
+      }});
+      if(!acct.test(account?.id||'')||account.country!=='US'||account.metadata?.fameverse_creator_id!==actor)throw Error('Account creation not confirmed');
+      return account.id;
+    },
+    async onboardingLink(id,returnUrl){
+      if(!acct.test(id))throw Error('Invalid account');
+      const url=new URL(returnUrl);
+      if(url.protocol!=='https:'||url.username||url.password)throw Error('Invalid return URL');
+      const link=await call('/v1/account_links',{body:{account:id,type:'account_onboarding',return_url:url.href,refresh_url:url.href}});
+      const destination=new URL(link.url);
+      if(destination.protocol!=='https:'||destination.hostname!=='connect.stripe.com'||destination.username||destination.password)throw Error('Invalid onboarding link');
+      return destination.href;
+    },
     async submit(plan){
       const {path,body,idempotencyKey}=transferParameters(plan);
       const transfer=await call(path,{body,idempotencyKey});
