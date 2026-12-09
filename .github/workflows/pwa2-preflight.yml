@@ -1,7 +1,7 @@
 name: Fameverse PWA 2.0 isolated preflight
 on:
   push:
-    branches: ['pwa2/production-development-dec02', 'cleanup/pwa-source-dec08', 'repair/pwa-home-feed-dec08', 'repair/pwa-discover-card-dec08', 'validation/pwa-tasks-001-004-dec08', 'repair/pwa-live-activity-roster-dec08']
+    branches: ['pwa2/production-development-dec02', 'cleanup/pwa-source-dec08', 'repair/pwa-home-feed-dec08', 'repair/pwa-discover-card-dec08', 'validation/pwa-tasks-001-004-dec08', 'repair/pwa-live-activity-roster-dec08', 'repair/pwa-live-transport-lifecycle-dec08']
     paths: ['pwa2/**', '.github/workflows/pwa2-preflight.yml']
   workflow_dispatch:
 permissions:

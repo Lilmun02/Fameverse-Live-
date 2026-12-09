@@ -14,6 +14,7 @@ import {HostCohostMenu} from './cohost-menu.jsx';
 import {assertLiveCapture,hasLiveTrack,startupLabels,startupFailure} from './host-capture.mjs';
 import {LiveHeader} from './live-header.jsx';
 import {useLiveKeyboard} from './use-live-keyboard.jsx';
+import {createLiveTransitionGate} from './live-transition-gate.mjs';
 
 function SoloCamera({stream,profile,show}){
   const video=useRef(null),[playing,setPlaying]=useState(false),[error,setError]=useState(false);
@@ -69,9 +70,10 @@ export function HostLive({data,client,user,draft,profile,onExit}){
   const [state,setState]=useState({loading:true}),[ending,setEnding]=useState(false),[error,setError]=useState('');
   const [phase,setPhase]=useState('permission');
   const transport=useRef(null);
-  const active=useRef(false);
+  const gate=useRef(null);if(!gate.current)gate.current=createLiveTransitionGate();
   useEffect(()=>{
-    active.current=true;
+    let active=true;
+    setState({loading:true});setError('');setPhase('permission');
     const t=createHostTransport({
       user,draft,profile,roomData:createHostRoomData({client,userId:user.id,policy:data.policy}),
       probeMedia:async()=>{
@@ -79,17 +81,18 @@ export function HostLive({data,client,user,draft,profile,onExit}){
         stream.getTracks().forEach(track=>track.stop());
       },
       verifyCapture:assertLiveCapture,
-      onPhase:value=>{if(active.current)setPhase(value);},
+      onPhase:value=>{if(active)setPhase(value);},
       getCredentials:(roomId,signal)=>issueStreamCredentials({client,userId:user.id,roomId,role:'host',signal}),
       makeClient:credentials=>new StreamVideoClient({apiKey:credentials.apiKey,user:{id:credentials.userId,name:profile.name,image:profile.avatar||undefined},token:credentials.token}),
-      onJoined:value=>{if(active.current)setState(value);},
-      onError:(_error,failedPhase)=>{if(active.current){setError(failedPhase?startupFailure(failedPhase):'Live connection or cleanup failed. Retry ending the live.');setState(s=>({...s,loading:false}));}},
-      onEnded:()=>{if(active.current)onExit();}
+      onJoined:value=>{if(active)setState(value);},
+      onError:(_error,failedPhase)=>{if(active){setError(failedPhase?startupFailure(failedPhase):'Live connection or cleanup failed. Retry ending the live.');setState(s=>({...s,loading:false}));}},
+      onEnded:()=>{if(active)onExit();}
     });
-    transport.current=t;t.start();
-    return ()=>{active.current=false;void t.stop().catch(()=>{});};
+    transport.current=t;
+    const release=gate.current.enter({start:()=>t.start(),stop:()=>t.stop(),onBlocked:()=>{if(active){setError('Previous live cleanup was not confirmed. Return to setup before trying again.');setState({loading:false});}}});
+    return ()=>{active=false;if(transport.current===t)transport.current=null;void release().catch(()=>{});};
   },[client,user.id,data,draft,profile,onExit]);
-  async function end(){if(ending)return;setEnding(true);try{await transport.current.stop();}catch{setEnding(false);}}
+  async function end(){if(ending)return;const current=transport.current;if(!current){onExit();return;}setEnding(true);try{await current.stop();}catch{setEnding(false);}}
   if(!state.call)return <div className="fv-live-canvas"><div className="fv-live-wait">{state.loading?<p role="status">{startupLabels[phase]||'Starting live…'}</p>:<p role="alert">{error}</p>}<button onClick={end} disabled={ending}>{ending?'Ending…':'Back'}</button></div></div>;
   return <StreamVideo client={state.client}><StreamCall call={state.call}><HostStage room={state.room} data={data} client={client} user={user} call={state.call} ending={ending} error={error} onEnd={end}/></StreamCall></StreamVideo>;
 }

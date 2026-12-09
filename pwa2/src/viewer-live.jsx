@@ -15,6 +15,7 @@ import {LiveHeader} from './live-header.jsx';
 import {useLiveKeyboard} from './use-live-keyboard.jsx';
 import {useTapEffects,TapEffects} from './tap-effects.jsx';
 import {viewerRosterIds} from './live-activity-roster.mjs';
+import {createLiveTransitionGate} from './live-transition-gate.mjs';
 
 export function LiveVideo({room,data,client,user,call,onExit,onSwipe}){
   const {useParticipants,useCallSession,useCameraState,useMicrophoneState}=useCallStateHooks();
@@ -62,6 +63,7 @@ export function ViewerLive({room,client,user,data,onExit,resolveNext,onSwitch}){
   const [state,setState]=useState({loading:true});
   const [attempt,setAttempt]=useState(0);
   const transportRef=useRef(null),lifetime=useRef(null);
+  const gate=useRef(null);if(!gate.current)gate.current=createLiveTransitionGate();
   async function switchRoom(direction,beforeSwitch){
     const signal=lifetime.current?.signal,transport=transportRef.current;
     if(!signal||signal.aborted||!transport||!resolveNext)return;
@@ -74,15 +76,16 @@ export function ViewerLive({room,client,user,data,onExit,resolveNext,onSwitch}){
   }
   useEffect(()=>{
     setState({loading:true});
+    const abort=new AbortController();
     const transport=createViewerTransport({
       room,user,getCredentials:signal=>issueStreamCredentials({client,userId:user.id,roomId:room.id,role:'viewer',signal}),
       makeClient:credentials=>new StreamVideoClient({apiKey:credentials.apiKey,user:{id:credentials.userId},token:credentials.token}),
-      onJoined:value=>setState(value),onError:()=>setState({error:true})
+      onJoined:value=>{if(!abort.signal.aborted)setState(value);},onError:()=>{if(!abort.signal.aborted)setState({error:true});}
     });
-    const abort=new AbortController();lifetime.current=abort;transportRef.current=transport;
-    transport.start();
-    return ()=>{abort.abort();if(transportRef.current===transport)transportRef.current=null;void transport.dispose().catch(()=>{});};
+    lifetime.current=abort;transportRef.current=transport;
+    const release=gate.current.enter({start:()=>transport.start(),stop:()=>transport.dispose(),onBlocked:()=>{if(!abort.signal.aborted)setState({error:true,cleanupFailed:true});}});
+    return ()=>{abort.abort();if(transportRef.current===transport)transportRef.current=null;void release().catch(()=>{});};
   },[room.id,user.id,client,attempt]);
-  if(!state.call)return <div className="fv-live-canvas"><div className="fv-live-wait">{state.error?<><p role="alert">Could not join this live.</p><button onClick={()=>setAttempt(n=>n+1)}>Retry</button></>:<p role="status">Connecting…</p>}<button onClick={onExit}>Back</button></div></div>;
+  if(!state.call)return <div className="fv-live-canvas"><div className="fv-live-wait">{state.error?<><p role="alert">Could not join this live.</p>{!state.cleanupFailed&&<button onClick={()=>setAttempt(n=>n+1)}>Retry</button>}</>:<p role="status">Connecting…</p>}<button onClick={onExit}>Back</button></div></div>;
   return <StreamVideo client={state.client}><StreamCall call={state.call}><LiveVideo room={room} data={data} client={client} user={user} call={state.call} onExit={onExit} onSwipe={resolveNext?switchRoom:undefined}/></StreamCall></StreamVideo>;
 }
