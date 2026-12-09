@@ -9,6 +9,7 @@ import { RankingsSheet } from './rankings-sheet.jsx';
 import { LiveSetup } from './live-setup.jsx';
 import { StoryComposer } from './story-composer.jsx';
 import {RoomViewerCount} from './room-viewer-count.jsx';
+import {useRoomViewerCounts} from './use-room-viewer-counts.jsx';
 
 const HostLive=lazy(()=>import('./host-live.jsx').then(module=>({default:module.HostLive})));
 const ViewerLive=lazy(()=>import('./viewer-live.jsx').then(module=>({default:module.ViewerLive})));
@@ -55,12 +56,17 @@ function LiveRoomButton({room,onWatch}){
     <span className="fv-room-card-top"><span className="live-indicator">LIVE</span><RoomViewerCount count={room.viewerCount}/></span><h3>{room.title}</h3>
   </button>;
 }
-function RoomList({ rooms, onOpen, onWatch }) {
+function RoomList({ rooms, data, onOpen, onWatch }) {
+  const visibleRooms=useRoomViewerCounts(data,rooms);
   if (!rooms.length) return <p className="community-message">No creators are live right now.</p>;
-  return <div className="community-list">{rooms.map(room => <article key={room.id} className="live-card">
+  return <div className="community-list">{visibleRooms.map(room => <article key={room.id} className="live-card">
     <LiveRoomButton room={room} onWatch={onWatch}/>
     <CreatorRow profile={room.host} onOpen={onOpen}/>
   </article>)}</div>;
+}
+function DiscoverRoomGrid({rooms,data,onOpen,onWatch}){
+  const visibleRooms=useRoomViewerCounts(data,rooms);
+  return <div className="native-discover-grid">{visibleRooms.map(room=><article className="live-card" key={room.id}><LiveRoomButton room={room} onWatch={onWatch}/><CreatorRow profile={room.host} onOpen={onOpen}/></article>)}</div>;
 }
 function DiscoverCreator({profile,following,allowed,data,onOpen,onChanged}){
   const [busy,setBusy]=useState(false),[error,setError]=useState('');
@@ -107,7 +113,7 @@ export function Discover({ data, userId, onOpen, onWatch, onProfile }) {
     </form>
     <div className="native-discover-filters" role="group" aria-label="Discover filters">{['All','Live','Creators','Rising','Following'].map(label=><button key={label} type="button" aria-pressed={filter===label} onClick={()=>setFilter(label)}>{label}</button>)}</div>
     <DataPanel key={filter+':'+submitted+':'+revision} load={load} showRefresh={false}>{result=><>
-      {filter!=='Creators'&&<><div className="native-home-section"><small>LIVE NOW</small><h2>{submitted?'Live matches':'Streams to explore'}</h2></div>{result.rooms.length?<div className="native-discover-grid">{result.rooms.map(room=><article className="live-card" key={room.id}><LiveRoomButton room={room} onWatch={onWatch}/><CreatorRow profile={room.host} onOpen={onOpen}/></article>)}</div>:<p className="community-message">No matching live rooms</p>}</>}
+      {filter!=='Creators'&&<><div className="native-home-section"><small>LIVE NOW</small><h2>{submitted?'Live matches':'Streams to explore'}</h2></div>{result.rooms.length?<DiscoverRoomGrid rooms={result.rooms} data={data} onOpen={onOpen} onWatch={onWatch}/>:<p className="community-message">No matching live rooms</p>}</>}
       {filter!=='Live'&&<><div className="native-home-section"><small>{filter==='Rising'?'RISING CREATORS':'PEOPLE'}</small><h2>{submitted?'Creator matches':'Creators to discover'}</h2></div>{result.creators.length?<div className="community-list">{result.creators.filter(p=>filter!=='Following'||overrides[p.id]!==false).map(p=><DiscoverCreator key={p.id} profile={p} following={overrides[p.id]??result.following.has(p.id)} allowed={accepted} data={data} onOpen={onOpen} onChanged={(id,value)=>setOverrides(previous=>({...previous,[id]:value}))}/>)}</div>:<p className="community-message">No creators in this filter yet</p>}</>}
     </>}</DataPanel>
   </>;
@@ -162,7 +168,7 @@ export function Home({data,userId,onOpen,onWatch,onDiscover,onProfile}) {
         <div className="native-home-section"><small>LIVE NOW</small><h1>Happening right now</h1></div>
         {ranked.length?<div className="fv-home-rail">{ranked.map(room=><button type="button" key={room.id} className="fv-home-bubble" onClick={()=>onWatch(room,ranked)}><Avatar profile={room.host}/><span className="live-indicator">LIVE</span><small>{room.host.name}</small></button>)}</div>:<div className="community-message"><strong>{lane==='Following'?'Nobody you follow is live':'Nobody is live yet'}</strong><p>Creators will appear here as soon as they go live.</p></div>}
         <div className="fv-home-lanes" role="group" aria-label="Live recommendations">{['For You','Following','Rising'].map(label=><button type="button" key={label} aria-pressed={lane===label} onClick={()=>setLane(label)}>{label}</button>)}</div>
-        {ranked.length?<RoomList rooms={ranked.slice(0,8)} onOpen={onOpen} onWatch={room=>onWatch(room,ranked)}/>:<div className="community-message"><strong>{lane==='Following'?'Nobody you follow is live':'No recommendations yet'}</strong><p>Try another feed or discover more creators.</p></div>}
+        {ranked.length?<RoomList data={data} rooms={ranked.slice(0,8)} onOpen={onOpen} onWatch={room=>onWatch(room,ranked)}/>:<div className="community-message"><strong>{lane==='Following'?'Nobody you follow is live':'No recommendations yet'}</strong><p>Try another feed or discover more creators.</p></div>}
         <div className="fv-home-section-row"><div className="native-home-section"><small>DISCOVER PEOPLE</small><h2>Creators to know</h2></div><button type="button" onClick={onDiscover}>See more</button></div>
         {creators.length?<div className="fv-home-rail">{creators.slice(0,6).map(profile=><button type="button" className="fv-home-creator" key={profile.id} onClick={()=>onOpen(profile)}><Avatar profile={profile}/><strong>{profile.name}</strong><small>{profile.username?'@'+profile.username:''}</small></button>)}</div>:<p className="community-message">Suggestions are warming up</p>}
       </>;

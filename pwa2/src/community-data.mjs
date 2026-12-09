@@ -1,6 +1,8 @@
 import { rankingArgs, normalizeRankings } from './rankings.mjs';
 import { normalizeTapReceipt } from './live-taps.mjs';
 import { publishStory } from './story-publish.mjs';
+import {issueStreamCredentials} from './stream-credentials.mjs';
+import {queryRoomViewerCounts} from './room-viewer-source.mjs';
 
 import { validCount, profileFromRow, normalizeRooms, filterCreators, normalizeLiveDraft, normalizeProfileEdit } from './community-normalizers.mjs';
 export { profileFromRow, normalizeRooms, filterCreators, normalizeLiveDraft, normalizeProfileEdit } from './community-normalizers.mjs';
@@ -197,6 +199,17 @@ export function createCommunityData(client, userId) {
         p_exclude_user_id: userId, p_limit: 12,
       }), signal);
       return (rows || []).map(row => profileFromRow(row)).filter(Boolean);
+    },
+    async roomViewerCounts(rooms,signal){
+      const token=await verifyAccount(client,userId);
+      if(signal?.aborted)throw Error('Cancelled');
+      const {StreamVideoClient}=await import('@stream-io/video-react-sdk');
+      const counts=await queryRoomViewerCounts({rooms,signal,
+        issue:(roomId,signal)=>issueStreamCredentials({client,userId,roomId,role:'viewer',signal}),
+        makeClient:credentials=>new StreamVideoClient({apiKey:credentials.apiKey,user:{id:credentials.userId},token:credentials.token})
+      });
+      if(signal?.aborted||await verifyAccount(client,userId)!==token)throw Error('Session changed');
+      return counts;
     },
     async rooms(signal) {
       const rows = await read(() => client.rpc('get_active_live_rooms_v2', {
