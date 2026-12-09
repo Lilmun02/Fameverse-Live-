@@ -1,0 +1,5 @@
+.fv-tap-effects {position:absolute;inset:0;z-index:2;overflow:hidden;pointer-events:none;}
+.fv-tap-effect {position:absolute;display:flex;gap:5px;align-items:center;color:#c98bff;font-weight:900;font-size:24px;line-height:1;filter:drop-shadow(0 2px 4px #49206a);animation:fv-tap-rise .85s ease-out forwards;}
+.fv-tap-effect [data-tap-symbol="F"] {font-size:19px;color:#c98bff;}
+@keyframes fv-tap-rise {0% {transform:translate(-50%,-50%) scale(.7);opacity:1;} 30% {transform:translate(-50%,-80%) scale(1.1);opacity:1;} 100% {transform:translate(-50%,-150px) scale(.8);opacity:0;}}
+@media(prefers-reduced-motion:reduce){.fv-tap-effect {animation:fv-tap-fade .35s linear forwards;} @keyframes fv-tap-fade {from {opacity:1;transform:translate(-50%,-50%);} to {opacity:0;transform:translate(-50%,-50%);}}}
