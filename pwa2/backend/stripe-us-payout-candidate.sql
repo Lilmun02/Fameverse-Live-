@@ -141,21 +141,21 @@ begin
   select * into r from public.creator_payout_requests where creator_user_id=p_actor and payout_provider='stripe_connect' order by id limit 1;
   return jsonb_build_object('enabled',true,'connected_account',p.connected_account,'onboarding_claimed',p.onboarding_claimed,
     'withdrawable_cents',greatest(avail-reserved,0),'request',case when r.id is null then null else to_jsonb(r) end);
-end $;
+end $$;
 create function public.fv_us_payout_onboarding_claim(p_actor uuid)
 returns boolean language plpgsql security definer set search_path='' as $$
 begin
   if not exists(select 1 from public.account_roles where user_id=p_actor and role='owner') then return false; end if;
   update fv_stripe_payout.pilot set onboarding_claimed=true where user_id=p_actor and enabled and connected_account is null and not onboarding_claimed;
   return found;
-end $;
+end $$;
 create function public.fv_us_payout_onboarding_save(p_actor uuid,p_account text)
 returns void language plpgsql security definer set search_path='' as $$
 begin
   if not exists(select 1 from public.account_roles where user_id=p_actor and role='owner') then raise exception 'Owner required'; end if;
   update fv_stripe_payout.pilot set connected_account=p_account where user_id=p_actor and enabled and connected_account is null and onboarding_claimed;
   if not found then raise exception 'No onboarding claim'; end if;
-end $;
+end $$;
 revoke all on function public.fv_us_payout_status(uuid),public.fv_us_payout_onboarding_claim(uuid),public.fv_us_payout_onboarding_save(uuid,text) from public,anon,authenticated;
 grant execute on function public.fv_us_payout_status(uuid),public.fv_us_payout_onboarding_claim(uuid),public.fv_us_payout_onboarding_save(uuid,text) to service_role;
 commit;

@@ -21,3 +21,10 @@ do $$ declare r uuid:=current_setting('fixture.request_id')::uuid; a uuid:='0000
   if (select count(*) from public.creator_earnings_ledger where source_key='payout:'||r::text)<>1 then raise exception 'Duplicate debit'; end if;
   if (select status from public.creator_payout_requests where id=r)<>'paid' then raise exception 'Missing paid status'; end if;
 end $$;
+
+do $$ declare a uuid:='00000000-0000-0000-0000-000000000001'; b uuid:='00000000-0000-0000-0000-000000000002'; begin
+  if public.fv_us_payout_status(b)->>'enabled'<>'false' then raise exception 'Nonpilot status exposed'; end if;
+  if public.fv_us_payout_onboarding_claim(b) then raise exception 'Nonpilot onboarding allowed'; end if;
+  if public.fv_us_payout_status(a)->>'withdrawable_cents'<>'0' then raise exception 'Incorrect post-settlement balance'; end if;
+  if public.fv_us_payout_onboarding_claim(a) then raise exception 'Duplicate account creation'; end if;
+end $$;

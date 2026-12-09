@@ -85,7 +85,7 @@ export function NativeSettings({ data, client, user, onBack }) {
   const [query,setQuery]=useState('');
   const [pilot,setPilot]=useState(false);
   useEffect(()=>{const controller=new AbortController();payoutAction(client,user.id,{action:'status'},controller.signal).then(value=>{if(!controller.signal.aborted)setPilot(value.enabled===true);},()=>{});return()=>controller.abort();},[client,user.id]);
-  const entries=pilot?[...settingsRows,{key:'payout',label:'USA Payouts',description:'Connect your bank and withdraw earnings',icon:'sliders',section:'ACCOUNT'}]:settingsRows;
+  const entries=pilot?[...settingsRows,{key:'payout',label:'Withdrawals',description:'Connect your bank and withdraw earnings',icon:'sliders',section:'ACCOUNT'}]:settingsRows;
   const needle=query.trim().toLowerCase();
   return <>
     <button className="community-back" onClick={()=>page?setPage(''):onBack()}>‹ {page?'Settings':'Profile'}</button>
