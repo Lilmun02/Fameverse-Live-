@@ -18,3 +18,16 @@ export function adjacentLiveRoom({lane,currentId,direction,activeRooms,userId}){
   }
   return null;
 }
+
+// One ordered set of real, unique rooms, with Following restricted to followed hosts.
+export function homeLiveRooms({rooms,creators,following,feed,userId}){
+  const counts=new Map(creators.map(p=>[p.id,p.followerCount]));
+  const unique=new Map();
+  for(const room of rooms){
+    if(!room?.id||!room.host?.id||room.host.id===userId||unique.has(room.id))continue;
+    if(feed==='Following'&&!following.has(room.host.id))continue;
+    unique.set(room.id,room);
+  }
+  const score=r=>Math.min(r.taps??0,120)+(following.has(r.host.id)?90:0)+(counts.has(r.host.id)&&counts.get(r.host.id)<1000?18:0);
+  return [...unique.values()].sort((a,b)=>score(b)-score(a));
+}

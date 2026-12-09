@@ -1,7 +1,7 @@
 name: Fameverse PWA 2.0 isolated preflight
 on:
   push:
-    branches: ['pwa2/production-development-dec02', 'cleanup/pwa-source-dec08']
+    branches: ['pwa2/production-development-dec02', 'cleanup/pwa-source-dec08', 'repair/pwa-home-stories-dec08']
     paths: ['pwa2/**', '.github/workflows/pwa2-preflight.yml']
   workflow_dispatch:
 permissions:

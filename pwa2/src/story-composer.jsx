@@ -21,7 +21,7 @@ export function StoryComposer({data,onClose,onPublished}){
     if(request.current||!file)return;
     const controller=new AbortController();request.current=controller;setBusy(true);setError('');
     try{await data.publishStory(file,caption,controller.signal);if(!controller.signal.aborted)onPublished();}
-    catch{if(!controller.signal.aborted)setError('Story could not be confirmed. Check your Story Feed before retrying.');}
+    catch{if(!controller.signal.aborted)setError('Story could not be confirmed. Check your Stories before retrying.');}
     finally{if(!controller.signal.aborted){request.current=null;setBusy(false);}}
   }
   return <section className="fv-story-view fv-story-composer" role="dialog" aria-modal="true" aria-label="Create story">

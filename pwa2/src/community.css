@@ -162,3 +162,17 @@ body:has(.community-app) { padding: 0; }
 .fv-discover-follow {width:auto;min-height:34px;padding:6px 12px;background:#7939b8;border-radius:999px;font-size:12px;flex-shrink:0;}
 .fv-discover-follow[aria-pressed=true] {background:#34253e;}
 .fv-discover-creator [role=alert] {width:100%;color:#ffcfdf;font-size:12px;margin:0;}
+
+/* Home: fixed Stories rail and a single vertically snapping live page. */
+.community-main:has(> .fv-home) {height:100dvh;overflow:hidden;padding-bottom:calc(83px + env(safe-area-inset-bottom));}
+.fv-home {height:100%;min-height:0;display:flex;flex-direction:column;}
+.fv-home .native-home-top {flex-shrink:0;margin-bottom:8px;}
+.fv-home .fv-home-rail {flex-shrink:0;margin-bottom:6px;}
+.fv-home .fv-home-bubble {width:62px;min-width:62px;}
+.fv-home .fv-home-bubble .community-avatar {width:48px;height:48px;}
+.fv-home .fv-home-switch {flex-shrink:0;margin:0 0 8px;}
+.fv-home-live-feed {flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;scroll-snap-type:y mandatory;overscroll-behavior-y:contain;scrollbar-width:none;}
+.fv-home-live-page {box-sizing:border-box;height:100%;min-height:100%;scroll-snap-align:start;scroll-snap-stop:always;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#100d16;}
+.fv-home-live-identity {display:grid;justify-items:center;gap:10px;text-align:center;max-width:100%;padding:12px;}
+.fv-home-live-identity h2 {margin:0;overflow-wrap:anywhere;}
+.fv-home-join {width:auto;min-width:132px;border-radius:999px;background:#6b31b5;color:white;}
