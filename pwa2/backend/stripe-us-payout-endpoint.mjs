@@ -4,7 +4,7 @@ const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const json=(status,body)=>Response.json(body,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 const publicRequest=r=>r?{id:r.id,status:r.status,amount_cents:r.amount_cents,provider_status:r.provider_status,transfer_id:r.provider_batch_id,bank_payout_id:r.provider_item_id}:null;
 const ready=a=>a?.country==='US'&&a.details_submitted===true&&a.payouts_enabled===true&&a.capabilities?.transfers==='active'&&['daily','weekly','monthly'].includes(a.settings?.payouts?.schedule?.interval);
-export function createPayoutHandler({authenticate,rpc,stripe,returnUrl}){
+export function createPayoutHandler({authenticate,rpc,stripe,returnUrl,getContactEmail=async()=>null}){
   return async req=>{
     if(req.method!=='POST')return json(405,{error:'Method not allowed'});
     try{
@@ -27,7 +27,8 @@ export function createPayoutHandler({authenticate,rpc,stripe,returnUrl}){
         let account=p.connected_account;
         if(!account){
           if(!await rpc('fv_us_payout_onboarding_claim',{p_actor:actor}))return json(409,{error:'Account creation needs review'});
-          account=await stripe.createConnectedAccount(actor);
+          const email=await getContactEmail(req.headers.get('authorization')||'',actor);
+          account=await stripe.createConnectedAccount(actor,email);
           await rpc('fv_us_payout_onboarding_save',{p_actor:actor,p_account:account});
         }
         return json(200,{url:await stripe.onboardingLink(account,returnUrl)});
@@ -83,6 +84,7 @@ export function createLivePayoutEndpoint(env,fetchImpl=fetch){
   }
   return createPayoutHandler({stripe,returnUrl,
     authenticate:async token=>{if(!/^Bearer [A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(token))return null;try{return (await api('/auth/v1/user',token,anon)).id;}catch{return null;}},
+    getContactEmail:async(token,actor)=>{const u=await api('/auth/v1/user',token,anon);if(u?.id!==actor||!u.email_confirmed_at||!u.email)throw Error('Verified contact email required');return u.email;},
     rpc:(name,args)=>api('/rest/v1/rpc/'+name,'Bearer '+service,service,args)
   });
 }

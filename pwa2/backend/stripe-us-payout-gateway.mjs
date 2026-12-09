@@ -1,3 +1,4 @@
+import {managedAccountPayload,managedLinkPayload} from './stripe-us-payout-v2-managed.mjs';
 import {checkUSLivePayout,transferParameters,verifyTransfer,verifiedBankState} from './stripe-us-payout-contract.mjs';
 const acct=/^acct_[A-Za-z0-9]+$/,po=/^po_[A-Za-z0-9]+$/,tr=/^tr_[A-Za-z0-9]+$/;
 
@@ -5,35 +6,31 @@ const acct=/^acct_[A-Za-z0-9]+$/,po=/^po_[A-Za-z0-9]+$/,tr=/^tr_[A-Za-z0-9]+$/;
 export function createStripePayoutGateway({secret,fetchImpl=fetch}){
   if(typeof secret!=='string'||!/^(?:sk|rk)_live_[A-Za-z0-9]+$/.test(secret))throw Error('Live Stripe key required');
   async function call(path,{body,account,idempotencyKey}={}){
-    if(!/^\/v1\//.test(path)||path.includes('..')||(account&&!acct.test(account)))throw Error('Invalid Stripe route');
+    if(!/^\/(?:v1|v2\/core)\//.test(path)||path.includes('..')||(account&&!acct.test(account)))throw Error('Invalid Stripe route');
     const headers={Authorization:'Bearer '+secret};
     if(account)headers['Stripe-Account']=account;
     if(idempotencyKey)headers['Idempotency-Key']=idempotencyKey;
-    if(body)headers['Content-Type']='application/x-www-form-urlencoded';
+    const v2=path.startsWith('/v2/core/');
+    if(v2)headers['Stripe-Version']='2026-11-18.endive';
+    if(body)headers['Content-Type']=v2?'application/json':'application/x-www-form-urlencoded';
     const response=await fetchImpl('https://api.stripe.com'+path,{method:body?'POST':'GET',
-      headers,body:body?new URLSearchParams(body):undefined,redirect:'error',signal:AbortSignal.timeout(15000)});
+      headers,body:body?(v2?JSON.stringify(body):new URLSearchParams(body)):undefined,redirect:'error',signal:AbortSignal.timeout(15000)});
     if(!response.ok){console.warn('Payout Stripe API rejected request',response.status);throw Error('Stripe request not confirmed');}
     return response.json();
   }
   return {
     account:id=>{if(!acct.test(id))throw Error('Invalid account');return call('/v1/accounts/'+id);},
     balance:()=>call('/v1/balance'),
-    async createConnectedAccount(actor){
-      if(!/^[0-9a-f-]{36}$/i.test(actor))throw Error('Invalid actor');
-      const account=await call('/v1/accounts',{idempotencyKey:'fv-us-owner-connect-'+actor,body:{
-        type:'express',country:'US','capabilities[transfers][requested]':'true',
-        'metadata[fameverse_creator_id]':actor
-      }});
-      if(!acct.test(account?.id||'')||account.country!=='US'||account.metadata?.fameverse_creator_id!==actor)throw Error('Account creation not confirmed');
+    async createConnectedAccount(actor,email){
+      const body=managedAccountPayload(actor,email);
+      const account=await call('/v2/core/accounts',{idempotencyKey:'fv-us-owner-connect-v2-'+actor,body});
+      if(!acct.test(account?.id||'')||account.livemode!==true||account.identity?.country?.toUpperCase()!=='US'||account.metadata?.fameverse_creator_id!==actor||account.defaults?.responsibilities?.losses_collector!=='stripe'||!account.applied_configurations?.includes('recipient'))throw Error('Account creation not confirmed');
       return account.id;
     },
     async onboardingLink(id,returnUrl){
-      if(!acct.test(id))throw Error('Invalid account');
-      const url=new URL(returnUrl);
-      if(url.protocol!=='https:'||url.username||url.password)throw Error('Invalid return URL');
-      const link=await call('/v1/account_links',{body:{account:id,type:'account_onboarding',return_url:url.href,refresh_url:url.href}});
+      const link=await call('/v2/core/account_links',{body:managedLinkPayload(id,returnUrl)});
       const destination=new URL(link.url);
-      if(destination.protocol!=='https:'||destination.hostname!=='connect.stripe.com'||destination.username||destination.password)throw Error('Invalid onboarding link');
+      if(link.livemode!==true||link.account!==id||destination.protocol!=='https:'||!['connect.stripe.com','accounts.stripe.com'].includes(destination.hostname)||destination.username||destination.password)throw Error('Invalid onboarding link');
       return destination.href;
     },
     async submit(plan){
