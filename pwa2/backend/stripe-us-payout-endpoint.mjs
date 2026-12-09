@@ -72,7 +72,7 @@ export function createLivePayoutEndpoint(env,fetchImpl=fetch){
   const service=env.SUPABASE_SERVICE_ROLE_KEY;
   const anon=env.SUPABASE_ANON_KEY;
   if(!service||!anon||env.STRIPE_ENVIRONMENT!=='live')throw Error('Live payout configuration required');
-  const stripe=createStripePayoutGateway({secret:env.STRIPE_LIVE_SECRET_KEY||env.STRIPE_SECRET_KEY,fetchImpl});
+  const stripe=createStripePayoutGateway({secret:(env.STRIPE_LIVE_SECRET_KEY||'').trim(),fetchImpl});
   const returnUrl=env.FV_US_PAYOUT_RETURN_URL;
   const target=new URL(returnUrl);
   if(target.protocol!=='https:'||target.username||target.password)throw Error('Invalid onboarding return URL');

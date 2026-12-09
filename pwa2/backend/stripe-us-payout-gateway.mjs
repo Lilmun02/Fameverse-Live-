@@ -3,7 +3,7 @@ const acct=/^acct_[A-Za-z0-9]+$/,po=/^po_[A-Za-z0-9]+$/,tr=/^tr_[A-Za-z0-9]+$/;
 
 // Reuses existing live Stripe key on the server only. There is no test-mode fallback.
 export function createStripePayoutGateway({secret,fetchImpl=fetch}){
-  if(typeof secret!=='string'||!/^sk_live_[A-Za-z0-9]+$/.test(secret))throw Error('Live Stripe key required');
+  if(typeof secret!=='string'||!/^(?:sk|rk)_live_[A-Za-z0-9]+$/.test(secret))throw Error('Live Stripe key required');
   async function call(path,{body,account,idempotencyKey}={}){
     if(!/^\/v1\//.test(path)||path.includes('..')||(account&&!acct.test(account)))throw Error('Invalid Stripe route');
     const headers={Authorization:'Bearer '+secret};
@@ -12,7 +12,7 @@ export function createStripePayoutGateway({secret,fetchImpl=fetch}){
     if(body)headers['Content-Type']='application/x-www-form-urlencoded';
     const response=await fetchImpl('https://api.stripe.com'+path,{method:body?'POST':'GET',
       headers,body:body?new URLSearchParams(body):undefined,redirect:'error',signal:AbortSignal.timeout(15000)});
-    if(!response.ok)throw Error('Stripe request not confirmed');
+    if(!response.ok){console.warn('Payout Stripe API rejected request',response.status);throw Error('Stripe request not confirmed');}
     return response.json();
   }
   return {
