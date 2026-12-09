@@ -26,8 +26,8 @@ export function createPayoutHandler({authenticate,rpc,stripe,returnUrl,getContac
         if(input.confirm!==true)return json(400,{error:'Confirm bank setup'});
         let account=p.connected_account;
         if(!account){
-          if(!await rpc('fv_us_payout_onboarding_claim',{p_actor:actor}))return json(409,{error:'Account creation needs review'});
           const email=await getContactEmail(req.headers.get('authorization')||'',actor);
+          if(!await rpc('fv_us_payout_onboarding_claim',{p_actor:actor}))return json(409,{error:'Account creation needs review'});
           account=await stripe.createConnectedAccount(actor,email);
           await rpc('fv_us_payout_onboarding_save',{p_actor:actor,p_account:account});
         }

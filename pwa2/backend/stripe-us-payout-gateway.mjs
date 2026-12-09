@@ -15,7 +15,7 @@ export function createStripePayoutGateway({secret,fetchImpl=fetch}){
     if(body)headers['Content-Type']=v2?'application/json':'application/x-www-form-urlencoded';
     const response=await fetchImpl('https://api.stripe.com'+path,{method:body?'POST':'GET',
       headers,body:body?(v2?JSON.stringify(body):new URLSearchParams(body)):undefined,redirect:'error',signal:AbortSignal.timeout(15000)});
-    if(!response.ok){console.warn('Payout Stripe API rejected request',response.status);throw Error('Stripe request not confirmed');}
+    if(!response.ok){let code='unknown';try{const raw=(await response.json())?.error?.code;if(typeof raw==='string'&&/^[a-z0-9_]{1,100}$/.test(raw))code=raw;}catch{}const requestId=response.headers?.get?.('request-id')||'';console.warn('Payout Stripe API rejected request',path.split('?')[0].replace(/acct_[A-Za-z0-9]+/g,'[account]'),response.status,code,/^req_[A-Za-z0-9]+$/.test(requestId)?requestId:'');throw Error('Stripe request not confirmed');}
     return response.json();
   }
   return {
