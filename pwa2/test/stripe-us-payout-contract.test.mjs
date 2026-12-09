@@ -1,0 +1,31 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {checkUSLivePayout,transferParameters,bankPayoutParameters,verifiedBankState} from '../backend/stripe-us-payout-contract.mjs';
+const id='00000000-0000-0000-0000-000000000001';
+const request={id,status:'approved',payout_environment:'live',is_qa:false,payout_provider:'stripe_connect',amount_cents:2500,payout_recipient:'acct_Fixture'};
+const account={id:'acct_Fixture',country:'US',details_submitted:true,payouts_enabled:true,capabilities:{transfers:'active'},settings:{payouts:{schedule:{interval:'manual'}}}};
+const balance={livemode:true,available:[{currency:'usd',amount:2500}]};
+const input={mode:'live',request,account,balance};
+test('live USA payout requires approved real earnings, verified destination and available funds',()=>{
+  const plan=checkUSLivePayout(input);
+  assert.deepEqual(plan,{id,amount:2500,destination:account.id,currency:'usd'});
+  for(const override of [{mode:'test'},{balance:{...balance,livemode:false}},{balance:{...balance,available:[{currency:'usd',amount:6}]}},{request:{...request,is_qa:true}},{request:{...request,status:'pending_review'}},{request:{...request,amount_cents:2499}},{request:{...request,payout_recipient:'acct_Other'}},{account:{...account,country:'CA'}},{account:{...account,payouts_enabled:false}},{account:{...account,settings:{payouts:{schedule:{interval:'daily'}}}}}])assert.throws(()=>checkUSLivePayout({...input,...override}));
+});
+test('transfer and bank payout are distinct idempotent server operations',()=>{
+  const plan=checkUSLivePayout(input),transfer={id:'tr_Fixture',livemode:true,amount:2500,currency:'usd',destination:account.id,reversed:false,amount_reversed:0,metadata:{fameverse_payout_id:id}};
+  assert.equal(transferParameters(plan).body.destination,account.id);
+  const payout=bankPayoutParameters(plan,transfer,balance);
+  assert.equal(payout.stripeAccount,account.id);
+  assert.notEqual(payout.idempotencyKey,transferParameters(plan).idempotencyKey);
+  assert.deepEqual(bankPayoutParameters(plan,transfer,balance),payout);
+  assert.throws(()=>bankPayoutParameters(plan,{...transfer,reversed:true},balance));
+  assert.throws(()=>bankPayoutParameters(plan,{...transfer,amount_reversed:1},balance));
+  assert.throws(()=>bankPayoutParameters(plan,{...transfer,destination:'acct_Other'},balance));
+  assert.throws(()=>bankPayoutParameters(plan,transfer,{...balance,available:[]}));
+  const result={id:'po_Fixture',livemode:true,amount:2500,currency:'usd',metadata:{fameverse_payout_id:id,fameverse_transfer_id:transfer.id}};
+  assert.equal(verifiedBankState(plan,transfer.id,{...result,status:'pending'},account.id),'processing');
+  assert.equal(verifiedBankState(plan,transfer.id,{...result,status:'paid'},account.id),'paid');
+  assert.equal(verifiedBankState(plan,transfer.id,{...result,status:'failed'},account.id),'reconciliation_required');
+  assert.equal(verifiedBankState(plan,transfer.id,{...result,status:'paid'},'acct_Other'),'processing');
+  assert.equal(verifiedBankState(plan,transfer.id,{...result,status:'paid',livemode:false},account.id),'processing');
+});
