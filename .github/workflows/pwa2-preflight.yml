@@ -9,6 +9,16 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    services:
+      streak-db:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: fixture-only
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     defaults:
       run:
         working-directory: pwa2
@@ -25,7 +35,14 @@ jobs:
           git diff --name-only 204a3385530068970fe8c4b2f108623c1689d136 HEAD | awk '$0 !~ /^(pwa2\/|\.github\/workflows\/pwa2-preflight\.yml$)/ { print "Unexpected path: " $0; bad=1 } END { exit bad }'
       - name: Enforce source-file cap
         run: |
-          find src public test api -type f -exec awk 'FNR == 451 { print "WARNING: " FILENAME " exceeds 450 lines" } FNR == 501 { print "ERROR: " FILENAME " exceeds 500 lines"; bad=1 } END { exit bad }' {} +
+          find src public test api backend -type f -exec awk 'FNR == 451 { print "WARNING: " FILENAME " exceeds 450 lines" } FNR == 501 { print "ERROR: " FILENAME " exceeds 500 lines"; bad=1 } END { exit bad }' {} +
+      - name: Validate rolling streak SQL on disposable PostgreSQL
+        run: |
+          set -euo pipefail
+          container_id="${{ job.services.streak-db.id }}"
+          for file in test/backend/streak-fixture.sql backend/rolling-streak-candidate.sql test/backend/streak-verify.sql; do
+            docker exec -i "$container_id" psql -U postgres -v ON_ERROR_STOP=1 < "$file"
+          done
       - name: Run configuration regression tests
         run: npm test
       - name: Install pinned dependencies
