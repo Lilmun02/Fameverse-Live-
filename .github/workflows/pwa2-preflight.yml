@@ -1,7 +1,7 @@
 name: Fameverse PWA 2.0 isolated preflight
 on:
   push:
-    branches: ['pwa2/production-development-dec02']
+    branches: ['pwa2/production-development-dec02', 'cleanup/pwa-source-dec08']
     paths: ['pwa2/**', '.github/workflows/pwa2-preflight.yml']
   workflow_dispatch:
 permissions:
@@ -14,15 +14,18 @@ jobs:
         working-directory: pwa2
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
       - name: Confirm isolated development paths
         run: |
-          git diff --name-only 204a3385530068970fe8c4b2f108623c1689d136 HEAD | grep -Ev '^(pwa2/|\.github/workflows/pwa2-preflight\.yml$)' > /tmp/pwa2-unexpected || true
-          test ! -s /tmp/pwa2-unexpected
+          set -euo pipefail
+          git diff --name-only 204a3385530068970fe8c4b2f108623c1689d136 HEAD | awk '$0 !~ /^(pwa2\/|\.github\/workflows\/pwa2-preflight\.yml$)/ { print "Unexpected path: " $0; bad=1 } END { exit bad }'
       - name: Enforce source-file cap
-        run: find src public test -type f -exec awk 'END { if (NR > 500) exit 1 }' {} \;
+        run: |
+          find src public test api -type f -exec awk 'FNR == 451 { print "WARNING: " FILENAME " exceeds 450 lines" } FNR == 501 { print "ERROR: " FILENAME " exceeds 500 lines"; bad=1 } END { exit bad }' {} +
       - name: Run configuration regression tests
         run: npm test
       - name: Install pinned dependencies
