@@ -36,7 +36,6 @@ import PasswordResetScreen from './components/auth/PasswordResetScreen.jsx'
 import { recordFirstVerseMission } from './services/firstVerse.js'
 
 const SPLASH_MINIMUM_MS = 1800
-
 function liveRoomFromUrl() {
   return new URL(window.location.href).searchParams.get('live')
 }
