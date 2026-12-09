@@ -24,7 +24,7 @@ export default function AdminWithdrawals({ userId }) {
       if (result.error || !result.data) throw Error('Bank setup is temporarily unavailable. Refresh status before trying again.')
       if (action === 'onboard') {
         const link = new URL(result.data.url)
-        if (link.protocol !== 'https:' || link.hostname !== 'connect.stripe.com' || link.username || link.password) throw Error('Bank setup link could not be verified.')
+        if (link.protocol !== 'https:' || !['connect.stripe.com', 'accounts.stripe.com'].includes(link.hostname) || link.username || link.password) throw Error('Bank setup link could not be verified.')
         window.location.assign(link.href)
       } else setStatus(result.data)
     } catch (err) {
