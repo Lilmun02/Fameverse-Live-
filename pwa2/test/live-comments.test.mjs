@@ -51,4 +51,5 @@ test('new comments do not force someone reading older history to the bottom',()=
   assert.match(source,/const atBottom=useRef\(true\)/);
   assert.match(source,/if\(list\.current&&atBottom\.current\)list\.current\.scrollTop=list\.current\.scrollHeight/);
   assert.match(source,/onScroll=\{trackScroll\}/);
+  assert.match(source,/useLayoutEffect\(\(\)=>\{if\(list\.current&&atBottom\.current\)/);
 });

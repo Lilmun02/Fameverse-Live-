@@ -1,4 +1,4 @@
-import React,{useEffect,useRef,useState} from 'react';
+import React,{useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
 import {createCommentReceiver,makeComment} from './live-comments.mjs';
 import './live-comments.css';
@@ -40,7 +40,8 @@ export function LiveComments({client,data,room,user}){
     return ()=>{controller.abort();miniRequest.current?.abort();receiver.close();session.current=null;void client.removeChannel(channel);};
   },[client,data,room.id]);
   function trackScroll(event){const node=event.currentTarget;atBottom.current=node.scrollHeight-node.scrollTop-node.clientHeight<=24;}
-  useEffect(()=>{if(list.current&&atBottom.current)list.current.scrollTop=list.current.scrollHeight;},[messages]);
+  // Keep pinned history at the bottom before the updated comment DOM is painted.
+  useLayoutEffect(()=>{if(list.current&&atBottom.current)list.current.scrollTop=list.current.scrollHeight;},[messages]);
   async function send(event){
     event.preventDefault();
     const current=session.current;
