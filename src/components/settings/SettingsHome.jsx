@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import AdminWithdrawals from './AdminWithdrawals.jsx'
 import './settings-pilot.css'
 import { loadBetaWalletBalance } from '../../services/giftWallet.js'
@@ -12,6 +12,10 @@ function Row({ title, detail, onClick, danger = false }) {
 export default function SettingsHome({ session, isOwner = false, openProfileMode, setSettingsDetail, signOut }) {
   const userId = session.user.id
   const [showWithdrawals, setShowWithdrawals] = useState(false)
+  useLayoutEffect(() => {
+    const page = document.querySelector('.fv-native-page-scroll')
+    if (page) page.scrollTop = 0
+  }, [showWithdrawals])
   const [balance, setBalance] = useState(null)
   const [firstVerse, setFirstVerse] = useState(null)
 
@@ -29,12 +33,11 @@ export default function SettingsHome({ session, isOwner = false, openProfileMode
         : `${firstVerse.completedRequired} of ${firstVerse.requiredTotal} required missions complete`
 
   return (
-    <section className="panel full-panel account-panel settings-home fv-settings-safe-screen">
-      <header className="fv-settings-fixed-heading">
+    <section className="panel full-panel account-panel settings-home">
+      <header>
         <button className="account-back" onClick={() => showWithdrawals ? setShowWithdrawals(false) : openProfileMode('view')}>← {showWithdrawals ? 'Settings' : 'Profile'}</button>
         <h2>{showWithdrawals ? 'Withdrawals' : 'Settings'}</h2>
       </header>
-      <div className="fv-settings-scroll" key={showWithdrawals ? 'withdrawals' : 'settings'}>
       {showWithdrawals && isOwner ? <AdminWithdrawals key={userId} userId={userId}/> : <>
 
       <div className="settings-section">
@@ -74,7 +77,6 @@ export default function SettingsHome({ session, isOwner = false, openProfileMode
         <Row title="Sign out" detail="Sign out of this Fameverse account" danger onClick={signOut} />
       </div>
       </>}
-      </div>
     </section>
   )
 }

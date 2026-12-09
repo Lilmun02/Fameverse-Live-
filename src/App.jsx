@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import './styles/base/native-page-scroll.css'
 import AuthScreen from './components/auth/AuthScreen.jsx'
 import DiscoverScreen from './components/discover/DiscoverScreen.jsx'
 import GiftOverlay from './components/gifts/GiftOverlay.jsx'
@@ -61,6 +62,10 @@ export default function App() {
   const [splashMinimumElapsed, setSplashMinimumElapsed] = useState(false)
   const deepLinkHandledRef = useRef(false)
   const activityRef = useRef(null)
+  const pageScrollRef = useRef(null)
+  useLayoutEffect(() => {
+    if (tab !== 'live' && !viewingRoom && pageScrollRef.current) pageScrollRef.current.scrollTop = 0
+  }, [tab, profileMode, settingsDetail, policyPage, creatorTab, viewingRoom])
 
   const live = useLiveMedia(setToast)
   const liveSetup = useLiveSetup(setToast)
@@ -344,7 +349,7 @@ export default function App() {
         />
       ) : (
         <>
-          <main>
+          <main ref={pageScrollRef} className={tab !== 'live' ? 'fv-native-page-scroll' : undefined}>
             {tab === 'home' && (
               <FeedHome onOpenProfile={publicProfile.open} feed={feed} userId={actorId} onOpenLiveRoom={setViewingRoom} initial={initial} followNetwork={followNetwork} setTab={setTab} standalone={pwa.standalone} installPwa={pwa.installPwa}/>
             )}
