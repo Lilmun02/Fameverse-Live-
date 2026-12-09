@@ -55,3 +55,16 @@ html.fv-web-mode #fameverse-beta-feedback { display: none !important; }
   .fv-support-launcher { right:15px; bottom:calc(15px + env(safe-area-inset-bottom)); width:58px; min-height:57px; border-radius:19px; }
   .fv-support-dialog { inset:auto 12px calc(86px + env(safe-area-inset-bottom)) 12px; width:calc(100vw - 24px); padding:18px; }
 }
+
+/* Public web app installation guide — independent of native and checkout. */
+.fv-install-guide { margin:20px 0 24px; padding:clamp(20px,4vw,36px); border:1px solid #a87ad64d; border-radius:18px; background:#20152b; color:#f7edff; }
+.fv-install-guide h2 { margin:8px 0; font-size:clamp(24px,4vw,34px); }
+.fv-install-guide p { color:#d2c0e1; line-height:1.6; }
+.fv-install-guide .fv-web-primary-link { display:inline-flex; margin:8px 0 18px; }
+.fv-install-platforms { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.fv-install-platforms details { padding:14px 16px; border:1px solid #a87ad64d; border-radius:12px; background:#170f20; }
+.fv-install-platforms summary { cursor:pointer; font-weight:750; }
+.fv-install-platforms ol { margin:12px 0 0; padding-left:22px; line-height:1.7; }
+.fv-install-note { font-size:12px; margin-bottom:0; }
+.fv-install-guide :focus-visible { outline:2px solid #fff; outline-offset:4px; }
+@media(max-width:600px){.fv-install-platforms{grid-template-columns:1fr;}}

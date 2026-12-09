@@ -1,0 +1,30 @@
+name: Website PWA install guide validation
+on:
+  push:
+    branches: ['feature/web-pwa-install-guide-dec08']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify isolated website scope
+        run: |
+          set -euo pipefail
+          git diff --name-only 3f1b7c7674c9511755324b5f4965ce2ba7ea968f HEAD | awk '$0 !~ /^(src\/components\/web\/Web(Hero|InstallGuide)\.jsx|src\/styles\/web\/platform-home-discover\.css|\.github\/workflows\/web-pwa-install-guide\.yml)$/ {print "Unexpected path: "$0;bad=1} END {exit bad}'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Compile website
+        run: npx vite build
+      - name: Verify install destination and both platform guides
+        run: |
+          grep -F 'https://fameverse-pwa.vercel.app/' src/components/web/WebInstallGuide.jsx
+          grep -F 'Add to Home Screen' src/components/web/WebInstallGuide.jsx
+          grep -F 'Install app' src/components/web/WebInstallGuide.jsx
+          grep -F '<WebInstallGuide />' src/components/web/WebHero.jsx

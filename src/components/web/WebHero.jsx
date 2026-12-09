@@ -1,7 +1,9 @@
 import WebIcon from './WebIcon.jsx'
+import WebInstallGuide from './WebInstallGuide.jsx'
 
 export default function WebHero() {
   return (
+    <>
     <section className="fv-web-hero fv-platform-hero">
       <div className="fv-platform-hero-art" aria-hidden="true" />
       <div className="fv-platform-hero-copy"><div className="fv-web-eyebrow">YOUR COMMUNITY. IN REAL TIME.</div>
@@ -11,5 +13,7 @@ export default function WebHero() {
         <span className="fv-platform-hero-footnote">One Fameverse account. A world of connection.</span>
       </div>
     </section>
+    <WebInstallGuide />
+    </>
   )
 }
