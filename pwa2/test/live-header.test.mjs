@@ -6,7 +6,7 @@ const file=name=>readFileSync(new URL('../src/'+name,import.meta.url),'utf8');
 test('host and viewer preserve Live identity with role-specific stats',()=>{
   const host=file('host-live.jsx'),viewer=file('viewer-live.jsx'),header=file('live-header.jsx');
   assert.match(host,/<LiveHeader\s+host=\{room\.host\}[^\n]*exitLabel="End live"/);
-  assert.match(viewer,/<LiveHeader\s+host=\{room\.host\}[^\n]*exitLabel="Leave live"/);
+  assert.match(viewer,/<LiveHeader\s+viewer\s+host=\{room\.host\}[^\n]*exitLabel="Leave live"/);
   assert.match(viewer,/follow=\{follow\}/);
   assert.match(host,/onExit=\{\(\)=>setConfirm\(true\)\}/);
   assert.match(viewer,/onExit=\{leave\}/);
