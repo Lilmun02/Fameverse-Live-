@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import AdminWithdrawals from './AdminWithdrawals.jsx'
+import './settings-pilot.css'
 import { loadBetaWalletBalance } from '../../services/giftWallet.js'
 import { loadFirstVerseStatus } from '../../services/firstVerse.js'
 
@@ -9,6 +11,7 @@ function Row({ title, detail, onClick, danger = false }) {
 // Section order follows native native_profile_settings_part.dart (Build 48).
 export default function SettingsHome({ session, isOwner = false, openProfileMode, setSettingsDetail, signOut }) {
   const userId = session.user.id
+  const [showWithdrawals, setShowWithdrawals] = useState(false)
   const [balance, setBalance] = useState(null)
   const [firstVerse, setFirstVerse] = useState(null)
 
@@ -26,9 +29,13 @@ export default function SettingsHome({ session, isOwner = false, openProfileMode
         : `${firstVerse.completedRequired} of ${firstVerse.requiredTotal} required missions complete`
 
   return (
-    <section className="panel full-panel account-panel settings-home">
-      <button className="account-back" onClick={() => openProfileMode('view')}>← Profile</button>
-      <h2>Settings</h2>
+    <section className="panel full-panel account-panel settings-home fv-settings-safe-screen">
+      <header className="fv-settings-fixed-heading">
+        <button className="account-back" onClick={() => showWithdrawals ? setShowWithdrawals(false) : openProfileMode('view')}>← {showWithdrawals ? 'Settings' : 'Profile'}</button>
+        <h2>{showWithdrawals ? 'Withdrawals' : 'Settings'}</h2>
+      </header>
+      <div className="fv-settings-scroll" key={showWithdrawals ? 'withdrawals' : 'settings'}>
+      {showWithdrawals && isOwner ? <AdminWithdrawals key={userId} userId={userId}/> : <>
 
       <div className="settings-section">
         <strong className="settings-section-title">Account</strong>
@@ -41,6 +48,7 @@ export default function SettingsHome({ session, isOwner = false, openProfileMode
       <div className="settings-section">
         <strong className="settings-section-title">Creator & wallet</strong>
         <button type="button" className="settings-row fv-wallet-row" data-testid="settings-coin-store" onClick={() => setSettingsDetail('coinStore')}><span><b>Fame Coins</b><small>{walletDetail}</small></span><i>›</i></button>
+        {isOwner && <Row title="Withdrawals" detail="Secure bank setup and eligible earnings" onClick={() => setShowWithdrawals(true)} />}
         <Row title={isOwner ? 'My Creator Account' : 'Creator Studio'} detail="Live setup, history and gift activity" onClick={() => openProfileMode('studio')} />
       </div>
 
@@ -64,6 +72,8 @@ export default function SettingsHome({ session, isOwner = false, openProfileMode
         <Row title="Safety & legal" detail="Terms, privacy, community and creator rules" onClick={() => setSettingsDetail('policyReview')} />
         <Row title="Report a problem" detail="Send a private beta report to Fameverse" onClick={() => window.dispatchEvent(new Event('fameverse:open-feedback'))} />
         <Row title="Sign out" detail="Sign out of this Fameverse account" danger onClick={signOut} />
+      </div>
+      </>}
       </div>
     </section>
   )

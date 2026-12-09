@@ -1,0 +1,19 @@
+/* Settings-only viewport. Preserve the production live room and navigation. */
+.settings-home.fv-settings-safe-screen {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 6px);
+  bottom: calc(max(10px, env(safe-area-inset-bottom, 0px)) + 72px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(calc(100% - 20px), 952px);
+  min-height: 0;
+  height: auto;
+  max-height: none;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.fv-settings-fixed-heading { flex: 0 0 auto; padding-bottom: 8px; }
+.fv-settings-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch; }
+.fv-settings-scroll .settings-row:disabled { opacity: .55; cursor: not-allowed; }
