@@ -37,3 +37,12 @@ test('Discover has a native profile entry and account-gated direct follow action
   assert.match(source,/if\(!allowed\|\|pending\.current\)return/);
   assert.match(source,/following=\{overrides\[p\.id\]\?\?result\.following\.has\(p\.id\)\}/);
 });
+
+test('live cards use separate viewer count display, never tap totals or an eye',()=>{
+  const count=readFileSync(new URL('../src/room-viewer-count.jsx',import.meta.url),'utf8');
+  assert.match(source,/<RoomViewerCount count=\{room\.viewerCount\}/);
+  assert.equal((source.match(/<LiveRoomButton room=\{room\} onWatch=\{onWatch\}/g)||[]).length,2);
+  assert.match(count,/data-symbol="human"/);
+  assert.match(count,/Viewer count unavailable/);
+  assert.doesNotMatch(count,/fame_taps|room\.taps|data-symbol="eye"/);
+});

@@ -162,3 +162,7 @@ body:has(.community-app) { padding: 0; }
 .fv-discover-follow {width:auto;min-height:34px;padding:6px 12px;background:#7939b8;border-radius:999px;font-size:12px;flex-shrink:0;}
 .fv-discover-follow[aria-pressed=true] {background:#34253e;}
 .fv-discover-creator [role=alert] {width:100%;color:#ffcfdf;font-size:12px;margin:0;}
+
+.fv-room-card-top {display:flex;align-items:center;justify-content:space-between;gap:6px;}
+.fv-room-viewers {display:inline-flex;align-items:center;gap:3px;white-space:nowrap;font-size:12px;color:#ead7ff;}
+.fv-room-viewers svg {width:15px;height:15px;flex:none;color:#c98bff;}

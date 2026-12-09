@@ -14,11 +14,11 @@ test('Home Following filters both entry points and passes the same selected lane
   await context.route('https://**/*',route=>route.abort());
   const page=await context.newPage();
   await page.goto(server.resolvedUrls.local[0].replace(/\/$/,'')+'/test/fixtures/live-layout.html?view=home');
-  await page.getByRole('button',{name:'LIVE Outside stream'}).waitFor();
+  await page.locator('.live-room-open').filter({hasText:'Outside stream'}).waitFor();
   await page.getByRole('button',{name:'Following',exact:true}).click();
   assert.equal(await page.getByText('Outside Creator',{exact:true}).count(),0);
   assert.equal(await page.getByText('Outside stream',{exact:true}).count(),0);
   await page.locator('.fv-home-bubble').filter({hasText:'Followed Creator'}).click();
-  await page.getByRole('button',{name:'LIVE Followed stream'}).click();
+  await page.locator('.live-room-open').filter({hasText:'Followed stream'}).click();
   assert.deepEqual(await page.evaluate(()=>window.fixtureWatch),[{id:'followed-live',lane:['followed-live']},{id:'followed-live',lane:['followed-live']}]);
 });

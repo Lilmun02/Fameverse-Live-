@@ -3,7 +3,7 @@ import {createRoot} from 'react-dom/client';
 import {HostStage} from '../../src/host-live.jsx';
 import {LiveVideo} from '../../src/viewer-live.jsx';
 import {LiveSetup} from '../../src/live-setup.jsx';
-import {Home} from '../../src/community.jsx';
+import {Home,Discover} from '../../src/community.jsx';
 import '../../src/style.css';
 import '../../src/community.css';
 
@@ -30,9 +30,10 @@ const data={rooms:async()=>fixtureRooms,discoverCreators:async()=>[],followingId
   liveTapTotal:async()=>137,recordLiveTaps:async()=>137,relationship:async()=>false,toggleFollow:async(id,following)=>{window.fixtureFollowCalls.push({id,following});}};
 window.fixtureFlipCalls=0;
 const call={camera:{toggle:async()=>{},flip:()=>{window.fixtureFlipCalls++;return new Promise(resolve=>{window.fixtureReleaseFlip=resolve;});}},microphone:{toggle:async()=>{}}};
-if(scenario!=='setup'&&scenario!=='home')try{window.fixtureStream=await navigator.mediaDevices.getUserMedia({video:true,audio:false});}catch{window.fixtureStream=null;}
+if(scenario!=='setup'&&scenario!=='home'&&scenario!=='discover')try{window.fixtureStream=await navigator.mediaDevices.getUserMedia({video:true,audio:false});}catch{window.fixtureStream=null;}
 let stage;
-if(scenario==='home')stage=<div className="community-app"><main className="community-main"><Home data={data} userId="viewer" onOpen={()=>{}} onWatch={(room,lane)=>window.fixtureWatch.push({id:room.id,lane:lane.map(r=>r.id)})} onDiscover={()=>{}} onProfile={()=>{}}/></main></div>;
+if(scenario==='discover')stage=<div className="community-app"><main className="community-main"><Discover data={data} userId="viewer" onOpen={()=>{}} onWatch={room=>window.fixtureWatch.push({id:room.id})} onProfile={()=>{}}/></main></div>;
+else if(scenario==='home')stage=<div className="community-app"><main className="community-main"><Home data={data} userId="viewer" onOpen={()=>{}} onWatch={(room,lane)=>window.fixtureWatch.push({id:room.id,lane:lane.map(r=>r.id)})} onDiscover={()=>{}} onProfile={()=>{}}/></main></div>;
 else if(scenario==='setup')stage=<div className="community-app"><main className="community-main"><LiveSetup data={data} user={{id:'host'}} onBroadcast={()=>{}}/></main></div>;
 else if(scenario==='host')stage=<HostStage room={room} call={call} data={data} client={client} user={user} ending={false} error="" onEnd={()=>{window.fixtureExited++;}}/>;
 else stage=<LiveVideo room={room} call={call} data={data} client={client} user={user} onExit={()=>{window.fixtureExited++;}}/>;

@@ -1,7 +1,7 @@
 name: Fameverse PWA 2.0 isolated preflight
 on:
   push:
-    branches: ['pwa2/production-development-dec02', 'cleanup/pwa-source-dec08', 'repair/pwa-home-feed-dec08']
+    branches: ['pwa2/production-development-dec02', 'cleanup/pwa-source-dec08', 'repair/pwa-home-feed-dec08', 'repair/pwa-discover-card-dec08']
     paths: ['pwa2/**', '.github/workflows/pwa2-preflight.yml']
   workflow_dispatch:
 permissions:
@@ -40,7 +40,7 @@ jobs:
         run: |
           export NODE_PATH=/tmp/fameverse-visual-test/node_modules
           export CHROMIUM_PATH="$(node -p "require('playwright').chromium.executablePath()")"
-          node --test test/browser/home-feed.test.mjs
+          node --test test/browser/home-feed.test.mjs test/browser/discover-card.test.mjs
       - name: Preserve dependency lock for review
         uses: actions/upload-artifact@v4
         with:
