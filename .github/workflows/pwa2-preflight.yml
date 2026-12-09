@@ -9,6 +9,16 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    services:
+      payout-db:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: fixture-only
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     defaults:
       run:
         working-directory: pwa2
@@ -26,6 +36,13 @@ jobs:
       - name: Enforce source-file cap
         run: |
           find src public test api backend -type f -exec awk 'FNR == 451 { print "WARNING: " FILENAME " exceeds 450 lines" } FNR == 501 { print "ERROR: " FILENAME " exceeds 500 lines"; bad=1 } END { exit bad }' {} +
+      - name: Verify isolated payout reservation and settlement SQL
+        run: |
+          set -euo pipefail
+          container_id="${{ job.services.payout-db.id }}"
+          for file in test/backend/payout-fixture.sql backend/stripe-us-payout-candidate.sql test/backend/payout-verify.sql; do
+            docker exec -i "$container_id" psql -U postgres -v ON_ERROR_STOP=1 < "$file"
+          done
       - name: Run configuration regression tests
         run: npm test
       - name: Install pinned dependencies
