@@ -1,4 +1,5 @@
 import React,{useEffect,useRef,useState} from 'react';
+import {LiveActivityRoster} from './live-activity-roster.jsx';
 
 export function formatLiveCount(count){
   return Number.isSafeInteger(count)&&count>=0?count:'—';
@@ -6,7 +7,7 @@ export function formatLiveCount(count){
 export function HumanSymbol(){
   return <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" data-symbol="human"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2Z"/></svg>;
 }
-export function LiveActivityCounter({count,taps}){
+export function LiveActivityCounter({count,taps,data,roomId,ids=[]}){
   const [page,setPage]=useState(null);
   const dialog=useRef(null),trigger=useRef(null);
   function open(next,event){trigger.current=event.currentTarget;setPage(next);}
@@ -28,6 +29,7 @@ export function LiveActivityCounter({count,taps}){
           <button type="button" aria-pressed={page==='viewers'} onClick={()=>setPage('viewers')}>Viewers</button>
         </nav>
         <div className="fv-live-activity-value" aria-live="polite"><span>{page==='taps'?'Total FameTaps':'Current viewers'}</span><strong>{formatLiveCount(page==='taps'?taps:count)}</strong></div>
+        {data&&roomId&&<LiveActivityRoster key={roomId} data={data} roomId={roomId} ids={ids} page={page}/>}
       </section>
     </div>}
   </>;

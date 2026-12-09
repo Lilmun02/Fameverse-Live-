@@ -1,6 +1,7 @@
 import { rankingArgs, normalizeRankings } from './rankings.mjs';
 import { normalizeTapReceipt } from './live-taps.mjs';
 import { publishStory } from './story-publish.mjs';
+import {normalizeViewerActivity} from './live-activity-roster.mjs';
 
 import { validCount, profileFromRow, normalizeRooms, filterCreators, normalizeLiveDraft, normalizeProfileEdit } from './community-normalizers.mjs';
 export { profileFromRow, normalizeRooms, filterCreators, normalizeLiveDraft, normalizeProfileEdit } from './community-normalizers.mjs';
@@ -153,6 +154,13 @@ export function createCommunityData(client, userId) {
         await verifyAccount(client,userId);
         return {...profile,gifterLevel:null};
       }
+    },
+    async liveViewerActivity(roomId,ids,signal){
+      if(typeof roomId!=='string'||!roomId||!Array.isArray(ids)||ids.length>200||ids.some(id=>typeof id!=='string'||!id))throw Error('Invalid viewer roster');
+      if(!ids.length)return [];
+      const unique=[...new Set(ids)];
+      const rows=await read(()=>client.rpc('get_live_viewer_identity_stats',{p_room_id:roomId,p_user_ids:unique}),signal);
+      return normalizeViewerActivity(rows,unique);
     },
     async liveMiniProfile(id, signal) {
       const [profile,following,policy] = await Promise.all([this.liveCommentProfile(id,signal),relationship(id,signal),this.policy(signal)]);

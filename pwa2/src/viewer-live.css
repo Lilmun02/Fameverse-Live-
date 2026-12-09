@@ -39,3 +39,9 @@
 .fv-live-activity-value strong {font-size:2rem;color:#c98bff;}
 @keyframes fv-activity-enter {from {transform:translateX(100%);} to {transform:translateX(0);}}
 @media(prefers-reduced-motion:reduce){.fv-live-activity-panel{animation:none;}}
+
+.fv-live-activity-panel {overflow:auto;overscroll-behavior:contain;}
+.fv-activity-roster h3 {font-size:15px;margin:0 0 10px;}
+.fv-activity-roster p,.fv-activity-roster small {color:#c2b5d0;font-size:12px;}
+.fv-activity-person {display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid #473252;font-size:13px;}
+.fv-activity-person strong {color:#c98bff;}

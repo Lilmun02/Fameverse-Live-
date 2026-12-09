@@ -25,7 +25,7 @@ const commentProfile=id=>({id,name:id==='guest'?'Fixture Guest':id==='host'?prof
 window.fixtureWatch=[];
 const fixtureRooms=[{id:'followed-live',title:'Followed stream',host:{id:'followed',name:'Followed Creator',username:'followed'},taps:2},{id:'outside-live',title:'Outside stream',host:{id:'outside',name:'Outside Creator',username:'outside'},taps:1000}];
 const data={rooms:async()=>fixtureRooms,discoverCreators:async()=>[],followingIds:async()=>new Set(['followed']),stories:async()=>[],policy:async()=> 'accepted',profile:async id=>id==='host'?profile:{id,name:'Fixture Viewer'},
-  liveCommentProfile:async id=>commentProfile(id),liveMiniProfile:async id=>({...commentProfile(id),username:'fixtureguest',avatar:'/icon.svg',canFollow:id!==user.id,following:false}),
+  liveViewerActivity:async(roomId,ids)=>ids.map(id=>({id,name:'Verified '+id,taps:3})),liveCommentProfile:async id=>commentProfile(id),liveMiniProfile:async id=>({...commentProfile(id),username:'fixtureguest',avatar:'/icon.svg',canFollow:id!==user.id,following:false}),
   liveDraft:async()=>({title:'A fixture live title',goal:'Fixture goal'}),saveLiveDraft:async value=>value,
   liveTapTotal:async()=>137,recordLiveTaps:async()=>137,relationship:async()=>false,toggleFollow:async(id,following)=>{window.fixtureFollowCalls.push({id,following});}};
 window.fixtureFlipCalls=0;

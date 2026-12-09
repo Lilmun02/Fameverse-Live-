@@ -64,8 +64,11 @@ test('isolated mobile Live components preserve responsive header, stage and call
         const panel=page.getByRole('dialog',{name:'Live activity'});
         await panel.waitFor();
         assert.equal(await panel.locator('.fv-live-activity-value strong').innerText(),'42');
+        await panel.getByText('Verified guest',{exact:true}).waitFor();
+        assert.equal(await panel.getByText('Verified host',{exact:true}).count(),0);
         await panel.getByRole('button',{name:'FameTaps',exact:true}).click();
         assert.equal(await panel.locator('.fv-live-activity-value strong').innerText(),'137');
+        await panel.getByLabel('Connected supporters').getByText('Verified guest',{exact:true}).waitFor();
         await panel.getByRole('button',{name:'Close live activity'}).click();
         assert.equal(await panel.count(),0);
       }else{
