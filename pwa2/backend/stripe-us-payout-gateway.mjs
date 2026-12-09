@@ -41,6 +41,12 @@ export function createStripePayoutGateway({secret,fetchImpl=fetch}){
       const transfer=await call(path,{body,idempotencyKey});
       verifyTransfer(plan,transfer);return transfer;
     },
+    async recentAutomaticPayouts(destination){
+      if(!acct.test(destination))throw Error('Invalid account');
+      const page=await call('/v1/payouts?limit=20',{account:destination});
+      if(!Array.isArray(page.data))throw Error('Payout list unavailable');
+      return page.data.filter(p=>p.automatic===true&&p.livemode===true&&po.test(p.id)&&['paid','failed','canceled'].includes(p.status)).map(p=>p.id);
+    },
     async reconcile(plan,transferId,payoutId){
       if(!tr.test(transferId)||!po.test(payoutId)||!acct.test(plan.destination))throw Error('Invalid reference');
       const transfer=await call('/v1/transfers/'+transferId);

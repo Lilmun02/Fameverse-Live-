@@ -49,12 +49,16 @@ export function createPayoutHandler({authenticate,rpc,stripe,returnUrl}){
       }
       if(action==='reconcile'){
         const r=p.request;
-        if(!r||r.status!=='processing'||!r.provider_batch_id||!/^po_[A-Za-z0-9]+$/.test(input.payout_id||''))return json(409,{error:'Verified transfer and bank payout reference required'});
+        if(!r||r.status!=='processing'||!r.provider_batch_id)return json(409,{error:'Verified transfer and bank payout reference required'});
         const plan={id:r.id,amount:r.amount_cents,currency:'usd',destination:r.payout_recipient};
         transferParameters(plan);
-        const result=await stripe.reconcile(plan,r.provider_batch_id,input.payout_id);
-        if(result==='paid')await rpc('fv_us_payout_settle',{p_actor:actor,p_id:r.id,p_transfer:r.provider_batch_id,p_bank:input.payout_id});
-        return json(200,{status:result});
+        const candidates=input.payout_id?[/^po_[A-Za-z0-9]+$/.test(input.payout_id)?input.payout_id:null].filter(Boolean):await stripe.recentAutomaticPayouts(plan.destination);
+        for(const bank of candidates){
+          const result=await stripe.reconcile(plan,r.provider_batch_id,bank);
+          if(result==='paid'){await rpc('fv_us_payout_settle',{p_actor:actor,p_id:r.id,p_transfer:r.provider_batch_id,p_bank:bank});return json(200,{status:'paid'});}
+          if(result==='reconciliation_required')return json(200,{status:result});
+        }
+        return json(200,{status:'processing'});
       }
       return json(400,{error:'Unknown action'});
     }catch{return json(409,{error:'Payout operation not confirmed. Check status before trying again.'});}

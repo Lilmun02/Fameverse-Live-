@@ -1,4 +1,6 @@
 import React, { useEffect, useRef, useState, useMemo } from 'react';
+import {USWithdrawal} from './us-withdrawal.jsx';
+import {payoutAction} from './us-payout-client.mjs';
 import {createAlertPreferences} from './alert-preferences.mjs';
 
 function useSection(load) {
@@ -81,12 +83,14 @@ function SettingsIcon({name}){
 export function NativeSettings({ data, client, user, onBack }) {
   const [page,setPage]=useState('');
   const [query,setQuery]=useState('');
-  const entries=settingsRows;
+  const [pilot,setPilot]=useState(false);
+  useEffect(()=>{const controller=new AbortController();payoutAction(client,user.id,{action:'status'},controller.signal).then(value=>{if(!controller.signal.aborted)setPilot(value.enabled===true);},()=>{});return()=>controller.abort();},[client,user.id]);
+  const entries=pilot?[...settingsRows,{key:'payout',label:'USA Payouts',description:'Connect your bank and withdraw earnings',icon:'sliders',section:'ACCOUNT'}]:settingsRows;
   const needle=query.trim().toLowerCase();
   return <>
     <button className="community-back" onClick={()=>page?setPage(''):onBack()}>‹ {page?'Settings':'Profile'}</button>
     <h1>{entries.find(row=>row.key===page)?.label||'Settings'}</h1>
-    {page==='account'?<AccountSecurity client={client} user={user}/>:page==='legal'?<SafetyLegal data={data}/>:page==='notifications'?<NotificationSettings client={client} user={user}/>:<>
+    {page==='payout'&&pilot?<USWithdrawal client={client} user={user}/>:page==='account'?<AccountSecurity client={client} user={user}/>:page==='legal'?<SafetyLegal data={data}/>:page==='notifications'?<NotificationSettings client={client} user={user}/>:<>
       <label className="fv-settings-search"><input aria-label="Search settings" type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search settings"/></label>
       <SettingsIdentity data={data} user={user}/>
       {['ACCOUNT','PREFERENCES','SAFETY & ACCOUNT'].map(section=>{
