@@ -68,3 +68,9 @@ html.fv-web-mode #fameverse-beta-feedback { display: none !important; }
 .fv-install-note { font-size:12px; margin-bottom:0; }
 .fv-install-guide :focus-visible { outline:2px solid #fff; outline-offset:4px; }
 @media(max-width:600px){.fv-install-platforms{grid-template-columns:1fr;}}
+
+.fv-migration-steps { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin:20px 0; }
+.fv-migration-steps article { background:#170f20; border:1px solid #a87ad64d; border-radius:12px; padding:16px; }
+.fv-migration-steps article p { font-size:13px; margin:8px 0 0; }
+.fv-creator-migration button { font:inherit; cursor:pointer; }
+@media(max-width:760px){.fv-migration-steps{grid-template-columns:1fr;}}

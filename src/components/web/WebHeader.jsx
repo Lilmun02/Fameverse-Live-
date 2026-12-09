@@ -35,6 +35,7 @@ export default function WebHeader({ account, onSignIn, query = '', onQueryChange
       </a>
       <nav className="fv-platform-topnav" aria-label="Main navigation">
         <a href="/" aria-current={window.location.pathname === '/' && !window.location.search ? 'page' : undefined}>Home</a>
+        <a href="/#bring-your-badge">Bring Your Badge</a>
         <a href="/discover" aria-current={window.location.pathname === '/discover' ? 'page' : undefined}>Discover</a>
       </nav>
       {onQueryChange && <form className="fv-platform-search" role="search" onSubmit={(event) => { event.preventDefault(); window.location.assign('/discover?q=' + encodeURIComponent(query.trim())) }}>

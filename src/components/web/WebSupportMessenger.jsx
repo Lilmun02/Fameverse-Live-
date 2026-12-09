@@ -15,6 +15,17 @@ export default function WebSupportMessenger({ userId, onSignIn }) {
     if (open && dialog.current && !dialog.current.open) dialog.current.showModal()
   }, [open])
 
+  useEffect(() => {
+    const requestBadge = () => {
+      setSubject('Bring Your Badge')
+      setStatus('')
+      setSent(false)
+      setOpen(true)
+    }
+    window.addEventListener('fameverse:badge-request', requestBadge)
+    return () => window.removeEventListener('fameverse:badge-request', requestBadge)
+  }, [])
+
   const close = () => {
     if (busy) return
     dialog.current?.close()
@@ -63,12 +74,13 @@ export default function WebSupportMessenger({ userId, onSignIn }) {
         <form className="fv-support-form" onSubmit={submit}>
           <label>What do you need help with?
             <select value={subject} onChange={(event) => setSubject(event.target.value)} disabled={busy}>
-              <option>Account help</option><option>Coins or purchases</option><option>Report a bug</option><option>Other</option>
+              <option>Account help</option><option>Bring Your Badge</option><option>Coins or purchases</option><option>Report a bug</option><option>Other</option>
             </select>
           </label>
           <label>Message
             <textarea required minLength={3} maxLength={1800} rows={5} value={message} onChange={(event) => setMessage(event.target.value)} placeholder="Tell us what happened or what you need help with…" disabled={busy} />
           </label>
+          {subject === 'Bring Your Badge' && <small>Include your previous platform and username. Save verification evidence for private review; do not include identity documents or sensitive details here.</small>}
           <small>Do not include passwords or payment card details.</small>
           {status && <p role="alert">{status}</p>}
           <button type="submit" disabled={busy || message.trim().length < 3}>{busy ? 'Sending…' : 'Send support message'}</button>

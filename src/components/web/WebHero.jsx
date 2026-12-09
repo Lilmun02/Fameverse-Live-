@@ -1,5 +1,6 @@
 import WebIcon from './WebIcon.jsx'
 import WebInstallGuide from './WebInstallGuide.jsx'
+import WebCreatorMigration from './WebCreatorMigration.jsx'
 
 export default function WebHero() {
   return (
@@ -14,6 +15,7 @@ export default function WebHero() {
       </div>
     </section>
     <WebInstallGuide />
+    <WebCreatorMigration />
     </>
   )
 }
