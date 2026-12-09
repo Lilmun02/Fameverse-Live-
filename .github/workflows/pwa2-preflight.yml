@@ -1,7 +1,7 @@
 name: Fameverse PWA 2.0 isolated preflight
 on:
   push:
-    branches: ['pwa2/production-development-dec02', 'cleanup/pwa-source-dec08', 'repair/pwa-home-feed-dec08', 'repair/pwa-discover-card-dec08']
+    branches: ['pwa2/production-development-dec02', 'cleanup/pwa-source-dec08', 'repair/pwa-home-feed-dec08', 'repair/pwa-discover-card-dec08', 'validation/pwa-tasks-001-004-dec08']
     paths: ['pwa2/**', '.github/workflows/pwa2-preflight.yml']
   workflow_dispatch:
 permissions:
@@ -36,11 +36,18 @@ jobs:
         run: |
           npm install --prefix /tmp/fameverse-visual-test --no-audit --no-fund playwright@1.62.1
           /tmp/fameverse-visual-test/node_modules/.bin/playwright install --with-deps chromium
-      - name: Validate Home feed lane in mobile browser
+      - name: Validate combined Home, Discover and Live in mobile browser
         run: |
           export NODE_PATH=/tmp/fameverse-visual-test/node_modules
           export CHROMIUM_PATH="$(node -p "require('playwright').chromium.executablePath()")"
-          node --test test/browser/home-feed.test.mjs test/browser/discover-card.test.mjs
+          node --test test/browser/home-feed.test.mjs test/browser/discover-card.test.mjs test/browser/live-layout.test.mjs
+      - name: Preserve mobile browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pwa2-combined-live-evidence
+          path: /tmp/fameverse-live-evidence
+          if-no-files-found: warn
       - name: Preserve dependency lock for review
         uses: actions/upload-artifact@v4
         with:
