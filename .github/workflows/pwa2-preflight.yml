@@ -40,7 +40,7 @@ jobs:
         run: |
           set -euo pipefail
           container_id="${{ job.services.payout-db.id }}"
-          for file in test/backend/payout-fixture.sql backend/stripe-us-payout-candidate.sql test/backend/payout-verify.sql; do
+          for file in test/backend/payout-fixture.sql backend/stripe-us-payout-candidate.sql test/backend/payout-verify.sql backend/owner-one-dollar-test.sql test/backend/owner-one-dollar-test-verify.sql; do
             docker exec -i "$container_id" psql -U postgres -v ON_ERROR_STOP=1 < "$file"
           done
       - name: Run configuration regression tests
