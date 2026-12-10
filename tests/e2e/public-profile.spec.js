@@ -270,3 +270,35 @@ for(const period of ['Daily','Weekly'])test(period+' Fameboard re-reads exactly 
   await page.clock.runFor(2000)
   expect(count).toBe(before+1)
 })
+
+test('owner-only one-dollar test requires confirmation and never lowers creator minimum',async({page})=>{
+  await signInFixture(page)
+  await page.route('**/account_roles?*',r=>r.fulfill({json:{role:'owner'}}))
+  let phase='ready',requests=0,eligible=true
+  await page.route('**/functions/v1/stripe-us-payout',r=>{
+    const body=r.request().postDataJSON()
+    if(body.action==='status')return r.fulfill({json:{enabled:true,bank_ready:true,bank_connected:true,withdrawable_cents:0}})
+    if(body.action==='owner_test_status')return r.fulfill({json:eligible?{enabled:true,phase,amount_cents:100,bank_ready:true,funds_ready:true}:{enabled:false}})
+    if(body.action==='owner_test_withdraw'){expect(body).toEqual({action:'owner_test_withdraw',amount_cents:100,confirm:true});requests++;phase='transferred';return r.fulfill({json:{status:'processing'}})}
+    if(body.action==='owner_test_reconcile'){phase='bank_paid';return r.fulfill({json:{status:'paid'}})}
+    return r.fulfill({status:403,json:{error:'Forbidden'}})
+  })
+  await page.getByRole('navigation',{name:'Primary'}).getByRole('button',{name:'Profile'}).click()
+  await page.getByRole('button',{name:'Settings',exact:true}).click()
+  await page.getByRole('button',{name:/Withdrawals/}).click()
+  await expect(page.getByText('Minimum withdrawal: $25.00')).toBeVisible()
+  await page.getByRole('button',{name:'Withdraw $1.00',exact:true}).click()
+  expect(requests).toBe(0)
+  await page.getByRole('button',{name:'Cancel',exact:true}).click()
+  expect(requests).toBe(0)
+  await page.getByRole('button',{name:'Withdraw $1.00',exact:true}).click()
+  await page.getByRole('button',{name:'Confirm $1.00 withdrawal',exact:true}).click()
+  await expect(page.getByText('Stripe transfer recorded. Waiting for bank settlement.')).toBeVisible()
+  expect(requests).toBe(1)
+  await expect(page.getByRole('button',{name:'Withdraw $1.00',exact:true})).toHaveCount(0)
+  await page.getByRole('button',{name:'Check bank payout'}).click()
+  await expect(page.getByText('Bank payout confirmed. Test complete.')).toBeVisible()
+  eligible=false
+  await page.getByRole('button',{name:'Refresh test status'}).click()
+  await expect(page.getByRole('region',{name:'Owner payout test'})).toHaveCount(0)
+})

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import OwnerPayoutTest from './OwnerPayoutTest.jsx'
 import { supabase } from '../../services/supabase.js'
 
 const dollars = cents => Number.isSafeInteger(cents) ? (cents / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD' }) : 'Unavailable'
@@ -50,5 +51,6 @@ export default function AdminWithdrawals({ userId }) {
       {error && <p role="alert">{error}</p>}
       <button type="button" className="account-back" disabled={busy} onClick={() => run('status')}>{busy ? 'Checking…' : 'Refresh status'}</button>
     </div>
+    {status?.enabled&&status.bank_ready&&<OwnerPayoutTest key={userId} userId={userId}/>}
   </div>
 }
