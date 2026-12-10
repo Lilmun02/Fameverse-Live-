@@ -1,0 +1,137 @@
+{
+  "source": "https://docs.google.com/forms/d/e/1FAIpQLSdmjLsOtuPqRaF8h19aXIfhkS-faYtOF-4AzoYFrrbckLBOSA/viewform",
+  "revisionId": "00000006",
+  "info": {
+    "title": "Fameverse Live | Pre-Launch Policy Agreement & Electronic Acknowledgment",
+    "description": "FAMEVERSE LIVE — DISCORD PRE-LAUNCH POLICY ACKNOWLEDGMENT\n\nPlease read the notices in this form before making your choice. Participation is voluntary. You may ACCEPT or DECLINE. Declining does not prevent access to ordinary public app features upon launch, though certain optional or higher-risk features may require acceptance of the applicable current terms.\n\nThis is a pre-launch acknowledgement and consent record, not a substitute for presenting the full final Terms of Service, Privacy Notice, Refund & Disputes Policy and other applicable policies inside Fameverse Live at launch. Policies and legal requirements may change; before the launch-day agreement, you must be given an opportunity to review the full applicable text.\n\nSubmitting this form records the time and responses. Authorized Fameverse Live administrators may use submissions to manage policy acknowledgment and account eligibility. Do not include passwords, ID documents, or financial information in your answers.",
+    "documentTitle": "Fameverse Live | Pre-Launch Policy Agreement & Electronic Acknowledgment"
+  },
+  "items": [
+    {
+      "itemId": "652ab1ed",
+      "textItem": {},
+      "title": "SECTION 1 — IDENTITY & PRIVACY",
+      "description": "Please enter the Discord username that moderators will use to match this submission to your community account. An email address may be collected to support audit records. Avoid supplying unrelated personal details."
+    },
+    {
+      "itemId": "15fa8477",
+      "title": "Discord username / handle",
+      "description": "Required for the admin's consent register.",
+      "questionItem": {
+        "question": {
+          "questionId": "04ec051a",
+          "required": true,
+          "textQuestion": {}
+        }
+      }
+    },
+    {
+      "itemId": "3517eaf1",
+      "title": "Fameverse Live username (if you have one)",
+      "description": "Optional. Leave blank if you have not registered.",
+      "questionItem": {
+        "question": {
+          "questionId": "2fa6c166",
+          "textQuestion": {}
+        }
+      }
+    },
+    {
+      "itemId": "3d545205",
+      "textItem": {},
+      "title": "SECTION 2 — ACCOUNT & COMMUNITY RULES",
+      "description": "Proposed account-integrity policy: generally no more than TWO personal accounts per person, except when Fameverse Live publishes a specific exception. Users must not impersonate others, evade enforcement, automate abuse, manipulate badges/coins/gifts, or engage in payment or payout fraud. Alleged violations may be reviewed before sanctions."
+    },
+    {
+      "itemId": "2bc9335b",
+      "textItem": {},
+      "title": "SECTION 3 — PURCHASES, REFUNDS & CHARGEBACKS",
+      "description": "Fameverse Live may investigate credible signs of fraudulent purchases, false dispute claims, unauthorized payment methods, chargeback abuse, and associated account activity. Where permitted by law and after appropriate review, the app may restrict gifting, coins, monetization, or withdrawals, temporarily suspend accounts, delay eligible payouts, or permanently terminate accounts for substantiated serious violations. A legitimate refund request, good-faith chargeback, or exercise of statutory rights alone is NOT fraud and does NOT automatically justify a ban. Applicable payment-platform, refund, and consumer-protection laws take precedence."
+    },
+    {
+      "itemId": "25dc9612",
+      "textItem": {},
+      "title": "SECTION 4 — GIFTS, COINS, CREATOR PAYOUTS & BADGES",
+      "description": "Coins, virtual gifts, and creator payouts follow the published feature-specific rules, eligibility criteria, and lawful payment processing. A gift or coin purchase does not guarantee a cash return. Suspected abuse may be investigated, but lawful payouts and disputes are handled under applicable rules. Badge claims or transfers require verification; imported badges do not grant free Fameverse platform levels, and Fameverse progression starts at level 0 until earned."
+    },
+    {
+      "itemId": "72873590",
+      "textItem": {},
+      "title": "SECTION 5 — WHAT ACCEPT / DECLINE MEANS",
+      "description": "ACCEPT: You acknowledge the notices displayed in this pre-launch form and indicate willingness to accept the current policy package once the complete terms are presented for review. DECLINE: You do not consent to this pre-launch policy acknowledgement. You will not be permanently excluded from basic public app access on launch, but optional community, monetization, gifts, creator, or other features may require relevant terms to be accepted before use. You can reconsider later. Neither choice waives non-waivable legal rights."
+    },
+    {
+      "itemId": "5bdf87f0",
+      "title": "Your decision",
+      "description": "Choose one. A decline is recorded as a valid decision; it is not treated as misconduct.",
+      "questionItem": {
+        "question": {
+          "questionId": "2cd75adb",
+          "required": true,
+          "choiceQuestion": {
+            "type": "RADIO",
+            "options": [
+              {
+                "value": "I ACCEPT these pre-launch policy notices and understand a separate full launch-day agreement will be presented."
+              },
+              {
+                "value": "I DECLINE these pre-launch policy notices and understand some optional features may be restricted until I accept applicable terms."
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "itemId": "118de8a8",
+      "title": "Electronic records and signature consent",
+      "description": "Your choice is recorded electronically, together with submission time and available form metadata. This does not mean declining users have signed the policy.",
+      "questionItem": {
+        "question": {
+          "questionId": "35aced14",
+          "required": true,
+          "choiceQuestion": {
+            "type": "RADIO",
+            "options": [
+              {
+                "value": "YES — I consent to the electronic recording of my decision and, if I accept, to my typed name being used as my electronic signature."
+              },
+              {
+                "value": "NO — I do not consent to using a typed name as my electronic signature; record my choice as an unsigned response."
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "itemId": "06938faf",
+      "title": "Typed full name — for users who ACCEPT and consent to electronic signing",
+      "description": "Optional for those declining or withholding e-signature consent. By typing your name, you intend it to act as your electronic signature for the notices displayed here.",
+      "questionItem": {
+        "question": {
+          "questionId": "7f631181",
+          "textQuestion": {}
+        }
+      }
+    },
+    {
+      "itemId": "065c969e",
+      "title": "Questions, concerns, or clarification requests (optional)",
+      "questionItem": {
+        "question": {
+          "questionId": "7e791e0f",
+          "textQuestion": {
+            "paragraph": true
+          }
+        }
+      }
+    },
+    {
+      "itemId": "7c2f39d4",
+      "textItem": {},
+      "title": "THANK YOU",
+      "description": "By submitting, you confirm your recorded choice is yours. This is a pre-launch community record only. The app will present final policies and a separate acceptance option when those terms become applicable."
+    }
+  ]
+}
