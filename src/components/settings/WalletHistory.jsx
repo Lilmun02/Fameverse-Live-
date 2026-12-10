@@ -9,6 +9,8 @@ export default function WalletHistory({userId,type,onBack}){
   const [direction,setDirection]=useState('received')
   const [result,setResult]=useState(null)
   const [retry,setRetry]=useState(0)
+  const requestKey=JSON.stringify([userId,type,direction,retry])
+  const changeDirection=next=>{if(next!==direction){setResult(null);setDirection(next)}}
   useEffect(()=>{
     let active=true
     const load=async()=>{
@@ -20,7 +22,8 @@ export default function WalletHistory({userId,type,onBack}){
       else query=supabase.from('gift_events').select('id,sender_user_id,recipient_user_id,gift_id,quantity,coins_spent,created_at').eq(direction==='received'?'recipient_user_id':'sender_user_id',userId)
       const {data,error}=await query.order('created_at',{ascending:false}).limit(50)
       if(error)throw error
-      const rows=data||[]
+      if(!Array.isArray(data))throw Error('History response invalid')
+      const rows=data
       let names={}
       if(type==='giftTransactions'&&rows.length){
         const ids=[...new Set(rows.map(row=>direction==='received'?row.sender_user_id:row.recipient_user_id).filter(Boolean))]
@@ -31,18 +34,18 @@ export default function WalletHistory({userId,type,onBack}){
       }
       const {data:verified,error:verifyError}=await supabase.auth.getUser()
       if(verifyError||verified?.user?.id!==userId)throw Error('Account changed')
-      if(active)setResult({rows,names,key:type+direction})
+      if(active)setResult({rows,names,key:requestKey})
     }
-    load().catch(()=>{if(active)setResult({error:true,key:type+direction})})
+    load().catch(()=>{if(active)setResult({error:true,key:requestKey})})
     return()=>{active=false}
   },[userId,type,direction,retry])
-  const current=result?.key===type+direction?result:null
+  const current=result?.key===requestKey?result:null
   return <section className="panel full-panel account-panel">
     <button type="button" className="account-back" onClick={onBack}>← Settings</button>
     <h2>{titles[type]}</h2>
     {type==='giftTransactions'&&<div className="settings-list" aria-label="Gift direction">
-      <button type="button" className="settings-row" aria-pressed={direction==='received'} onClick={()=>setDirection('received')}>Gift received</button>
-      <button type="button" className="settings-row" aria-pressed={direction==='sent'} onClick={()=>setDirection('sent')}>Gifted to</button>
+      <button type="button" className="settings-row" aria-pressed={direction==='received'} onClick={()=>changeDirection('received')}>Gift received</button>
+      <button type="button" className="settings-row" aria-pressed={direction==='sent'} onClick={()=>changeDirection('sent')}>Gifted to</button>
     </div>}
     <p>Most recent 50 records. {type==='giftEarnings'?'Ledger entries are not a withdrawable balance.':''}</p>
     {!current?<p role="status">Loading history…</p>:current.error?<p role="alert">History could not load. <button type="button" onClick={()=>setRetry(n=>n+1)}>Retry</button></p>:!current.rows.length?<p>No records yet.</p>:<div className="settings-section">

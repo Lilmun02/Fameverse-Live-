@@ -105,3 +105,38 @@ test('Notifications settings turn on alerts only through the browser permission 
   await expect(page.getByText(/allow notifications for this site/)).toBeVisible()
   expect(await page.evaluate(()=>globalThis.__asked)).toBe(1)
 })
+
+test('Wallet history retries privately scoped requests and clears old direction results',async({page})=>{
+  const nav=await signIn(page)
+  await nav.getByRole('button',{name:'Profile',exact:true}).click()
+  await page.getByRole('button',{name:'Settings',exact:true}).click()
+  let received=0, releaseRetry
+  const retryGate=new Promise(resolve=>{releaseRetry=resolve})
+  const peer='00000000-0000-4000-8000-000000000009'
+  await page.route('https://*.supabase.co/rest/v1/gift_events?*',async route=>{
+    const q=new URL(route.request().url()).searchParams
+    if(!q.get('select')?.includes('sender_user_id,recipient_user_id,gift_id'))return route.fallback()
+    expect(q.get('limit')).toBe('50')
+    if(q.get('recipient_user_id')==='eq.'+self){
+      received++
+      if(received===1)return route.fulfill({status:503,json:{message:'Temporary fixture failure'}})
+      await retryGate
+      return route.fulfill({json:[{id:'received-fixture',sender_user_id:peer,recipient_user_id:self,gift_id:'rose',quantity:1,coins_spent:10,created_at:'2026-12-04T10:00:00Z'}]})
+    }
+    expect(q.get('sender_user_id')).toBe('eq.'+self)
+    return route.fulfill({json:[]})
+  })
+  try{
+    await page.getByRole('button',{name:/Gift transaction history/}).click()
+    await expect(page.getByRole('alert')).toContainText('History could not load')
+    await page.getByRole('button',{name:'Retry'}).click()
+    await expect(page.getByText('Loading history…')).toBeVisible()
+    await expect(page.getByRole('alert')).toHaveCount(0)
+    releaseRetry()
+    await expect(page.getByText('rose × 1')).toBeVisible()
+    await page.getByRole('button',{name:'Gifted to',exact:true}).click()
+    await expect(page.getByText('rose × 1')).toHaveCount(0)
+    await expect(page.getByText('No records yet.')).toBeVisible()
+    expect(received).toBe(2)
+  }finally{releaseRetry()}
+})
