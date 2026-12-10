@@ -353,7 +353,7 @@ export default function App() {
               <FeedHome onOpenProfile={publicProfile.open} feed={feed} userId={actorId} onOpenLiveRoom={setViewingRoom} initial={initial} followNetwork={followNetwork} setTab={setTab} standalone={pwa.standalone} installPwa={pwa.installPwa}/>
             )}
             {tab === 'inbox' && (
-              <InboxScreen inbox={inbox} initial={initial} setTab={setTab} standalone={pwa.standalone} installPwa={pwa.installPwa}
+              <InboxScreen userId={actorId} inbox={inbox} initial={initial} setTab={setTab} standalone={pwa.standalone} installPwa={pwa.installPwa}
                 onReviewPolicy={() => openSettings('policyReview')} onOpenAlerts={() => openSettings('notifications')} />
             )}
 

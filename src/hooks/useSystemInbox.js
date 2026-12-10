@@ -1,3 +1,4 @@
+import { inboxAlertsEnabled } from '../services/inboxPreferences.js'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { loadAlertedIds, loadReadIds, loadSystemInbox, saveAlertedIds, saveReadIds } from '../services/systemInbox.js'
 
@@ -11,7 +12,7 @@ function alertNew(userId, notices, firstLoad) {
   if (!fresh.length) return
   fresh.forEach((n) => alerted.add(n.id))
   saveAlertedIds(userId, alerted)
-  if (firstLoad || browserAlertPermission() !== 'granted' || !document.hidden) return
+  if (firstLoad || !inboxAlertsEnabled(userId) || browserAlertPermission() !== 'granted' || !document.hidden) return
   const n = fresh[0]
   try { new Notification(n.title, { body: n.summary, tag: `fv-${n.id}` }) } catch { /* unsupported in this browser */ }
 }
@@ -46,7 +47,7 @@ export function useSystemInbox(userId) {
     refresh()
     const onVisible = () => { if (!document.hidden) refresh() }
     document.addEventListener('visibilitychange', onVisible)
-    const timer = browserAlertPermission() === 'granted' ? window.setInterval(refresh, ALERT_POLL_MS) : null
+    const timer = window.setInterval(() => { if (browserAlertPermission() === 'granted' && inboxAlertsEnabled(userId)) refresh() }, ALERT_POLL_MS)
     return () => { document.removeEventListener('visibilitychange', onVisible); if (timer) window.clearInterval(timer) }
   }, [userId, refresh])
 
