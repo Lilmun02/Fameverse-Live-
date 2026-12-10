@@ -42,3 +42,26 @@ test('bank-paid result requires the matching automatic payout source',()=>{
  assert.equal(ownerTestBankState(p,tr,payout,[{source:'py_test',currency:'usd',amount:100}],p.destination),'paid');
  assert.equal(ownerTestBankState(p,tr,{...payout,status:'failed'},[{source:'py_test',currency:'usd',amount:100}],p.destination),'reconciliation_required');
 });
+
+test('all owner pilot actions fail closed before contacting Stripe when authorization is missing',async()=>{
+ for(const patch of [{owner_role_verified:false},{owner_role_verified:undefined},{enabled:'true'},{amount_cents:2500},{funding_source:'creator_earnings'},{destination:'invalid'},{id:'invalid'}]){
+   for(const action of ['owner_test_status','owner_test_withdraw','owner_test_reconcile']){
+     let calls=0;
+     const rpc=async()=>{calls++;return {...fixture.pilot,phase:'transferred',...patch};};
+     const stripe=new Proxy({}, {get(){throw Error('Stripe must not be contacted');}});
+     assert.deepEqual(await ownerTestAction({actor,input:{action,confirm:true,amount_cents:100},rpc,stripe}),{enabled:false});
+     assert.equal(calls,1);
+   }
+ }
+});
+test('owner status never reports a different connected account as ready',async()=>{
+ const rpc=async()=>({...fixture.pilot,phase:'ready'});
+ const stripe={account:async()=>({...fixture.account,id:'acct_other'}),balance:async()=>fixture.balance};
+ const status=await ownerTestAction({actor,input:{action:'owner_test_status'},rpc,stripe});
+ assert.equal(status.bank_ready,false);
+});
+test('bank settlement is never reported paid if the durable settlement write fails',async()=>{
+ const rpc=async(name)=>name==='fv_owner_test_status'?{...fixture.pilot,phase:'transferred',transfer_id:'tr_test',destination_payment:'py_test'}:false;
+ const stripe={recentAutomaticPayouts:async()=>['po_test'],reconcileOwnerTest:async()=> 'paid'};
+ await assert.rejects(()=>ownerTestAction({actor,input:{action:'owner_test_reconcile'},rpc,stripe}),/Settlement not saved/);
+});

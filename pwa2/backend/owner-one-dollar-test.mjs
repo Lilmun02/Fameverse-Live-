@@ -41,11 +41,11 @@ export function ownerTestBankState(pilot,transfer,payout,rows,account){
 export async function ownerTestAction({actor,input,rpc,stripe}){
  const status=()=>rpc('fv_owner_test_status',{p_actor:actor});
  const p=await status();
- if(!p?.enabled||p.actor!==actor)return {enabled:false};
+ if(!uuid.test(actor||'')||p?.enabled!==true||p.actor!==actor||p.owner_role_verified!==true||!uuid.test(p.id||'')||p.amount_cents!==100||p.funding_source!=='owner_treasury_test'||!/^acct_[A-Za-z0-9]+$/.test(p.destination||''))return {enabled:false};
  if(input.action==='owner_test_status'){
    const [account,balance]=await Promise.all([stripe.account(p.destination),stripe.balance()]);
    const funds=balance?.available?.find(x=>x.currency==='usd')?.amount;
-   const bankReady=account?.country==='US'&&account.details_submitted===true&&account.payouts_enabled===true&&account.capabilities?.transfers==='active'&&['daily','weekly','monthly'].includes(account.settings?.payouts?.schedule?.interval);
+   const bankReady=account?.id===p.destination&&account.country==='US'&&account.details_submitted===true&&account.payouts_enabled===true&&account.capabilities?.transfers==='active'&&['daily','weekly','monthly'].includes(account.settings?.payouts?.schedule?.interval);
    return {enabled:true,phase:p.phase,amount_cents:100,bank_ready:bankReady,funds_ready:balance?.livemode===true&&Number.isSafeInteger(funds)&&funds>=100};
  }
  if(input.action==='owner_test_withdraw'){
