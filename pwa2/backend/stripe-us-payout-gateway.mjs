@@ -23,7 +23,7 @@ export function createStripePayoutGateway({secret,fetchImpl=fetch}){
     balance:()=>call('/v1/balance'),
     async createConnectedAccount(actor,email){
       const body=managedAccountPayload(actor,email);
-      const account=await call('/v2/core/accounts',{idempotencyKey:'fv-us-owner-connect-v2-'+actor,body});
+      const account=await call('/v2/core/accounts',{idempotencyKey:'fv-us-owner-connect-v2-card-'+actor,body});
       if(!acct.test(account?.id||'')||account.livemode!==true||account.identity?.country?.toUpperCase()!=='US'||account.metadata?.fameverse_creator_id!==actor||account.defaults?.responsibilities?.losses_collector!=='stripe'||!account.applied_configurations?.includes('recipient'))throw Error('Account creation not confirmed');
       return account.id;
     },
