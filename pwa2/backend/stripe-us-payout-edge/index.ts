@@ -19,7 +19,7 @@ Deno.serve(async(req:Request)=>{
  if(req.method!=='POST')return Response.json({error:'Method not allowed'},{status:405,headers:cors});
  let action;
  try{const raw=await req.clone().text();if(raw.length>1024)throw Error();action=JSON.parse(raw)?.action;}catch{return Response.json({error:'Invalid request'},{status:400,headers:cors});}
- if(action!=='status'&&action!=='onboard')return Response.json({error:'Withdrawals are not enabled'},{status:403,headers:cors});
+ if(!['status','onboard','owner_test_status','owner_test_withdraw','owner_test_reconcile'].includes(action))return Response.json({error:'Withdrawals are not enabled'},{status:403,headers:cors});
  let response:Response;
  try{response=await handler()(req);}catch{response=Response.json({error:'Payout configuration unavailable'},{status:503});}
  const headers=new Headers(response.headers);for(const [k,v] of Object.entries(cors))headers.set(k,v);

@@ -1,10 +1,11 @@
+import {ownerTestAction} from './owner-one-dollar-test.mjs';
 import {checkUSLivePayout,transferParameters} from './stripe-us-payout-contract.mjs';
 import {createStripePayoutGateway,submitApprovedWithdrawal} from './stripe-us-payout-gateway.mjs';
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const json=(status,body)=>Response.json(body,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 const publicRequest=r=>r?{id:r.id,status:r.status,amount_cents:r.amount_cents,provider_status:r.provider_status,transfer_id:r.provider_batch_id,bank_payout_id:r.provider_item_id}:null;
 const ready=a=>a?.country==='US'&&a.details_submitted===true&&a.payouts_enabled===true&&a.capabilities?.transfers==='active'&&['daily','weekly','monthly'].includes(a.settings?.payouts?.schedule?.interval);
-export function createPayoutHandler({authenticate,rpc,stripe,returnUrl,getContactEmail=async()=>null}){
+export function createPayoutHandler({authenticate,rpc,stripe,returnUrl,getContactEmail=async()=>null,ownerTestEnabled=false}){
   return async req=>{
     if(req.method!=='POST')return json(405,{error:'Method not allowed'});
     try{
@@ -14,6 +15,11 @@ export function createPayoutHandler({authenticate,rpc,stripe,returnUrl,getContac
       if(raw.length>1024)return json(400,{error:'Invalid request'});
       const input=JSON.parse(raw);
       const action=input?.action;
+      if(['owner_test_status','owner_test_withdraw','owner_test_reconcile'].includes(action)){
+        if(!ownerTestEnabled)return json(action==='owner_test_status'?200:403,{enabled:false});
+        const result=await ownerTestAction({actor,input,rpc,stripe});
+        return json(result.enabled===false&&action!=='owner_test_status'?403:200,result);
+      }
       const status=()=>rpc('fv_us_payout_status',{p_actor:actor});
       const p=await status();
       if(!p?.enabled)return action==='status'?json(200,{enabled:false}):json(403,{error:'Pilot not enabled'});
@@ -82,7 +88,7 @@ export function createLivePayoutEndpoint(env,fetchImpl=fetch){
     if(!response.ok)throw Error('Backend request not confirmed');
     const raw=await response.text();return raw?JSON.parse(raw):null;
   }
-  return createPayoutHandler({stripe,returnUrl,
+  return createPayoutHandler({stripe,returnUrl,ownerTestEnabled:env.FV_OWNER_TEST_ENABLED==='true',
     authenticate:async token=>{if(!/^Bearer [A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(token))return null;try{return (await api('/auth/v1/user',token,anon)).id;}catch{return null;}},
     getContactEmail:async(token,actor)=>{const u=await api('/auth/v1/user',token,anon);if(u?.id!==actor||!u.email_confirmed_at||!u.email)throw Error('Verified contact email required');return u.email;},
     rpc:(name,args)=>api('/rest/v1/rpc/'+name,'Bearer '+service,service,args)

@@ -1,3 +1,4 @@
+import {verifyOwnerTestReceipt,ownerTestBankState} from './owner-one-dollar-test.mjs';
 import {managedAccountPayload,managedLinkPayload} from './stripe-us-payout-v2-managed.mjs';
 import {checkUSLivePayout,transferParameters,verifyTransfer,verifiedBankState} from './stripe-us-payout-contract.mjs';
 const acct=/^acct_[A-Za-z0-9]+$/,po=/^po_[A-Za-z0-9]+$/,tr=/^tr_[A-Za-z0-9]+$/;
@@ -32,6 +33,29 @@ export function createStripePayoutGateway({secret,fetchImpl=fetch}){
       const destination=new URL(link.url);
       if(link.livemode!==true||link.account!==id||destination.protocol!=='https:'||!['connect.stripe.com','accounts.stripe.com'].includes(destination.hostname)||destination.username||destination.password)throw Error('Invalid onboarding link');
       return destination.href;
+    },
+    async submitOwnerTest(request){
+      if(request?.path!=='/v1/transfers'||!/^fv-owner-treasury-test-[0-9a-f-]{36}$/i.test(request.idempotencyKey||'')||request.body?.amount!=='100'||request.body?.currency!=='usd'||!acct.test(request.body?.destination||'')||request.body?.['metadata[funding_source]']!=='owner_treasury_test')throw Error('Invalid owner test request');
+      return call(request.path,{body:request.body,idempotencyKey:request.idempotencyKey});
+    },
+    async reconcileOwnerTest(pilot,payoutId){
+      if(!tr.test(pilot.transfer_id)||!po.test(payoutId)||!acct.test(pilot.destination))throw Error('Invalid reference');
+      const transfer=await call('/v1/transfers/'+pilot.transfer_id);
+      verifyOwnerTestReceipt(pilot,transfer);
+      const payout=await call('/v1/payouts/'+payoutId,{account:pilot.destination});
+      const rows=[];let cursor;
+      for(let i=0;i<100;i++){
+        const q=new URLSearchParams({payout:payoutId,limit:'100'});
+        if(cursor)q.set('starting_after',cursor);
+        const page=await call('/v1/balance_transactions?'+q,{account:pilot.destination});
+        if(!Array.isArray(page.data))throw Error('Reconciliation unavailable');
+        rows.push(...page.data);
+        if(!page.has_more)return ownerTestBankState(pilot,transfer,payout,rows,pilot.destination);
+        const last=page.data.at(-1)?.id;
+        if(!last||last===cursor)throw Error('Reconciliation pagination failed');
+        cursor=last;
+      }
+      throw Error('Reconciliation exceeds review limit');
     },
     async submit(plan){
       const {path,body,idempotencyKey}=transferParameters(plan);
