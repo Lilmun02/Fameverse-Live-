@@ -68,27 +68,16 @@ test('Inbox hides the policy notice for an accepted account and rejects a mismat
   await expect(page.getByTestId('inbox-policy')).toHaveCount(0)
 })
 
-test('Live preferences save the next Live title and goal to the account',async({page})=>{
-  const writes=[]
-  const nav=await signIn(page,{draft:{title:'Old title',goal:'',wishlist_gift_ids:['rose'],updated_at:'2026-12-01T00:00:00Z'},onDraft:b=>writes.push(b)})
+test('Settings removes Live preferences and opens real wallet histories',async({page})=>{
+  const nav=await signIn(page)
   await nav.getByRole('button',{name:'Profile',exact:true}).click()
   await page.getByRole('button',{name:'Settings',exact:true}).click()
-  await page.getByRole('button',{name:/Live preferences/}).click()
-  const title=page.getByLabel('Live title')
-  await expect(title).toHaveValue('Old title')
-  const save=page.getByRole('button',{name:'Save live draft'})
-  await expect(save).toBeDisabled()
-  await title.fill('x'.repeat(81))
-  await expect(page.getByText('Shorten your live title.')).toBeVisible()
-  await expect(save).toBeDisabled()
-  await title.fill('Friday night set')
-  await page.getByLabel('Live goal · Optional').fill('Reach 500 taps')
-  await save.click()
-  await expect(page.getByText('Live draft saved.')).toBeVisible()
-  // Regression: the Live setup autosave must not echo a stale draft over the Settings save.
-  await page.waitForTimeout(1200)
-  expect(writes).toHaveLength(1)
-  expect(writes[0]).toMatchObject({user_id:self,title:'Friday night set',goal:'Reach 500 taps',wishlist_gift_ids:['rose']})
+  await expect(page.getByRole('button',{name:/Live preferences/})).toHaveCount(0)
+  await page.getByRole('button',{name:/Gift transaction history/}).click()
+  await expect(page.getByRole('heading',{name:'Gift transaction history'})).toBeVisible()
+  await expect(page.getByText('No records yet.')).toBeVisible()
+  await page.getByRole('button',{name:'Gifted to',exact:true}).click()
+  await expect(page.getByRole('button',{name:'Gifted to',exact:true})).toHaveAttribute('aria-pressed','true')
 })
 
 test('Notifications settings report real browser permission and never block Inbox delivery',async({page})=>{
