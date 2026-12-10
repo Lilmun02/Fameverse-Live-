@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { getGifterBadgeForLevel, listGifterBadgeTiers } from '../../features/badges/gifterBadgeSystem.js'
-import { getGifterProgress, gifterLevelRequirement } from '../../services/gifterLevels.js'
+import { getGifterProgress, gifterLevelRequirement, GIFTER_LEVEL_THRESHOLDS } from '../../services/gifterLevels.js'
 import GifterBadge from './GifterBadge.jsx'
 
 const coinFormatter = new Intl.NumberFormat('en-US')
@@ -11,7 +11,8 @@ function tierRequirement(tier) {
 }
 
 export default function GifterProgressSection({ gifterStats }) {
-  const [showHowItWorks, setShowHowItWorks] = useState(false)
+  const [showHowItWorks, setShowHowItWorks] = useState(true)
+  const [showAllLevels,setShowAllLevels]=useState(false)
   const totalCoinsSent = Math.max(0, Number(gifterStats?.totalCoinsSent || 0))
   const giftCount = Math.max(0, Number(gifterStats?.giftCount || 0))
   const progress = getGifterProgress(totalCoinsSent)
@@ -32,7 +33,7 @@ export default function GifterProgressSection({ gifterStats }) {
       <div className="fv-gifter-profile-heading">
         <div>
           <span>GIFTER PROGRESSION</span>
-          <h2>{currentTier.label}</h2>
+          <h2>{hasEarnedFirstBadge?currentTier.label:'Gifter level'}</h2>
           <p>Gift coins build your level. Levels unlock Fameverse gifter badges.</p>
         </div>
         <button type="button" onClick={() => setShowHowItWorks((value) => !value)}>
@@ -42,18 +43,18 @@ export default function GifterProgressSection({ gifterStats }) {
 
       {showHowItWorks && (
         <div className="fv-gifter-how-it-works">
-          Gifter progress is based only on gift coins sent. FameTaps do not increase gifter level. Unearned badge artwork stays locked until its requirement is reached.
+          Your lifetime gift coins sent determine your gifter level. Buying coins alone, receiving gifts, and FameTaps do not count as gifts sent. Send your first gift to unlock the first badge. Each higher level uses a cumulative coin requirement; you do not start over at the next level.
         </div>
       )}
 
       <div className="fv-gifter-current-card">
         <div className={hasEarnedFirstBadge ? '' : 'is-locked'}>
-          <GifterBadge level={progress.level} size="large" />
+          {hasEarnedFirstBadge?<GifterBadge level={progress.level} size="large" />:<span>No badge earned</span>}
         </div>
         <div className="fv-gifter-current-copy">
           <span>Current level</span>
-          <strong>Lv. {progress.level}</strong>
-          {progress.isMaxLevel ? (
+          <strong>Lv. {hasEarnedFirstBadge?progress.level:0}</strong>
+          {!hasEarnedFirstBadge?<p>Send your first gift to unlock level 1.</p>:progress.isMaxLevel ? (
             <p>Max gifter level reached.</p>
           ) : (
             <>
@@ -71,6 +72,20 @@ export default function GifterProgressSection({ gifterStats }) {
       <div className="fv-gifter-lifetime-stats">
         <div><strong>{coinFormatter.format(totalCoinsSent)}</strong><span>Total gift coins sent</span></div>
         <div><strong>{coinFormatter.format(giftCount)}</strong><span>Gifts sent</span></div>
+      </div>
+
+      <div className="settings-info-card">
+        <b>Level breakdown</b>
+        <p>Current cumulative coin thresholds</p>
+        <div className="settings-list" aria-label="Gifter level requirements">
+          {(showAllLevels?GIFTER_LEVEL_THRESHOLDS:GIFTER_LEVEL_THRESHOLDS.slice(Math.max(0,progress.level-2),Math.min(GIFTER_LEVEL_THRESHOLDS.length,progress.level+3))).map((threshold,index)=>{
+            const level=(showAllLevels?0:Math.max(0,progress.level-2))+index+1
+            const required=level===1?1:threshold
+            const remaining=Math.max(0,required-totalCoinsSent)
+            return <div key={level}><span>Level {level} · {coinFormatter.format(required)} total coins</span><strong>{remaining?coinFormatter.format(remaining)+' remaining':'Earned'}</strong></div>
+          })}
+        </div>
+        <button type="button" className="account-back" onClick={()=>setShowAllLevels(v=>!v)}>{showAllLevels?'Show nearby levels':'View all level requirements'}</button>
       </div>
 
       <div className="fv-gifter-tier-strip" aria-label="Gifter badge tiers">

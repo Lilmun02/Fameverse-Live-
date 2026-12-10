@@ -13,6 +13,7 @@ import NotificationSettings from '../settings/NotificationSettings.jsx'
 import LivePreferences from '../settings/LivePreferences.jsx'
 import CoinStore from '../settings/CoinStore.jsx'
 import WalletHistory from '../settings/WalletHistory.jsx'
+import AccountVerification from '../settings/AccountVerification.jsx'
 import FirstVerse from '../settings/FirstVerse.jsx'
 import { loadAccountRole, isPrivilegedIdentityRole } from '../../services/accountRoles.js'
 
@@ -131,6 +132,7 @@ export default function ProfileScreen({
   if (settingsDetail==='livePreferences') return <LivePreferences key={session.user.id} userId={session.user.id} onSaved={liveSetup?.applySaved} onBack={()=>setSettingsDetail(null)}/>
   if (settingsDetail==='coinStore') return <CoinStore key={session.user.id} userId={session.user.id} onBack={()=>setSettingsDetail(null)}/>
   if (['giftEarnings','giftPurchases','giftTransactions'].includes(settingsDetail)) return <WalletHistory key={session.user.id+settingsDetail} userId={session.user.id} type={settingsDetail} onBack={()=>setSettingsDetail(null)}/> 
+  if (settingsDetail==='accountVerification') return <AccountVerification key={session.user.id} userId={session.user.id} onBack={()=>setSettingsDetail(null)}/>
   if (settingsDetail==='firstVerse') return <FirstVerse isOwner={isOwner} onBack={()=>setSettingsDetail(null)} onReviewPolicy={()=>setSettingsDetail('policyReview')}/>
   if (settingsDetail==='giftBadges') return <GiftBadgesSettings gifterStats={gifterStats} onBack={()=>setSettingsDetail(null)}/>
   if (settingsDetail) return <SettingsDetail type={settingsDetail} email={session.user.email} recovery={recovery} onBack={() => setSettingsDetail(null)} />

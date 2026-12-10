@@ -271,3 +271,15 @@ for(const period of ['Daily','Weekly'])test(period+' Fameboard re-reads exactly 
   await page.clock.runFor(2000)
   expect(count).toBe(before+1)
 })
+
+test('account verification reads private identity and distinguishes confirmed email from DOB',async({page})=>{
+  await signInFixture(page)
+  const self='00000000-0000-4000-8000-000000000001'
+  await page.route('**/rpc/get_my_fameverse_identity',r=>r.fulfill({json:[{user_id:self,display_name:'Reader',username:'reader'}]}))
+  await page.getByRole('navigation',{name:'Primary'}).getByRole('button',{name:'Profile'}).click()
+  await page.getByRole('button',{name:'Settings',exact:true}).click()
+  await page.getByRole('button',{name:/Account verification/}).click()
+  await expect(page.getByRole('heading',{name:'Account verification'})).toBeVisible()
+  await expect(page.getByText('Not verified by this service')).toBeVisible()
+  await expect(page.getByText('reader@example.test')).toBeVisible()
+})

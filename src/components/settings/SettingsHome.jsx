@@ -41,9 +41,11 @@ export default function SettingsHome({ session, isOwner = false, openProfileMode
       {showWithdrawals && isOwner ? <AdminWithdrawals key={userId} userId={userId}/> : <>
 
       <div className="settings-section">
-        <strong className="settings-section-title">Account</strong>
+        <strong className="settings-section-title">Account &amp; security</strong>
         <Row title="Edit profile" detail="Name, photo, username and bio" onClick={() => openProfileMode('edit')} />
-        <Row title="Account & security" detail={`${session.user.email} · password reset`} onClick={() => setSettingsDetail('account')} />
+        <Row title="Account & security" detail={`${session.user.email} · account details`} onClick={() => setSettingsDetail('account')} />
+        <Row title="Password reset" detail="Send a secure reset link to your account email" onClick={() => setSettingsDetail('passwordReset')} />
+        <Row title="Account verification" detail="Review your account identity and email confirmation" onClick={() => setSettingsDetail('accountVerification')} />
       </div>
 
       <div className="settings-section">

@@ -1,4 +1,5 @@
 const contentByType = {
+  passwordReset:{eyebrow:'ACCOUNT SECURITY',title:'Password reset',body:'Use a secure link sent to your account email to reset your password.',rows:()=>[]},
   account: {
     eyebrow: 'ACCOUNT',
     title: 'Account details',
@@ -23,7 +24,7 @@ export default function SettingsDetail({ type, email, onBack, recovery }) {
       <span className="eyebrow">{content.eyebrow}</span>
       <h2>{content.title}</h2>
       <p className="settings-detail-copy">{content.body}</p>
-      {type==='account'&&recovery&&<div className="settings-info-card">
+      {['account','passwordReset'].includes(type)&&recovery&&<div className="settings-info-card">
         <b>Password</b>
         <p>We’ll email a secure reset link to {email}.</p>
         <button type="button" className="settings-row" disabled={recovery.busy} onClick={()=>recovery.requestReset(email)}><span><b>{recovery.busy?'Sending…':'Send password reset email'}</b></span></button>
