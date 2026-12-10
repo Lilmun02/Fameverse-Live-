@@ -1,0 +1,3 @@
+# Owner-only $1 live payout pilot — candidate, not connected to production
+
+The owner authorized a one-time $1 test, not a change to the $25 creator minimum. Use actual settled platform funds, not fabricated earnings or self-gifts. Keep test funding, reservation, transfer and bank settlement in a separate private audit trail. The candidate builds only a Stripe transfer request from a server-verified reservation. It does not execute transfers. Remaining: implement durable atomic one-time reservation and reconciliation, verify connected account payout schedule and supported funds flow with Stripe, wire authenticated owner-only UI, and require owner confirmation before moving funds. Public payout contract and deployed backend remain unchanged.
