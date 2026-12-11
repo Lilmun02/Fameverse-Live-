@@ -1,3 +1,4 @@
+import { fixtureAdmin, passwordToken } from '../fixtures/ownerPasswordToken.js'
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest'
 const mocks = vi.hoisted(() => ({ createClient:vi.fn(),getUser:vi.fn(),role:vi.fn(),rpc:vi.fn() }))
 vi.mock('@supabase/supabase-js',()=>({
@@ -14,7 +15,7 @@ import ownerControl from '../../api/owner/control.js'
 function request(headers = {}, action = 'summary') {
   return { method:'POST',body:{action},headers:{
     host:'preview.example',origin:'https://preview.example',
-    authorization:'Bearer valid.owner.jwt',
+    authorization:'Bearer ' + passwordToken(),
     'x-vercel-forwarded-for':'203.0.113.8',
     ...headers,
   }}
@@ -25,6 +26,7 @@ function res() {return { code:null,body:null,headers:{},
 }}
 beforeEach(()=>{
   vi.resetAllMocks()
+  vi.stubEnv('ADMIN_AUTH_USER_ID', fixtureAdmin)
   vi.stubEnv('OWNER_ALLOWED_IPS','203.0.113.8')
   vi.stubEnv('OWNER_AUTH_USER_ID','11111111-1111-4111-8111-111111111111')
   mocks.getUser.mockResolvedValue({data:{user:{id:'11111111-1111-4111-8111-111111111111',email:'owner@example.test',email_confirmed_at:'2026-11-01T00:00:00Z'}},error:null})
@@ -37,6 +39,14 @@ beforeEach(()=>{
 })
 afterEach(()=>vi.unstubAllEnvs())
 describe('owner access: existing account AND approved IP',()=>{
+  it('admits the second confirmed CEO through the same gate and requires password authentication', async () => {
+    mocks.getUser.mockResolvedValue({data:{user:{id:fixtureAdmin,email:'admin@example.test',email_confirmed_at:'2026-11-01'}},error:null})
+    for (const [method, status] of [['password',200],['otp',403],['recovery',403],['oauth',403]]) {
+      const result = res()
+      await ownerControl(request({authorization:'Bearer ' + passwordToken(fixtureAdmin, method)}, 'access'),result)
+      expect(result.code).toBe(status)
+    }
+  })
   it('blocks wrong IP before calling Supabase',async()=>{
     const r=res()
     await ownerControl(request({'x-vercel-forwarded-for':'203.0.113.9'}),r)

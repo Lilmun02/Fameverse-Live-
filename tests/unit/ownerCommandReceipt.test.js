@@ -1,3 +1,4 @@
+import { fixtureAdmin, passwordToken } from '../fixtures/ownerPasswordToken.js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({ rpc:vi.fn(), getUser:vi.fn(), role:vi.fn() }))
@@ -15,9 +16,9 @@ const auditId = '99999999-9999-4999-8999-999999999999'
 const key = '77777777-7777-4777-8777-777777777777'
 const command = { action:'execute_action', operation:'approve_badge', targetId:target,
   reason:'Reviewed supporting creator evidence.', confirmed:true, idempotencyKey:key }
-const receipt = { applied:true, recorded:true, auditId, operation:command.operation, targetId:target }
+const receipt = { applied:true, recorded:true, auditId, idempotencyKey:key, operation:command.operation, targetId:target }
 const request = body => ({ method:'POST', body, headers:{ origin:'https://fixture.example', host:'fixture.example',
-  authorization:'Bearer fixture.token', 'x-vercel-forwarded-for':'203.0.113.8' } })
+  authorization:'Bearer ' + passwordToken(), 'x-vercel-forwarded-for':'203.0.113.8' } })
 function response() {
   return { setHeader(){ return this }, status(code){ this.code=code; return this }, json(body){ this.body=body; return this } }
 }
@@ -29,6 +30,7 @@ async function execute(body=command) {
 
 beforeEach(() => {
   vi.resetAllMocks()
+  vi.stubEnv('ADMIN_AUTH_USER_ID', fixtureAdmin)
   vi.stubEnv('OWNER_ALLOWED_IPS','203.0.113.8')
   vi.stubEnv('OWNER_AUTH_USER_ID','11111111-1111-4111-8111-111111111111')
   vi.stubEnv('FAMEVERSE_OWNER_COMMANDS_ENABLED','verified-v1')
@@ -65,6 +67,7 @@ describe('owner command RPC receipt binding (mock RPC only)', () => {
     expect((await execute()).body.code).toBe('OWNER_COMMAND_UNCONFIRMED')
   })
   it.each([
+    ['different command key',{idempotencyKey:auditId}], ['missing command key',{idempotencyKey:undefined}],
     ['different operation',{operation:'reject_badge'}], ['missing operation',{operation:undefined}],
     ['null operation',{operation:null}], ['nonstring operation',{operation:42}],
     ['padded operation',{operation:' approve_badge '}],

@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
-import { configuredOwnerGate, ownerIdentityAllowed, ownerIPAllowed, trustedRequestIP } from '../../src/server/ownerSecurity.mjs'
+import { configuredOwnerGate, ownerIdentityAllowed, ownerIPAllowed, trustedRequestIP, usedOwnerPassword } from '../../src/server/ownerSecurity.mjs'
 
 const BACKEND_URL = 'https://lwasmvzsagowgmiqssph.supabase.co'
 const BACKEND_PUBLISHABLE_KEY = 'sb_publishable_Zukw53JQ0R_rMuxxC1eeRg_28_QavNC'
@@ -56,7 +56,7 @@ export default async function ownerControl(req, res) {
     if (authError || !auth?.user?.id || !auth.user.email || !auth.user.email_confirmed_at) {
       return reply(res, 403, { error: 'Verified Fameverse account required' })
     }
-    if (!ownerIdentityAllowed(gate, auth.user.id)) {
+    if (!ownerIdentityAllowed(gate, auth.user.id) || !usedOwnerPassword(token, auth.user.id)) {
       return reply(res, 403, { error: 'Owner account required' })
     }
 

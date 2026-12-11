@@ -1,3 +1,4 @@
+import { fixtureAdmin, passwordToken } from '../fixtures/ownerPasswordToken.js'
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest'
 const mocks = vi.hoisted(() => ({ createClient:vi.fn(),getUser:vi.fn(),role:vi.fn(),rpc:vi.fn(),members:vi.fn(),live:vi.fn(),from:vi.fn(),gte:vi.fn(),eq:vi.fn(),cases:vi.fn(),support:vi.fn(),audit:vi.fn() }))
 vi.mock('@supabase/supabase-js',()=>({
@@ -25,7 +26,7 @@ vi.mock('@supabase/supabase-js',()=>({
 import ownerConsole from '../../api/owner/console.js'
 function request(body, headers={}) {
   return {method:'POST',body,headers:{origin:'https://preview.example',host:'preview.example',
-    authorization:'Bearer verified.owner.token','x-vercel-forwarded-for':'203.0.113.8',...headers}}
+    authorization:'Bearer ' + passwordToken(),'x-vercel-forwarded-for':'203.0.113.8',...headers}}
 }
 function response() {
   return {code:null,body:null,headers:{},
@@ -35,6 +36,7 @@ function response() {
 }
 beforeEach(()=>{
   vi.resetAllMocks()
+  vi.stubEnv('ADMIN_AUTH_USER_ID', fixtureAdmin)
   vi.stubEnv('OWNER_ALLOWED_IPS','203.0.113.8')
   vi.stubEnv('OWNER_AUTH_USER_ID','11111111-1111-4111-8111-111111111111')
   mocks.getUser.mockResolvedValue({data:{user:{id:'11111111-1111-4111-8111-111111111111',email:'owner@example.test',email_confirmed_at:'2026-11-01'}},error:null})
@@ -160,7 +162,7 @@ describe('Owner Command Center protected operations',()=>{
   it('accepts an active action only when server RPC confirms both application and audit',async()=>{
     vi.stubEnv('FAMEVERSE_OWNER_COMMANDS_ENABLED','verified-v1')
     vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY','test-only-internal-key')
-    mocks.rpc.mockResolvedValueOnce({data:{applied:true,recorded:true,auditId:'99999999-9999-4999-8999-999999999999',
+    mocks.rpc.mockResolvedValueOnce({data:{applied:true,recorded:true,idempotencyKey:'77777777-7777-4777-8777-777777777777',auditId:'99999999-9999-4999-8999-999999999999',
       operation:'approve_badge',targetId:'22222222-2222-4222-8222-222222222222'},error:null})
     const r=response()
     await ownerConsole(request({action:'execute_action',operation:'approve_badge',

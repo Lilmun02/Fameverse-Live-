@@ -10,16 +10,21 @@ const routes = JSON.parse(read('vercel.json'))
 describe('Exact owner account + one-IP security', () => {
   it('fails closed without one valid configured IP and exact owner UUID', () => {
     const identity = '11111111-1111-4111-8111-111111111111'
+    const second = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
     expect(configuredOwnerGate({})).toBeNull()
     expect(configuredOwnerGate({OWNER_ALLOWED_IPS:'203.0.113.6'})).toBeNull()
     expect(configuredOwnerGate({OWNER_ALLOWED_IPS:'203.0.113.6',OWNER_AUTH_USER_ID:'invalid'})).toBeNull()
-    expect(configuredOwnerGate({OWNER_ALLOWED_IPS:'*',OWNER_AUTH_USER_ID:identity})).toBeNull()
-    expect(configuredOwnerGate({OWNER_ALLOWED_IPS:'203.0.113.6,203.0.113.7',OWNER_AUTH_USER_ID:identity})).toBeNull()
+    expect(configuredOwnerGate({OWNER_ALLOWED_IPS:'*',OWNER_AUTH_USER_ID:identity,ADMIN_AUTH_USER_ID:second})).toBeNull()
+    expect(configuredOwnerGate({OWNER_ALLOWED_IPS:'203.0.113.6,203.0.113.7',OWNER_AUTH_USER_ID:identity,ADMIN_AUTH_USER_ID:second})).toBeNull()
     for (const malformed of ['203.0.113.6,', ',203.0.113.6', '203.0.113.6,,']) {
-      expect(configuredOwnerGate({OWNER_ALLOWED_IPS:malformed,OWNER_AUTH_USER_ID:identity})).toBeNull()
+      expect(configuredOwnerGate({OWNER_ALLOWED_IPS:malformed,OWNER_AUTH_USER_ID:identity,ADMIN_AUTH_USER_ID:second})).toBeNull()
     }
-    const gate = configuredOwnerGate({OWNER_ALLOWED_IPS:'203.0.113.6',OWNER_AUTH_USER_ID:identity})
-    expect(gate).toEqual({allowedIPs:['203.0.113.6'],ownerUserId:identity})
+    const gate = configuredOwnerGate({OWNER_ALLOWED_IPS:'203.0.113.6',OWNER_AUTH_USER_ID:identity,ADMIN_AUTH_USER_ID:second})
+    expect(gate).toEqual({allowedIPs:['203.0.113.6'],ownerUserIds:[identity,second]})
+    for (const invalid of [identity, '', 'invalid', second + ',' + identity]) {
+      expect(configuredOwnerGate({OWNER_ALLOWED_IPS:'203.0.113.6',OWNER_AUTH_USER_ID:identity,ADMIN_AUTH_USER_ID:invalid})).toBeNull()
+    }
+    expect(ownerIdentityAllowed(gate,second)).toBe(true)
     expect(ownerIPAllowed(gate,'203.0.113.7')).toBe(false)
     expect(ownerIdentityAllowed(gate,identity)).toBe(true)
     expect(ownerIdentityAllowed(gate,'22222222-2222-4222-8222-222222222222')).toBe(false)

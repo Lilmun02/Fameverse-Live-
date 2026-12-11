@@ -1,3 +1,4 @@
+import { fixtureAdmin } from '../fixtures/ownerPasswordToken.js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({ createClient: vi.fn(), getUser: vi.fn(), role: vi.fn() }))
@@ -18,7 +19,7 @@ const SESSION = '33333333-3333-4333-8333-333333333333'
 const ip = { 'x-vercel-forwarded-for': '203.0.113.8' }
 const now = () => Math.floor(Date.now() / 1000)
 const jwt = (changes = {}) => {
-  const data = { sub: OWNER, session_id: SESSION, iat: now(), exp: now() + 3600, ...changes }
+  const data = { amr: [{method: 'password'}], sub: OWNER, session_id: SESSION, iat: now(), exp: now() + 3600, ...changes }
   return `eyJhbGciOiJIUzI1NiJ9.${Buffer.from(JSON.stringify(data)).toString('base64url')}.signature`
 }
 
@@ -26,6 +27,7 @@ beforeEach(() => {
   vi.resetAllMocks()
   vi.useFakeTimers()
   vi.setSystemTime(new Date('2026-12-03T05:00:00.000Z'))
+  vi.stubEnv('ADMIN_AUTH_USER_ID', fixtureAdmin)
   vi.stubEnv('OWNER_ALLOWED_IPS', '203.0.113.8')
   vi.stubEnv('OWNER_AUTH_USER_ID', OWNER)
   mocks.getUser.mockResolvedValue({ data: { user: { id: OWNER, email: 'owner@example.test', email_confirmed_at: '2026-11-01' } }, error: null })

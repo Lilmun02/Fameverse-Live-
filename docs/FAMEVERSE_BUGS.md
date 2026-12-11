@@ -257,6 +257,14 @@ FVB-025 remains `FIX_CANDIDATE`: the local engineering gate and 143 isolated own
 
 **LIMITS / APPROVAL** — The real receipt contract is unknown: fail-closed validation could disable legitimate legacy responses lacking echoes, even if the command committed. COO must approve the canonical first-execution/replay receipt contract and compatibility before any enablement. A matching echo is not independent proof of a durable audit, actor, reason, idempotency key, or backend mutation; the backend still must enforce those guarantees. The client does not automatically retry, but its existing form still permits a deliberate retry and can discard the key on navigation, reload or field changes. FVB-023 remains **OPEN**: durable command-status lookup and reconciliation are not solved, and an unconfirmed or aborted request may already have committed. No SQL, authentication, deployment, checkout or write activation was changed.
 
+## December 11 amendment
+
+FVB-018 remains **FIX_CANDIDATE**. Owner and @admin now share the exact-identity gate. The two server-configured UUIDs must be distinct. Each request requires a remotely verified password-authenticated token, current owner role and the approved IP. Tests exercise both identities and denial of other authentication methods. Real login from the approved IP is pending.
+
+FVB-026 remains **FIX_CANDIDATE**. The command gateway also binds the durable receipt to the submitted idempotency key. First execution and replay in the review SQL return that key. Lost RPC responses have an unconfirmed outcome. FVB-023 remains **OPEN** pending durable reconciliation.
+
+**OPEN, Critical** — The existing production test-coin grant accepts a general profile recipient and generates a fresh credit reference per call. The amendment requires two exact eligible recipients and durable retry protection. Confirmed by read-only inspection of the deployed function and grants. No issuance was performed. Production remediation and end-to-end financial and ranking tests are pending.
+
 ## Reporting rule
 
 Every future bug report must answer these fields in this file before it is called fixed:

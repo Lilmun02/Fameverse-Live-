@@ -2,7 +2,7 @@ import { createClient } from '@supabase/supabase-js'
 import { randomUUID } from 'node:crypto'
 import { LIVE_PRESENCE_STALE_MS } from '../../src/services/live/livePresenceConfig.js'
 import { isConfirmedOwnerReceipt, isOwnerUuid as validId } from '../../src/services/ownerCommandReceipt.js'
-import { configuredOwnerGate, ownerIdentityAllowed, ownerIPAllowed, trustedRequestIP } from '../../src/server/ownerSecurity.mjs'
+import { configuredOwnerGate, ownerIdentityAllowed, ownerIPAllowed, trustedRequestIP, usedOwnerPassword } from '../../src/server/ownerSecurity.mjs'
 
 const SUPABASE_URL = 'https://lwasmvzsagowgmiqssph.supabase.co'
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_Zukw53JQ0R_rMuxxC1eeRg_28_QavNC'
@@ -268,7 +268,7 @@ export default async function ownerConsole(req, res) {
     if (authError || !auth?.user?.id || !auth.user.email || !auth.user.email_confirmed_at) {
       return reply(res,403,{error:'Verified Fameverse account required'})
     }
-    if (!ownerIdentityAllowed(gate,auth.user.id)) return reply(res,403,{error:'Owner account required'})
+    if (!ownerIdentityAllowed(gate,auth.user.id) || !usedOwnerPassword(token, auth.user.id)) return reply(res,403,{error:'Owner account required'})
     const {data:role,error:roleError} = await client.from('account_roles').select('role').eq('user_id',auth.user.id).maybeSingle()
     if (roleError || role?.role !== 'owner') return reply(res,403,{error:'Owner account required'})
 
@@ -301,8 +301,9 @@ export default async function ownerConsole(req, res) {
         p_operation:body.operation,
         p_target_id:body.targetId,
         p_reason:checked.reason,
-      })
-      if (writeError || !isConfirmedOwnerReceipt(result,body)) {
+      }).then(response => response, () => ({error:true}))
+      if (writeError || !isConfirmedOwnerReceipt(result,body) || !validId(result.idempotencyKey) ||
+          result.idempotencyKey.toLowerCase() !== body.idempotencyKey.toLowerCase()) {
         return reply(res,503,{error:'Owner command was not confirmed as applied and audited.',
           code:'OWNER_COMMAND_UNCONFIRMED'})
       }

@@ -56,7 +56,7 @@ begin
     end if;
     return pg_catalog.jsonb_build_object(
       'applied', true, 'recorded', true, 'replayed', true,
-      'auditId', v_previous.id, 'operation', v_previous.operation,
+      'idempotencyKey', v_previous.idempotency_key, 'auditId', v_previous.id, 'operation', v_previous.operation,
       'targetId', v_previous.target_id, 'caseId', v_previous.case_id,
       'result', v_previous.outcome
     );
@@ -112,7 +112,7 @@ begin
 
   return pg_catalog.jsonb_build_object(
     'applied', true, 'recorded', true, 'replayed', false,
-    'auditId', v_audit_id, 'operation', p_operation,
+    'idempotencyKey', p_idempotency_key, 'auditId', v_audit_id, 'operation', p_operation,
     'targetId', p_target_id, 'caseId', v_case_id, 'result', v_result
   );
 end;

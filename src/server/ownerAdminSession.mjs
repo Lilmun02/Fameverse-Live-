@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
-import { configuredOwnerGate, ownerIdentityAllowed, ownerIPAllowed, trustedRequestIP } from './ownerSecurity.mjs'
+import { configuredOwnerGate, ownerIdentityAllowed, ownerIPAllowed, trustedRequestIP, usedOwnerPassword } from './ownerSecurity.mjs'
 
 const BACKEND_URL = 'https://lwasmvzsagowgmiqssph.supabase.co'
 const BACKEND_PUBLISHABLE_KEY = 'sb_publishable_Zukw53JQ0R_rMuxxC1eeRg_28_QavNC'
@@ -70,7 +70,7 @@ export async function verifyAdminToken(token, headers) {
     // behavior still requires COO verification; decoded claims are not proof.
     const { data: auth, error } = await client.auth.getUser(token)
     if (error || !auth?.user?.id || !auth.user.email || !auth.user.email_confirmed_at ||
-        !ownerIdentityAllowed(gate, auth.user.id) || auth.user.id.toLowerCase() !== claims.sub.toLowerCase()) return null
+        !ownerIdentityAllowed(gate, auth.user.id) || !usedOwnerPassword(token, auth.user.id)) return null
     const { data: role, error: roleError } = await client.from('account_roles')
       .select('role').eq('user_id', auth.user.id).maybeSingle()
     if (roleError || role?.role !== 'owner') return null
