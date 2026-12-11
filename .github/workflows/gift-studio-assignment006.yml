@@ -1,0 +1,24 @@
+name: Assignment 006 Gift Studio verification
+on:
+  push:
+    branches: [feature/owner-gift-studio-dec11]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install repository dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Verify draft model and repository
+        run: npm run verify
+      - name: Rehearse private revision store with synthetic accounts
+        run: |
+          temp="$(mktemp -d)"
+          npm install --prefix "$temp" --ignore-scripts --no-audit --no-fund @electric-sql/pglite@0.6.1
+          PGLITE_MODULE="$temp/node_modules/@electric-sql/pglite/dist/index.js" node --test tests/sql/gift-studio-private-revision.test.mjs
