@@ -49,7 +49,7 @@ try {
     await label(name).setInputFiles(await rehearsal.sample(kind))
     await visible('Uploaded privately. Save the draft to keep this media attached.')
   }
-  await label('Playback duration').selectOption('trim')
+  await page.getByRole('combobox',{name:'Playback duration',exact:true}).selectOption('trim')
   await label('Trim to (milliseconds)').fill('600')
   await label('Enabled').check()
   await button('Save draft').click()

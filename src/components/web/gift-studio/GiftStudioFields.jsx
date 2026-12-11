@@ -19,7 +19,7 @@ export function GiftStudioFields({ draft, edit }) {
       onChange={event => edit({ availableFrom: utcTimestamp(event.target.value) })} /></label>
     <label>Available until (UTC) <input type="datetime-local" step="1" value={utcDateInput(draft.availableUntil)}
       onChange={event => edit({ availableUntil: utcTimestamp(event.target.value) })} /></label>
-    <label>Playback duration <select value={draft.durationMode}
+    <label>Playback duration <select aria-label="Playback duration" value={draft.durationMode}
       onChange={event => edit({ durationMode: event.target.value, durationMs: null })}>
       {!['native', 'trim'].includes(draft.durationMode) && <option disabled value={draft.durationMode}>Unsupported saved mode</option>}
       <option value="native">Source duration</option>
