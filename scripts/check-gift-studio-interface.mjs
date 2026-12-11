@@ -42,7 +42,7 @@ try {
   await text('Revision published to private QA fixture.')
   await button('Revision history').click()
   await text('Revision history loaded.')
-  await button('Recover').first().click()
+  await page.getByRole('listitem').filter({hasText:'Revision 1'}).getByRole('button',{name:'Recover',exact:true}).click()
   await button('Recover revision').click()
   await text('Previous revision recovered as a draft.')
   assert.equal(await label('Enabled').isChecked(), false)

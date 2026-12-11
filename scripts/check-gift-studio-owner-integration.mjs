@@ -69,7 +69,7 @@ try {
   await visible('Revision published to private QA.')
   await button('Revision history').click()
   await visible('Revision history loaded.')
-  await button('Recover').first().click()
+  await page.getByRole('listitem').filter({hasText:'Revision 1'}).getByRole('button',{name:'Recover',exact:true}).click()
   await button('Recover revision').click()
   await visible('Previous revision recovered as a draft.')
   await button('Duplicate as disabled draft').click()
