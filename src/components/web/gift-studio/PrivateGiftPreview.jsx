@@ -5,11 +5,13 @@ export default function PrivateGiftPreview({ preview, close }) {
   const audio = useRef(null)
   const [failure, setFailure] = useState('')
   const playing = useRef(0)
+  const active = useRef(false)
   const { plan } = preview
 
   useEffect(() => () => { playing.current++ }, [])
 
   function stop() {
+    active.current = false
     playing.current++
     video.current?.pause()
     audio.current?.pause()
@@ -24,8 +26,11 @@ export default function PrivateGiftPreview({ preview, close }) {
     player.currentTime = 0
     if (track) track.currentTime = 0
     player.muted = !plan.embeddedAudio
+    active.current = true
     try {
-      await Promise.all([player.play(), track?.play()])
+      // Wait for actual video playback before starting separate audio.
+      // A buffering pause must not abort an in-flight combined play promise.
+      await player.play()
     } catch {
       if (ticket !== playing.current) return
       stop()
@@ -51,9 +56,11 @@ export default function PrivateGiftPreview({ preview, close }) {
       onPause={() => audio.current?.pause()} onEnded={stop} onWaiting={() => audio.current?.pause()}
       onPlaying={() => {
         const track = audio.current
-        if (!track?.paused || !playing.current || video.current.currentTime * 1000 >= plan.audioEndMs) return
+        if (!track?.paused || !active.current || video.current.currentTime * 1000 >= plan.audioEndMs) return
+        const ticket = playing.current
         track.currentTime = video.current.currentTime
-        track.play().catch(() => {
+        track.play().catch(error => {
+          if (ticket !== playing.current || !active.current || error.name === 'AbortError') return
           stop()
           setFailure('The audio track could not resume.')
         })

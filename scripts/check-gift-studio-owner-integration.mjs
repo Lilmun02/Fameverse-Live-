@@ -9,7 +9,8 @@ const server = await createServer({server:{host:'127.0.0.1',port:0}})
 let browser
 try {
   await server.listen()
-  browser = await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH || undefined})
+  browser = await chromium.launch(process.env.CHROMIUM_EXECUTABLE_PATH
+    ? {executablePath:process.env.CHROMIUM_EXECUTABLE_PATH} : {channel:'chromium'})
   const page = await browser.newPage({viewport:{width:1280,height:920}})
   page.setDefaultTimeout(8000)
   let advertised = false
@@ -59,7 +60,16 @@ try {
   assert.match(await page.locator('.gift-studio video').getAttribute('src'),/^blob:/)
   assert.match(await page.locator('.gift-studio audio').getAttribute('src'),/^blob:/)
   await button('Play preview').click()
-  await page.waitForFunction(() => document.querySelector('.gift-studio video').currentTime > 0.1)
+  try {
+    await page.waitForFunction(() => document.querySelector('.gift-studio video').currentTime > 0.1)
+  } catch (error) {
+    const state = await page.locator('.gift-studio video').evaluate(video => ({
+      code:video.error?.code, message:video.error?.message, ready:video.readyState,
+      supported:video.canPlayType('video/mp4; codecs="avc1.64000a, mp4a.40.2"'),
+      previewNotice:video.closest('section').querySelector('[role="alert"]')?.textContent,
+    }))
+    throw new Error('Private media playback failed: '+JSON.stringify(state),{cause:error})
+  }
   if (process.env.GIFT_STUDIO_SCREENSHOT) await page.screenshot({path:process.env.GIFT_STUDIO_SCREENSHOT,fullPage:true})
   await button('Close preview').click()
   await button('Review for publishing').click()
