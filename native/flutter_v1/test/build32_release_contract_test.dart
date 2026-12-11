@@ -1,3 +1,5 @@
+import 'support/read_native_live_components.dart';
+
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -99,9 +101,7 @@ void main() {
     });
 
     test('gift playback and Stripe hosted checkout repairs remain locked', () {
-      final live = File(
-        'lib/features/live/native_live_components.dart',
-      ).readAsStringSync();
+      final live = readNativeLiveComponents();
       final stripe = File(
         '../../supabase/functions/stripe-checkout-session/index.ts',
       ).readAsStringSync();
@@ -115,9 +115,7 @@ void main() {
       final backend = File(
         'lib/data/fameverse_live_backend.dart',
       ).readAsStringSync();
-      final live = File(
-        'lib/features/live/native_live_components.dart',
-      ).readAsStringSync();
+      final live = readNativeLiveComponents();
       final poster = File(
         'lib/features/live/native_gift_visual.dart',
       ).readAsStringSync();

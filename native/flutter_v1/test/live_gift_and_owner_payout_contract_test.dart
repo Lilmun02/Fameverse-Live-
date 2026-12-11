@@ -1,3 +1,5 @@
+import 'support/read_native_live_components.dart';
+
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -7,9 +9,7 @@ import 'live_source.dart';
 void main() {
   group('Live gifting and owner payout repair', () {
     test('gift tray stays reduced to five human-sized categories', () {
-      final tray = File(
-        'lib/features/live/native_live_components.dart',
-      ).readAsStringSync();
+      final tray = readNativeLiveComponents();
       for (final value in <String>[
         "('trending', 'Trending')",
         "('support', 'Support')",
@@ -21,10 +21,7 @@ void main() {
       }
       expect(tray, isNot(contains("('classic', 'Classic')")));
       expect(tray, isNot(contains("('sports', 'Sports')")));
-      expect(
-        tray,
-        contains('final sent = await widget.onSend(gift, quantity);'),
-      );
+      expect(tray, contains('final sent = await send(gift, quantity);'));
       expect(tray, contains('if (sent) {'));
       expect(tray, contains('setState(() => _sending = false);'));
     });
@@ -76,7 +73,7 @@ void main() {
         ).readAsStringSync();
         expect(host, contains('showGiftActions: widget.onGiftPressed != null'));
         expect(host, contains('onGiftPressed'));
-        expect(wrapper, contains('onGiftPressed: _qaGiftAllowed'));
+        expect(wrapper, contains('onGiftPressed: _showGiftTray'));
         expect(
           wrapper,
           isNot(contains('bottom: MediaQuery.paddingOf(context).bottom + 78')),
@@ -87,9 +84,7 @@ void main() {
     test(
       'gift playback is completion-driven instead of fixed 6.8 second chopping',
       () {
-        final tray = File(
-          'lib/features/live/native_live_components.dart',
-        ).readAsStringSync();
+        final tray = readNativeLiveComponents();
         final host = File(
           'lib/features/live/stream_host_live_screen.dart',
         ).readAsStringSync();
@@ -113,9 +108,7 @@ void main() {
     test(
       'cinematic gifts retry real media and never fake-fallback to emoji',
       () {
-        final tray = File(
-          'lib/features/live/native_live_components.dart',
-        ).readAsStringSync();
+        final tray = readNativeLiveComponents();
 
         expect(tray, contains('for (var attempt = 0; attempt < 2; attempt++)'));
         expect(tray, contains("timeout(const Duration(seconds: 10))"));
@@ -130,9 +123,7 @@ void main() {
     );
 
     test('cinematic gifts render the entire asset with no title overlay', () {
-      final overlay = File(
-        'lib/features/live/native_live_components.dart',
-      ).readAsStringSync();
+      final overlay = readNativeLiveComponents();
       final preview = File(
         'lib/features/live/native_gift_visual.dart',
       ).readAsStringSync();
@@ -165,7 +156,7 @@ void main() {
       expect(viewer, contains('unawaited(_hydrateViewerState())'));
       expect(viewer, contains('_walletReady = true;'));
       expect(ownerHost, isNot(contains('Future.wait<dynamic>([')));
-      expect(ownerHost, contains('setState(() => _qaGiftAllowed = true)'));
+      expect(ownerHost, contains('onSend: null'));
       expect(host, contains("setState(() => _connecting = false)"));
       expect(host, contains('loadGifterStats'));
       expect(host, contains('loadTapTotal'));
@@ -205,11 +196,8 @@ void main() {
           viewer,
           contains('for (var attempt = 0; attempt < 3; attempt += 1)'),
         );
-        expect(ownerHost, contains('_broadcastQaGiftReceipt'));
-        expect(
-          ownerHost,
-          contains('for (var attempt = 0; attempt < 3; attempt += 1)'),
-        );
+        expect(ownerHost, isNot(contains('_broadcastQaGiftReceipt')));
+        expect(ownerHost, isNot(contains("'record_beta_gift'")));
       },
     );
 

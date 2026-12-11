@@ -5,6 +5,7 @@ import 'package:fameverse_live/data/fameverse_live_backend.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'live_source.dart';
+import 'support/read_native_live_components.dart';
 
 void main() {
   group('Build 32 Live repair contract', () {
@@ -95,9 +96,7 @@ void main() {
     test(
       'custom send keeps real gift visual and 100000 quantity ceiling',
       () async {
-        final components = await File(
-          'lib/features/live/native_live_components.dart',
-        ).readAsString();
+        final components = readNativeLiveComponents();
 
         expect(
           components,
@@ -255,9 +254,7 @@ void main() {
 
     test('physical Live repair contracts remain wired', () async {
       final viewer = await readViewerSourceAsync();
-      final components = await File(
-        'lib/features/live/native_live_components.dart',
-      ).readAsString();
+      final components = readNativeLiveComponents();
       final chat = await File(
         'lib/features/live/stream_live_shared.dart',
       ).readAsString();

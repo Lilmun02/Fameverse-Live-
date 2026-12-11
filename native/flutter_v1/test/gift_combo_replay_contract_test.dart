@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'support/read_native_live_components.dart';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fameverse_live/data/fameverse_live_backend.dart';
@@ -19,9 +19,7 @@ void main() {
   });
 
   test('changing combo index restarts native video playback', () {
-    final source = File(
-      'lib/features/live/native_live_components.dart',
-    ).readAsStringSync();
+    final source = readNativeLiveComponents();
 
     expect(
       source,

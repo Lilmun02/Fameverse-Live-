@@ -1,0 +1,48 @@
+name: Assignment 006 native gift-engine verification
+on:
+  push:
+    branches: [repair/gift-engine-assignment006-dec11]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: native/flutter_v1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Validate isolated scope and preserve Material glyph references
+        run: |
+          python3 - <<'PY'
+          import re, subprocess
+          base = '067a4deadc98b86e7e9225e65fe9fd5c52c0e17a'
+          root = subprocess.check_output(['git','rev-parse','--show-toplevel'], text=True).strip()
+          changed = subprocess.check_output(['git','diff','--name-only',base,'HEAD'], cwd=root, text=True).splitlines()
+          prefixes = ('native/flutter_v1/lib/features/live/native_gift_', 'native/flutter_v1/test/')
+          allowed = {'vercel.json', '.github/workflows/gift-engine-assignment006.yml',
+                     'native/flutter_v1/lib/features/live/native_live_components.dart',
+                     'native/flutter_v1/lib/features/live/stream_owner_host_live_screen.dart'}
+          assert all(f in allowed or f.startswith(prefixes) for f in changed), changed
+          for f in changed:
+              if f.endswith('.dart'):
+                  with open(root + '/' + f) as src:
+                      assert len(src.readlines()) <= 500, f
+          def glyphs(rev):
+              text = subprocess.run(['git','grep','-h','-E',r'Icons\.[A-Za-z_0-9]+',rev,'--','lib'],
+                                    text=True, capture_output=True, check=True).stdout
+              return set(re.findall(r'\bIcons\.([A-Za-z_0-9]+)',text))
+          assert glyphs(base) == glyphs('HEAD')
+          PY
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+      - run: dart run tool/check_native_contract.dart
+      - run: dart format --output=none --set-exit-if-changed lib test tool
+      - run: flutter analyze
+      - run: flutter test --reporter expanded

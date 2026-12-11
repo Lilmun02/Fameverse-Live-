@@ -1,3 +1,5 @@
+import 'support/read_native_live_components.dart';
+
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -53,9 +55,7 @@ void main() {
       final visual = File(
         'lib/features/live/native_gift_visual.dart',
       ).readAsStringSync();
-      final components = File(
-        'lib/features/live/native_live_components.dart',
-      ).readAsStringSync();
+      final components = readNativeLiveComponents();
 
       expect(visual, contains('VideoPlayerController.networkUrl'));
       expect(visual, contains('await next.seekTo'));

@@ -1,3 +1,5 @@
+import 'support/read_native_live_components.dart';
+
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -14,7 +16,7 @@ void main() {
       final pubspec = file('pubspec.yaml');
       final store = file('lib/features/profile/fame_coin_store_screen.dart');
       final profile = readProfileSource();
-      final tray = file('lib/features/live/native_live_components.dart');
+      final tray = readNativeLiveComponents();
       final viewer = readViewerSource();
 
       expect(pubspec, contains('in_app_purchase: ^3.3.1'));

@@ -1,3 +1,5 @@
+import 'support/read_native_live_components.dart';
+
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -91,9 +93,7 @@ void main() {
       final store = File(
         'lib/features/profile/fame_coin_store_screen.dart',
       ).readAsStringSync();
-      final giftTray = File(
-        'lib/features/live/native_live_components.dart',
-      ).readAsStringSync();
+      final giftTray = readNativeLiveComponents();
 
       expect(creator, contains('Fame Coins'));
       expect(owner, contains('Fame Coins'));

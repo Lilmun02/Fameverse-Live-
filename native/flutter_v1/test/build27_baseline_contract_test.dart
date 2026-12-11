@@ -38,7 +38,8 @@ void main() {
       ).readAsStringSync();
       expect(overlay, contains("'owner-host-gift-button'"));
       expect(host, contains('showGiftActions: widget.onGiftPressed != null'));
-      expect(wrapper, contains("'record_beta_gift'"));
+      expect(wrapper, contains('onSend: null'));
+      expect(wrapper, isNot(contains("'record_beta_gift'")));
       expect(
         liveExport,
         contains("export 'stream_owner_host_live_screen.dart';"),

@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('owner/admin host gift tray stays wired to QA-only gifting', () {
+  test('solo host can browse without a QA send path', () {
     final wrapper = File(
       'lib/features/live/stream_owner_host_live_screen.dart',
     ).readAsStringSync();
@@ -20,30 +20,13 @@ void main() {
     expect(
       barrel,
       contains("export 'stream_owner_host_live_screen.dart';"),
-      reason: 'Host Live must route through the owner/admin QA gift wrapper.',
+      reason: 'Host Live must route through the gift tray wrapper.',
     );
-    expect(
-      wrapper,
-      contains("role == 'owner' || role == 'admin'"),
-      reason: 'QA gift access must stay restricted to owner/admin accounts.',
-    );
-    expect(
-      host,
-      contains('showGiftActions: widget.onGiftPressed != null'),
-      reason:
-          'The privileged host gift entry point must stay beside the canonical composer.',
-    );
-    expect(wrapper, contains('type: MaterialType.transparency'));
-    expect(
-      wrapper,
-      contains("'record_beta_gift'"),
-      reason: 'Host QA gifts must use the QA RPC rather than public gifting.',
-    );
-    expect(
-      wrapper,
-      contains('onGiftPressed: _qaGiftAllowed ? _showGiftTray : null'),
-      reason: 'Regular hosts must not receive the privileged QA gift control.',
-    );
+    expect(host, contains('showGiftActions: widget.onGiftPressed != null'));
+    expect(wrapper, contains('onGiftPressed: _showGiftTray'));
+    expect(wrapper, contains('onSend: null'));
+    expect(wrapper, contains('canRefill: false'));
+    expect(wrapper, isNot(contains("'record_beta_gift'")));
     expect(
       migration,
       contains('if v_recipient <> v_sender then'),
