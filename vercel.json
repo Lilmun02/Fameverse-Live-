@@ -1,6 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "git": { "deploymentEnabled": { "repair/gift-engine-assignment006-dec11": false } },
+  "git": { "deploymentEnabled": { "repair/gift-engine-assignment006-dec11": false, "repair/gift-engine-assignment007-dec11": false } },
   "framework": "vite",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",

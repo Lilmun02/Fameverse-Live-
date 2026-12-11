@@ -1,0 +1,32 @@
+name: Assignment 007 native gift engine
+on:
+  push:
+    branches: [repair/gift-engine-assignment007-dec11]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: native/flutter_v1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify isolated scope
+        run: |
+          root="$(git rev-parse --show-toplevel)"
+          git -C "$root" diff --check fc376ceef9669715fe5d43981ef644bec13e986e HEAD
+          test "$(git -C "$root" diff --name-only fc376ceef9669715fe5d43981ef644bec13e986e HEAD | sort)" = "$(printf '%s\n' .github/workflows/gift-engine-assignment007.yml native/flutter_v1/lib/data/gift_studio_published_catalog.dart native/flutter_v1/tool/check_gift_studio_published_catalog.dart vercel.json)"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+      - run: dart run tool/check_native_contract.dart
+      - run: dart tool/check_gift_studio_published_catalog.dart
+      - run: dart format --output=none --set-exit-if-changed lib test tool
+      - run: flutter analyze
+      - run: flutter test --reporter expanded
