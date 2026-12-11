@@ -3,6 +3,7 @@ import { isConfirmedOwnerReceipt } from '../../services/ownerCommandReceipt.js'
 import WebIcon from './WebIcon.jsx'
 import OwnerCaseRecord from './OwnerCaseRecords.jsx'
 import OwnerSystemRecord from './OwnerSystemRecord.jsx'
+import OwnerGiftStudio from './gift-studio/OwnerGiftStudio.jsx'
 import '../../styles/web/owner-workspace.css'
 
 // Each menu destination is a real URL, not an anchor that scrolls through Home.
@@ -378,6 +379,7 @@ export default function OwnerConsoleWorkspace({ token, overview, onLock, lease, 
       {v.warnings?.length > 0 && <Notice kind="warning">{v.warnings.join(' · ')}</Notice>}
       {section === 'policy' && <Notice kind="warning">Active release notices are shown below. Policy acceptance history and appeal enforcement need a separate audited backend; no acceptance counts are invented.</Notice>}
       {section === 'gifts' && <Notice>Gift prices and activation are read from the existing catalog. Coin grants, cash-backed gifts and payout changes require separately approved backend operations.</Notice>}
+      {section === 'gifts' && <OwnerGiftStudio key={requestKey} capability={v.giftStudioCapability} lease={lease} ensureCurrent={ensureCurrent} onLock={lockWorkspace}/>}
       {section === 'system' && <Notice>Live release state is read-only. Channel, label and unconverted timestamp sources use JSON strings; spaces, controls and some Unicode characters are escaped. Values over 1024 UTF-16 code units show a labeled, escaped prefix and counts. No CodeMagic, TestFlight, Supabase, Stripe or Vercel settings can be changed from this preview.</Notice>}
       {section === 'support' && <Notice>{executable.includes('review_support')
         ? 'Eligible support cases may be reviewed only after server confirmation. Other case lifecycle changes require a separately approved backend.'

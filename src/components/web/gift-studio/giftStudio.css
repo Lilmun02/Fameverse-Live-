@@ -1,0 +1,29 @@
+.gift-studio {
+  display: grid;
+  gap: .75rem;
+  width: 100%;
+  max-width: 60rem;
+  padding: clamp(.75rem, 2.5vw, 1.5rem);
+  box-sizing: border-box;
+  border: 1px solid currentColor;
+  border-radius: .75rem;
+}
+.gift-studio h2, .gift-studio p { margin: 0; }
+.gift-studio fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .75rem;
+  min-width: 0;
+  margin: 0;
+  padding: .75rem;
+}
+.gift-studio legend { padding: 0 .25rem; }
+.gift-studio label { display: grid; gap: .25rem; min-width: 0; align-self: start; }
+.gift-studio :is(input, select, button) { max-width: 100%; min-width: 0; padding: .45rem .65rem; border-radius: .3rem; font: inherit; color-scheme: dark light; }
+.gift-studio :is(input, select):focus-visible, .gift-studio button:focus-visible { outline: 2px solid #9476ee; outline-offset: 3px; }
+.gift-studio button { justify-self: start; cursor: pointer; }
+.gift-studio button:disabled { cursor: not-allowed; opacity: .6; }
+.gift-studio-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: .75rem; width: 100%; }
+.gift-studio-asset { display: grid; gap: .25rem; min-width: 0; }
+.gift-studio [role="alert"] { padding: .5rem; border: 1px solid currentColor; border-radius: .35rem; }
+.gift-studio :is(video, img) { display: block; max-width: 100%; height: auto; }
