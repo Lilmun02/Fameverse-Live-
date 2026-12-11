@@ -5,7 +5,7 @@ This branch is isolated from PR #112. The browser editor/domain and private revi
 - The draft model implements immutable in-memory authoring operations: create, edit, duplicate disabled, reorder, metadata checks, availability, duration intent, and one audio source.
 - The isolated SQL rehearsal stores revisions, confirms QA staging, prevents stale writes, and rolls back by adding a new draft revision. It does not write the public catalog. Exact operator seats have two slots and are unprovisioned; no real principal is assigned.
 - Neither the browser model nor the rehearsal SQL is a deployed owner interface. They do not authorize a client-provided identity. The future trusted adapter must derive the UUID from the authenticated session, call only the private service, and validate the actual audio/video/image bytes before staging.
-- MP4 alone does not prove transparency, absence of a baked background/underline, color accuracy, or portable playback. Verify asset timestamps and frame/audio tracks with a trusted probe.
+- The standalone trusted-worker media probe measures a quarantined local MP4/WebM, rejects multiple audio or subtitle tracks, reports BT.709 metadata and decodes VP9 alpha samples. MP4 alone does not prove transparency, absence of a baked background/underline, color accuracy, or portable playback. The probe is not yet connected to uploads and cannot prove a device will composite or play the asset correctly.
 - GIF/emoji fonts, codecs and color surfaces vary. Native rendering evidence is tracked on the separate native repair branch. Exact head CI, signed Android/iPhone validation and physical host/viewer/co-host comparison are required. Automated tests are not device approval.
 
 ## Open release gates
