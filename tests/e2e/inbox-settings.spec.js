@@ -143,3 +143,35 @@ test('Wallet history retries privately scoped requests and clears old direction 
     expect(received).toBe(2)
   }finally{releaseRetry()}
 })
+
+test('Wallet earnings and purchases remain self scoped and never invent missing amounts',async({page})=>{
+  const nav=await signIn(page)
+  const seen=new Set()
+  const stamp='2026-12-04T10:00:00Z'
+  await page.route(url=>url.hostname.endsWith('.supabase.co')&&url.pathname==='/rest/v1/creator_earnings_ledger',async route=>{
+    const q=new URL(route.request().url()).searchParams
+    expect(q.get('creator_user_id')).toBe('eq.'+self)
+    expect(q.get('limit')).toBe('50')
+    seen.add('earnings')
+    return route.fulfill({json:[{id:'ledger-valid',amount_cents:125,state:'pending',source_type:'gift',created_at:stamp},{id:'ledger-missing',amount_cents:null,state:'pending',source_type:'gift',created_at:stamp}]})
+  })
+  await page.route(url=>url.hostname.endsWith('.supabase.co')&&url.pathname==='/rest/v1/coin_recharge_orders',async route=>{
+    const q=new URL(route.request().url()).searchParams
+    expect(q.get('user_id')).toBe('eq.'+self)
+    expect(q.get('limit')).toBe('50')
+    seen.add('purchases')
+    return route.fulfill({json:[{id:'order-valid',amount_cents:199,currency:'usd',coins:100,status:'paid',environment:'test',created_at:stamp},{id:'order-invalid',amount_cents:100,currency:'invalid',coins:null,status:'pending',environment:'test',created_at:stamp}]})
+  })
+  await nav.getByRole('button',{name:'Profile',exact:true}).click()
+  await page.getByRole('button',{name:'Settings',exact:true}).click()
+  await page.getByRole('button',{name:/Gift earnings/}).click()
+  await expect(page.getByText('$1.25',{exact:true})).toBeVisible()
+  await expect(page.getByText('Unavailable',{exact:true})).toBeVisible()
+  await expect(page.getByText('$0.00',{exact:true})).toHaveCount(0)
+  await page.getByRole('button',{name:'← Settings',exact:true}).click()
+  await page.getByRole('button',{name:/Gift purchase history/}).click()
+  await expect(page.getByText('100 Fame Coins · $1.99',{exact:true})).toBeVisible()
+  await expect(page.getByText('Unavailable Fame Coins · Unavailable',{exact:true})).toBeVisible()
+  await expect(page.getByText('$1.25',{exact:true})).toHaveCount(0)
+  expect([...seen].sort()).toEqual(['earnings','purchases'])
+})

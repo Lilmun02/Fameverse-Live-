@@ -2,9 +2,18 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../../services/supabase.js'
 
 const titles={giftEarnings:'Gift earnings',giftPurchases:'Gift purchase history',giftTransactions:'Gift transaction history'}
-const money=(c,currency='USD')=>Number.isSafeInteger(Number(c))?new Intl.NumberFormat('en-US',{style:'currency',currency:String(currency).toUpperCase()}).format(Number(c)/100):'Unavailable'
+const integer=value=>{
+  if(typeof value!=='number'&&(typeof value!=='string'||!(/^-?\d+$/.test(value))))return null
+  const n=Number(value)
+  return Number.isSafeInteger(n)?n:null
+}
+const money=(c,currency='USD')=>{
+  const amount=integer(c)
+  if(amount===null||typeof currency!=='string'||!(/^[a-z]{3}$/i.test(currency)))return 'Unavailable'
+  try{return new Intl.NumberFormat('en-US',{style:'currency',currency:currency.toUpperCase()}).format(amount/100)}catch{return 'Unavailable'}
+}
 const date=value=>value?new Date(value).toLocaleString():''
-const coins=value=>Number(value).toLocaleString('en-US')
+const coins=value=>integer(value)?.toLocaleString('en-US')??'Unavailable'
 export default function WalletHistory({userId,type,onBack}){
   const [direction,setDirection]=useState('received')
   const [result,setResult]=useState(null)
