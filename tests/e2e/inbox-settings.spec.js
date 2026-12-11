@@ -113,13 +113,15 @@ test('Wallet history retries privately scoped requests and clears old direction 
   let received=0, releaseRetry
   const retryGate=new Promise(resolve=>{releaseRetry=resolve})
   const peer='00000000-0000-4000-8000-000000000009'
-  await page.route('https://*.supabase.co/rest/v1/gift_events?*',async route=>{
+  await page.route(url=>url.hostname.endsWith('.supabase.co')&&url.pathname==='/rest/v1/gift_events',async route=>{
     const q=new URL(route.request().url()).searchParams
     if(!q.get('select')?.includes('sender_user_id,recipient_user_id,gift_id'))return route.fallback()
     expect(q.get('limit')).toBe('50')
     if(q.get('recipient_user_id')==='eq.'+self){
       received++
-      if(received===1)return route.fulfill({status:503,json:{message:'Temporary fixture failure'}})
+      // Use a terminal PostgREST error: a 503 can be retried automatically by the client
+      // before the manual Retry button is available, deadlocking this fixture.
+      if(received===1)return route.fulfill({status:400,json:{code:'22000',message:'Fixture query failure'}})
       await retryGate
       return route.fulfill({json:[{id:'received-fixture',sender_user_id:peer,recipient_user_id:self,gift_id:'rose',quantity:1,coins_spent:10,created_at:'2026-12-04T10:00:00Z'}]})
     }
@@ -129,6 +131,7 @@ test('Wallet history retries privately scoped requests and clears old direction 
   try{
     await page.getByRole('button',{name:/Gift transaction history/}).click()
     await expect(page.getByRole('alert')).toContainText('History could not load')
+    expect(received).toBe(1)
     await page.getByRole('button',{name:'Retry'}).click()
     await expect(page.getByText('Loading history…')).toBeVisible()
     await expect(page.getByRole('alert')).toHaveCount(0)
