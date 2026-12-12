@@ -206,3 +206,40 @@ test('Wallet history fails closed when a response contains another account',asyn
     await page.unroute(match,handler)
   }
 })
+
+test('Live setup draft survives Settings removal and reload without starting a stream',async({page})=>{
+  const writes=[]
+  const nav=await signIn(page,{
+    draft:{title:'Saved live title',goal:'Saved live goal',wishlist_gift_ids:['welcome-to-fameverse'],updated_at:'2026-12-04T10:00:00Z'},
+    onDraft:body=>writes.push(body)
+  })
+  await nav.getByRole('button',{name:'Profile',exact:true}).click()
+  await page.getByRole('button',{name:'Settings',exact:true}).click()
+  await expect(page.getByRole('button',{name:/Live preferences/})).toHaveCount(0)
+  await nav.getByRole('button',{name:'Live',exact:true}).click()
+  await expect(page.getByRole('heading',{name:'Set up your live'})).toBeVisible()
+  const title=page.getByPlaceholder('What is this live about?')
+  const goal=page.getByPlaceholder('Example: 1,000 likes or 20 gifts')
+  const wishlist=page.getByRole('group',{name:'Wishlist gifts'})
+  const welcome=wishlist.getByRole('button',{name:/Welcome to Fameverse/})
+  const dragon=wishlist.getByRole('button',{name:/Ember Dragon/})
+  await expect(title).toHaveValue('Saved live title')
+  await expect(goal).toHaveValue('Saved live goal')
+  await expect(welcome).toHaveAttribute('aria-pressed','true')
+  expect(writes).toHaveLength(0)
+  await title.fill('Updated live title')
+  await goal.fill('Updated live goal')
+  await welcome.click()
+  await dragon.click()
+  await expect.poll(()=>writes.at(-1)).toMatchObject({
+    user_id:self,title:'Updated live title',goal:'Updated live goal',wishlist_gift_ids:['ember-dragon']
+  })
+  expect(writes.every(body=>body.user_id===self)).toBe(true)
+  await page.reload()
+  await nav.getByRole('button',{name:'Live',exact:true}).click()
+  await expect(title).toHaveValue('Updated live title')
+  await expect(goal).toHaveValue('Updated live goal')
+  await expect(welcome).toHaveAttribute('aria-pressed','false')
+  await expect(dragon).toHaveAttribute('aria-pressed','true')
+  await expect(page.getByRole('button',{name:'Go Live',exact:true})).toBeEnabled()
+})
