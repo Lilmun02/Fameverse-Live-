@@ -243,3 +243,41 @@ test('Live setup draft survives Settings removal and reload without starting a s
   await expect(dragon).toHaveAttribute('aria-pressed','true')
   await expect(page.getByRole('button',{name:'Go Live',exact:true})).toBeEnabled()
 })
+
+test('Browser alerts enabled after sign-in start polling without reloading and respect revocation',async({page})=>{
+  await page.addInitScript(()=>{
+    globalThis.Notification=class{
+      static permission='default'
+      static requestPermission(){this.permission='granted';return Promise.resolve('granted')}
+    }
+    const original=window.setInterval.bind(window)
+    window.setInterval=(callback,delay,...args)=>{
+      if(delay===300000)globalThis.__inboxPoll=()=>callback(...args)
+      return original(callback,delay,...args)
+    }
+  })
+  const nav=await signIn(page)
+  await nav.getByRole('button',{name:'Inbox',exact:true}).click()
+  await expect(page.getByText('Version 2 is here',{exact:true})).toBeVisible()
+  await nav.getByRole('button',{name:'Profile',exact:true}).click()
+  await page.getByRole('button',{name:'Settings',exact:true}).click()
+  await page.getByRole('button',{name:/Notifications/}).click()
+  await expect(page.getByText('Status: Off',{exact:true})).toBeVisible()
+  await expect.poll(()=>page.evaluate(()=>typeof globalThis.__inboxPoll)).toBe('function')
+  let polls=0
+  await page.route(url=>url.hostname.endsWith('.supabase.co')&&url.pathname==='/rest/v1/app_update_notices',async route=>{
+    polls++
+    return route.fulfill({json:[{id:'late-notice',title:'New maintenance notice',summary:'Maintenance details.',published_at:'2026-12-12T10:00:00Z'}]})
+  })
+  await page.getByRole('button',{name:'Turn on browser alerts'}).click()
+  await expect(page.getByText('Status: On for this browser')).toBeVisible()
+  await page.evaluate(()=>globalThis.__inboxPoll())
+  await expect.poll(()=>polls).toBeGreaterThan(0)
+  await page.evaluate(()=>{globalThis.Notification.permission='denied';window.dispatchEvent(new Event('focus'))})
+  await expect(page.getByText('Status: Blocked in this browser')).toBeVisible()
+  const before=polls
+  await page.evaluate(()=>globalThis.__inboxPoll())
+  await page.getByRole('button',{name:/Open Inbox/}).click()
+  await expect(page.getByText('New maintenance notice',{exact:true})).toBeVisible()
+  expect(polls).toBe(before)
+})

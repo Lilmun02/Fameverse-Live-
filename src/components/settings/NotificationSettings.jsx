@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { browserAlertPermission } from '../../hooks/useSystemInbox.js'
 
 const STATUS = {
@@ -11,6 +11,15 @@ const STATUS = {
 export default function NotificationSettings({ onBack, onOpenInbox }) {
   const [permission, setPermission] = useState(browserAlertPermission)
   const [busy, setBusy] = useState(false)
+  useEffect(() => {
+    const sync = () => setPermission(browserAlertPermission())
+    window.addEventListener('focus', sync)
+    document.addEventListener('visibilitychange', sync)
+    return () => {
+      window.removeEventListener('focus', sync)
+      document.removeEventListener('visibilitychange', sync)
+    }
+  }, [])
   async function enable() {
     if (busy || permission !== 'default') return
     setBusy(true)

@@ -46,8 +46,11 @@ export function useSystemInbox(userId) {
     refresh()
     const onVisible = () => { if (!document.hidden) refresh() }
     document.addEventListener('visibilitychange', onVisible)
-    const timer = browserAlertPermission() === 'granted' ? window.setInterval(refresh, ALERT_POLL_MS) : null
-    return () => { document.removeEventListener('visibilitychange', onVisible); if (timer) window.clearInterval(timer) }
+    // Permission can change during the session; check it on every tick.
+    const timer = window.setInterval(() => {
+      if (browserAlertPermission() === 'granted') void refresh()
+    }, ALERT_POLL_MS)
+    return () => { document.removeEventListener('visibilitychange', onVisible); window.clearInterval(timer) }
   }, [userId, refresh])
 
   const markRead = useCallback((ids) => {
