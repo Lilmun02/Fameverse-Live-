@@ -153,14 +153,14 @@ test('Wallet earnings and purchases remain self scoped and never invent missing 
     expect(q.get('creator_user_id')).toBe('eq.'+self)
     expect(q.get('limit')).toBe('50')
     seen.add('earnings')
-    return route.fulfill({json:[{id:'ledger-valid',amount_cents:125,state:'pending',source_type:'gift',created_at:stamp},{id:'ledger-missing',amount_cents:null,state:'pending',source_type:'gift',created_at:stamp}]})
+    return route.fulfill({json:[{id:'ledger-valid',creator_user_id:self,amount_cents:125,state:'pending',source_type:'gift',created_at:stamp},{id:'ledger-missing',creator_user_id:self,amount_cents:null,state:'pending',source_type:'gift',created_at:stamp}]})
   })
   await page.route(url=>url.hostname.endsWith('.supabase.co')&&url.pathname==='/rest/v1/coin_recharge_orders',async route=>{
     const q=new URL(route.request().url()).searchParams
     expect(q.get('user_id')).toBe('eq.'+self)
     expect(q.get('limit')).toBe('50')
     seen.add('purchases')
-    return route.fulfill({json:[{id:'order-valid',amount_cents:199,currency:'usd',coins:100,status:'paid',environment:'test',created_at:stamp},{id:'order-invalid',amount_cents:100,currency:'invalid',coins:null,status:'pending',environment:'test',created_at:stamp}]})
+    return route.fulfill({json:[{id:'order-valid',user_id:self,amount_cents:199,currency:'usd',coins:100,status:'paid',environment:'test',created_at:stamp},{id:'order-invalid',user_id:self,amount_cents:100,currency:'invalid',coins:null,status:'pending',environment:'test',created_at:stamp}]})
   })
   await nav.getByRole('button',{name:'Profile',exact:true}).click()
   await page.getByRole('button',{name:'Settings',exact:true}).click()
@@ -174,4 +174,35 @@ test('Wallet earnings and purchases remain self scoped and never invent missing 
   await expect(page.getByText('Unavailable Fame Coins · Unavailable',{exact:true})).toBeVisible()
   await expect(page.getByText('$1.25',{exact:true})).toHaveCount(0)
   expect([...seen].sort()).toEqual(['earnings','purchases'])
+})
+
+test('Wallet history fails closed when a response contains another account',async({page})=>{
+  const nav=await signIn(page)
+  const peer='00000000-0000-4000-8000-000000000009'
+  const stamp='2026-12-04T10:00:00Z'
+  const cases=[
+    {table:'creator_earnings_ledger',button:/Gift earnings/,field:'creator_user_id',own:{id:'own-ledger',amount_cents:125,state:'pending',source_type:'gift'},foreign:{id:'foreign-ledger',amount_cents:98765,state:'pending',source_type:'gift'},secret:'$987.65'},
+    {table:'coin_recharge_orders',button:/Gift purchase history/,field:'user_id',own:{id:'own-order',amount_cents:199,currency:'usd',coins:100,status:'paid'},foreign:{id:'foreign-order',amount_cents:87654,currency:'usd',coins:900,status:'paid'},secret:'900 Fame Coins · $876.54'},
+    {table:'gift_events',button:/Gift transaction history/,field:'recipient_user_id',own:{id:'own-gift',sender_user_id:peer,gift_id:'rose',quantity:1,coins_spent:10},foreign:{id:'foreign-gift',sender_user_id:peer,gift_id:'foreign-private-gift',quantity:1,coins_spent:20},secret:'foreign-private-gift × 1'}
+  ]
+  await nav.getByRole('button',{name:'Profile',exact:true}).click()
+  await page.getByRole('button',{name:'Settings',exact:true}).click()
+  for(const c of cases){
+    let count=0
+    const match=url=>url.hostname.endsWith('.supabase.co')&&url.pathname==='/rest/v1/'+c.table
+    const handler=async route=>{
+      const q=new URL(route.request().url()).searchParams
+      if(q.get(c.field)!=='eq.'+self)return route.fallback()
+      count++
+      expect(q.get('select').split(',')).toContain(c.field)
+      return route.fulfill({json:[{...c.own,[c.field]:self,created_at:stamp},{...c.foreign,[c.field]:peer,created_at:stamp}]})
+    }
+    await page.route(match,handler)
+    await page.getByRole('button',{name:c.button}).click()
+    await expect(page.getByRole('alert')).toContainText('History could not load')
+    await expect(page.getByText(c.secret,{exact:true})).toHaveCount(0)
+    expect(count).toBeGreaterThan(0)
+    await page.getByRole('button',{name:'← Settings',exact:true}).click()
+    await page.unroute(match,handler)
+  }
 })

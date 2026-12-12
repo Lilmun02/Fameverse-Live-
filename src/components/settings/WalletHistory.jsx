@@ -26,12 +26,14 @@ export default function WalletHistory({userId,type,onBack}){
       const {data:auth,error:authError}=await supabase.auth.getUser()
       if(authError||auth?.user?.id!==userId)throw Error('Account changed')
       let query
-      if(type==='giftEarnings')query=supabase.from('creator_earnings_ledger').select('id,amount_cents,state,source_type,available_at,created_at').eq('creator_user_id',userId)
-      else if(type==='giftPurchases')query=supabase.from('coin_recharge_orders').select('id,amount_cents,currency,coins,status,environment,created_at').eq('user_id',userId)
+      if(type==='giftEarnings')query=supabase.from('creator_earnings_ledger').select('id,creator_user_id,amount_cents,state,source_type,available_at,created_at').eq('creator_user_id',userId)
+      else if(type==='giftPurchases')query=supabase.from('coin_recharge_orders').select('id,user_id,amount_cents,currency,coins,status,environment,created_at').eq('user_id',userId)
       else query=supabase.from('gift_events').select('id,sender_user_id,recipient_user_id,gift_id,quantity,coins_spent,created_at').eq(direction==='received'?'recipient_user_id':'sender_user_id',userId)
       const {data,error}=await query.order('created_at',{ascending:false}).limit(50)
       if(error)throw error
       if(!Array.isArray(data))throw Error('History response invalid')
+      const scopeField=type==='giftEarnings'?'creator_user_id':type==='giftPurchases'?'user_id':direction==='received'?'recipient_user_id':'sender_user_id'
+      if(data.some(row=>!row||row[scopeField]!==userId))throw Error('History response account mismatch')
       const rows=data
       let names={}
       if(type==='giftTransactions'&&rows.length){
