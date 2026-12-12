@@ -51,12 +51,20 @@
       "destination": "/index.html"
     },
     {
+      "source": "/admin",
+      "destination": "/api/owner/page"
+    },
+    {
+      "source": "/admin/:section",
+      "destination": "/api/owner/page"
+    },
+    {
       "source": "/owner",
-      "destination": "/index.html"
+      "destination": "/api/owner/page"
     },
     {
       "source": "/owner/:section",
-      "destination": "/index.html"
+      "destination": "/api/owner/page"
     },
     {
       "source": "/discover",
@@ -70,5 +78,10 @@
       "source": "/coins",
       "destination": "/index.html"
     }
-  ]
+  ],
+  "functions": {
+    "api/owner/page.js": {
+      "includeFiles": "dist/index.html"
+    }
+  }
 }

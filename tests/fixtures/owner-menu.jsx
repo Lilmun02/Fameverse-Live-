@@ -51,7 +51,7 @@ window.menuJsonReadCount=()=>reads.length
 window.menuOwnerInsertions=0
 new MutationObserver(records=>{
   for(const record of records) for(const node of record.addedNodes){
-    if(node.nodeType===Node.ELEMENT_NODE && (node.matches('a[href="/owner"]') || node.querySelector('a[href="/owner"]'))) window.menuOwnerInsertions++
+    if(node.nodeType===Node.ELEMENT_NODE && (node.matches('a[href="/?continue=admin"]') || node.querySelector('a[href="/?continue=admin"]'))) window.menuOwnerInsertions++
   }
 }).observe(document.getElementById('root'),{childList:true,subtree:true})
 window.menuTestToggles=0

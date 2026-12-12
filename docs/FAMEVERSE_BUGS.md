@@ -265,6 +265,10 @@ FVB-026 remains **FIX_CANDIDATE**. The command gateway also binds the durable re
 
 **OPEN, Critical** — The existing production test-coin grant accepts a general profile recipient and generates a fresh credit reference per call. The amendment requires two exact eligible recipients and durable retry protection. Confirmed by read-only inspection of the deployed function and grants. No issuance was performed. Production remediation and end-to-end financial and ranking tests are pending.
 
+## December 12 access candidate
+
+FVB-019 is a FIX_CANDIDATE in this branch. The document handler checks canonical and legacy routes and the password continuation reuses website authentication. Handler tests cover both CEO identities, unrelated roles, mismatched browser sessions, 404 responses, expiry and revocation. Hosted routing, function packaging, real sign-in from the approved IP and COO acceptance are pending.
+
 ## Reporting rule
 
 Every future bug report must answer these fields in this file before it is called fixed:

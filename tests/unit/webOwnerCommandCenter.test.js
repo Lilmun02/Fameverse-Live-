@@ -46,7 +46,7 @@ describe('Exact owner account + one-IP security', () => {
     expect(api).not.toContain('SERVICE_ROLE')
   })
   it('automatically opens a read-only overview after owner login, without extra verification', () => {
-    expect(routes.rewrites).toContainEqual({source:'/owner',destination:'/index.html'})
+    expect(routes.rewrites).toContainEqual({source:'/owner',destination:'/api/owner/page'})
     expect(page).toContain("fetch('/api/owner/control'")
     expect(page).toContain("credentials: 'same-origin'")
     expect(page).toContain('Authorization: `Bearer ${token}`')

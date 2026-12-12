@@ -5,6 +5,7 @@ vi.mock('@supabase/supabase-js',()=>({
   createClient: (...args) => {
     mocks.createClient(...args)
     return {
+      schema:() => ({rpc:async () => ({data:true,error:null})}),
       auth:{getUser:mocks.getUser},
       from:()=>({select:()=>({eq:()=>({maybeSingle:mocks.role})})}),
       rpc:mocks.rpc,

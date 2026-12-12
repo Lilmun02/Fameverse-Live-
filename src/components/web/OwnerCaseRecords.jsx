@@ -1,3 +1,4 @@
+import { ownerRoute } from './ownerRoute.js'
 function timestamp(value) {
   const date = new Date(value)
   return value && Number.isFinite(date.getTime()) ? date.toLocaleString() : 'Unavailable'
@@ -5,7 +6,7 @@ function timestamp(value) {
 
 function Link({ section, filter, id, children, onNavigate }) {
   if (!id) return null
-  return <a href={'/owner/' + section + '?' + filter + '=' + encodeURIComponent(id)}
+  return <a href={ownerRoute(section) + '?' + filter + '=' + encodeURIComponent(id)}
     onClick={event => onNavigate(event, section)}>{children}</a>
 }
 

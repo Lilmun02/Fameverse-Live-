@@ -1,3 +1,4 @@
+import { ownerRoute } from './ownerRoute.js'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { isConfirmedOwnerReceipt } from '../../services/ownerCommandReceipt.js'
 import WebIcon from './WebIcon.jsx'
@@ -193,7 +194,7 @@ export default function OwnerConsoleWorkspace({ token, overview, onLock, lease, 
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     event.preventDefault()
     cancelAction()
-    const destination = event.currentTarget.getAttribute('href') || (key === 'overview' ? '/owner' : '/owner/' + key)
+    const destination = event.currentTarget.getAttribute('href') || ownerRoute(key)
     if (window.location.pathname + window.location.search !== destination) window.history.pushState({},'',destination)
     setSection(key)
     setFilters(filtersFromLocation())
@@ -349,7 +350,7 @@ export default function OwnerConsoleWorkspace({ token, overview, onLock, lease, 
         <div className="fv-oc-quick"><h3>Operate your platform</h3><div>
           {['users','live','moderation','finance','support','policy'].map(key => {
             const item=OWNER_SECTIONS.find(s=>s[0]===key)
-            return <a key={key} href={'/owner/'+key} onClick={(event)=>navigate(event,key)}><span>{item[2]}</span>{item[1]} <WebIcon name="arrow" size={16}/></a>
+            return <a key={key} href={ownerRoute(key)} onClick={(event)=>navigate(event,key)}><span>{item[2]}</span>{item[1]} <WebIcon name="arrow" size={16}/></a>
           })}
         </div></div>
       </>
@@ -401,7 +402,7 @@ export default function OwnerConsoleWorkspace({ token, overview, onLock, lease, 
     <aside className="fv-oc-sidebar" aria-label="Owner Command Center sections">
       <a href="/" className="fv-oc-return"><WebIcon name="home" size={17}/> Return to Fameverse Home</a>
       <span className="fv-oc-sidebar-label">OWNER OPERATIONS</span>
-      <nav>{OWNER_SECTIONS.map(([key,label,icon])=><a key={key} href={key==='overview'?'/owner':'/owner/'+key} onClick={(event)=>navigate(event,key)}
+      <nav>{OWNER_SECTIONS.map(([key,label,icon])=><a key={key} href={ownerRoute(key)} onClick={(event)=>navigate(event,key)}
         aria-current={section===key?'page':undefined} className={section===key?'fv-oc-nav-active':''}><span aria-hidden="true">{icon}</span>{label}</a>)}</nav>
       <div className="fv-oc-sidebar-foot"><strong>Owner + approved IP</strong><span>All actions require server checks.</span></div>
     </aside>
@@ -426,7 +427,7 @@ export default function OwnerConsoleWorkspace({ token, overview, onLock, lease, 
         <label>Time window<select value={windowName} onChange={(e)=>setWindowName(e.target.value)}><option value="daily">Past 24 hours</option><option value="weekly">Past 7 days</option><option value="all_time">All-time (pending)</option></select></label>
       </div>}
       <div className="fv-oc-section-content">{renderContent()}</div>
-      {(filters.caseId || filters.targetId) && <Notice>Filtered by {filters.caseId ? 'case ' + filters.caseId : 'target ' + filters.targetId}. <a href={'/owner/'+section} onClick={event=>navigate(event,section)}>Clear filter</a></Notice>}
+      {(filters.caseId || filters.targetId) && <Notice>Filtered by {filters.caseId ? 'case ' + filters.caseId : 'target ' + filters.targetId}. <a href={ownerRoute(section)} onClick={event=>navigate(event,section)}>Clear filter</a></Notice>}
       {availableOptions.length>0&&!actionOpen&&<div className="fv-oc-toolbar">
         <button className="fv-oc-primary" type="button" onClick={()=>selectAction(availableOptions[0][0])}>
           Review available {info[1].toLowerCase()} controls

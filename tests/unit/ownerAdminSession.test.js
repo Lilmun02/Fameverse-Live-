@@ -1,17 +1,22 @@
 import { fixtureAdmin } from '../fixtures/ownerPasswordToken.js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const mocks = vi.hoisted(() => ({ createClient: vi.fn(), getUser: vi.fn(), role: vi.fn() }))
+const mocks = vi.hoisted(() => ({ active: vi.fn(), createClient: vi.fn(), getUser: vi.fn(), role: vi.fn() }))
 vi.mock('@supabase/supabase-js', () => ({
   createClient: (...args) => {
     mocks.createClient(...args)
     return {
+      schema:() => ({rpc:mocks.active}),
       auth: { getUser: mocks.getUser },
       from: () => ({ select: () => ({ eq: () => ({ maybeSingle: mocks.role }) }) }),
     }
   },
 }))
 import { ADMIN_COOKIE, adminClaims, cookieValue, issueVerifiedAdminCookie, noStore, readAdminCookie, sameOrigin, verifyAdminToken } from '../../src/server/ownerAdminSession.mjs'
+
+import ownerPage from '../../api/owner/page.js'
+import ownerSession from '../../api/owner/session.js'
+vi.mock('node:fs/promises', () => ({readFile:async () => '<html>fixture</html>'}))
 
 const OWNER = '11111111-1111-4111-8111-111111111111'
 const OTHER = '22222222-2222-4222-8222-222222222222'
@@ -31,6 +36,7 @@ beforeEach(() => {
   vi.stubEnv('OWNER_ALLOWED_IPS', '203.0.113.8')
   vi.stubEnv('OWNER_AUTH_USER_ID', OWNER)
   mocks.getUser.mockResolvedValue({ data: { user: { id: OWNER, email: 'owner@example.test', email_confirmed_at: '2026-11-01' } }, error: null })
+  mocks.active.mockResolvedValue({data:true,error:null})
   mocks.role.mockResolvedValue({ data: { role: 'owner' }, error: null })
 })
 afterEach(() => { vi.useRealTimers(); vi.unstubAllEnvs() })
@@ -132,5 +138,58 @@ describe('admin session foundation: authoritative server checks', () => {
       return { data: { role: 'owner' }, error: null }
     })
     expect(await verifyAdminToken(token, ip)).toBeNull()
+  })
+})
+
+const requestHeaders = { ...ip, host:'fixture.test', origin:'https://fixture.test' }
+function response() {
+  return { headers:{}, setHeader(name,value){ this.headers[name]=value },
+    status(code){ this.code=code;return this }, end(value){ this.value=value;return this },
+    json(value){ this.value=value;return this } }
+}
+async function loadPage(raw, headers={}) {
+  const result=response()
+  await ownerPage({method:'GET',headers:{...requestHeaders,cookie:raw,...headers}},result)
+  return result
+}
+const boundCookie=(token,binding=SESSION)=>ADMIN_COOKIE+'='+token+'; __Host-fv-site-session='+binding
+
+describe('protected owner document and password continuation',()=>{
+  it.each([OWNER,fixtureAdmin])('admits %s and verifies the session again on reload',async id=>{
+    const token=jwt({sub:id})
+    mocks.getUser.mockResolvedValue({data:{user:{id,email:'fixture@example.test',email_confirmed_at:'confirmed'}}})
+    const result=response()
+    await ownerSession({method:'POST',headers:{...requestHeaders,authorization:'Bearer '+token}},result)
+    expect(result.value).toEqual({authorized:true,sessionId:SESSION})
+    expect(result.headers['Set-Cookie']).toContain('HttpOnly; Secure; SameSite=Strict')
+    for(let n=0;n<2;n++){
+      const page=await loadPage(boundCookie(token))
+      expect(page.code).toBe(200)
+      expect(page.value).toBe('<html>fixture</html>')
+      expect(page.headers['Cache-Control']).toContain('private, no-store')
+    }
+    expect(mocks.active).toHaveBeenCalledTimes(3)
+  })
+  it('returns 404 without HTML for missing, wrong-account, stale, off-IP and switched sessions',async()=>{
+    for(const raw of [undefined,boundCookie(jwt({sub:OTHER})),boundCookie(jwt({iat:now()-301})),
+      boundCookie(jwt(),OTHER),ADMIN_COOKIE+'='+jwt(),boundCookie(jwt())+'; __Host-fv-site-session='+OTHER]){
+      const result=await loadPage(raw)
+      expect(result.code).toBe(404)
+      expect(result.value).toBeUndefined()
+    }
+    expect((await loadPage(boundCookie(jwt()),{'x-vercel-forwarded-for':'203.0.113.9'})).code).toBe(404)
+    mocks.role.mockResolvedValue({data:{role:'admin'}})
+    expect((await loadPage(boundCookie(jwt()))).code).toBe(404)
+  })
+  it('returns 404 if the authenticated session was revoked or the migration is missing',async()=>{
+    mocks.active.mockResolvedValueOnce({data:false}).mockResolvedValueOnce({error:'unavailable'})
+    expect((await loadPage(boundCookie(jwt()))).code).toBe(404)
+    expect((await loadPage(boundCookie(jwt()))).code).toBe(404)
+  })
+  it('denies cross-origin admission without setting a cookie',async()=>{
+    const result=response()
+    await ownerSession({method:'POST',headers:{...requestHeaders,origin:'https://other.test',authorization:'Bearer '+jwt()}},result)
+    expect(result.code).toBe(404)
+    expect(result.headers['Set-Cookie']).toBeUndefined()
   })
 })

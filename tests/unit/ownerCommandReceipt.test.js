@@ -4,7 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const mocks = vi.hoisted(() => ({ rpc:vi.fn(), getUser:vi.fn(), role:vi.fn() }))
 vi.mock('@supabase/supabase-js', () => ({
   createClient: () => ({
-    auth:{ getUser:mocks.getUser },
+    schema:() => ({rpc:async () => ({data:true,error:null})}),
+      auth:{ getUser:mocks.getUser },
     from:() => ({ select:() => ({ eq:() => ({ maybeSingle:mocks.role }) }) }),
     rpc:mocks.rpc,
   }),

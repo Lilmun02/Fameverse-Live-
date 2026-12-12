@@ -1,3 +1,4 @@
+import { ownerSessionActive } from '../../src/server/ownerLiveSession.mjs'
 import { createClient } from '@supabase/supabase-js'
 import { configuredOwnerGate, ownerIdentityAllowed, ownerIPAllowed, trustedRequestIP, usedOwnerPassword } from '../../src/server/ownerSecurity.mjs'
 
@@ -65,6 +66,10 @@ export default async function ownerControl(req, res) {
       .select('role').eq('user_id', auth.user.id).maybeSingle()
     if (roleError || role?.role !== 'owner') {
       return reply(res, 403, { error: 'Owner account required' })
+    }
+
+    if (!await ownerSessionActive(client, body.action !== 'access')) {
+      return reply(res, 403, { error: 'Current password sign-in required' })
     }
 
     // Access must not depend on financial RPC availability; management and

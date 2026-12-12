@@ -104,11 +104,12 @@ export function useAccount({ setToast, onBeforeSignOut }) {
       return
     }
 
-    const { error } = await supabase.auth.signInWithPassword({
+    const { data, error } = await supabase.auth.signInWithPassword({
       email: authForm.email.trim(),
       password: authForm.password,
     })
     if (error) setAuthMessage(error.message)
+    return error ? null : data.session
   }
 
   const requestPasswordReset = async () => {

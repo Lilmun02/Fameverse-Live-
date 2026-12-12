@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 
 const owner='11111111-1111-4111-8111-111111111111'
 const other='22222222-2222-4222-8222-222222222222'
-const ownerLink=page=>page.getByRole('link',{name:'Owner Command Center'})
+const ownerLink=page=>page.getByRole('link',{name:'Admin Panel'})
 const openMenu=page=>page.getByLabel(/^Open your Fameverse account:/).click()
 const session=(id,token)=>({user:{id,email:'fixture@example.test'},access_token:token})
 const profile=(id,role)=>({id,account_role:role,display_name:'Fixture account'})
@@ -23,7 +23,7 @@ test('opens the existing owner link only after a current server authorization',a
   await page.goto('/tests/fixtures/owner-menu.html')
   await expect(ownerLink(page)).toHaveCount(0)
   await openMenu(page)
-  await expect(ownerLink(page)).toHaveAttribute('href','/owner')
+  await expect(ownerLink(page)).toHaveAttribute('href','/?continue=admin')
   expect(requests).toEqual([{action:'access'}])
 })
 

@@ -7,7 +7,7 @@ const page=read('src/components/web/OwnerConsoleWorkspace.jsx')
 const routes=JSON.parse(read('vercel.json'))
 describe('Owner Command Center pages and controls',()=>{
   it('returns to the owner center from Home and the account menu',()=>{
-    expect(header).toContain('Owner Command Center')
+    expect(header).toContain('Admin Panel')
     const topNavigation = header.split('<nav className="fv-platform-topnav"')[1]?.split('</nav>')[0]
     expect(topNavigation).toContain('Home')
     expect(topNavigation).toContain('Discover')
@@ -15,7 +15,7 @@ describe('Owner Command Center pages and controls',()=>{
     expect(header).not.toContain('fv-owner-nav-link')
     // The owner entry remains private to the signed-in account menu,
     // and backend owner + IP verification continues to protect /owner.
-    expect(header).toContain('Owner Command Center')
+    expect(header).toContain('Admin Panel')
     expect(header).toContain('ownerMenuAllowed')
     expect(read('src/components/web/useOwnerMenuAccess.js')).toContain("body:JSON.stringify({action:'access'})")
     expect(page).toContain('Return to Fameverse Home')
@@ -26,7 +26,7 @@ describe('Owner Command Center pages and controls',()=>{
       'Policy & Compliance','System Controls','Audit Logs','Badge Requests','Support & Cases']){
       expect(page).toContain(label)
     }
-    expect(routes.rewrites).toContainEqual({source:'/owner/:section',destination:'/index.html'})
+    expect(routes.rewrites).toContainEqual({source:'/owner/:section',destination:'/api/owner/page'})
     expect(store).toContain("window.location.pathname.startsWith('/owner/')")
   })
   it('only offers server-advertised audited actions, never preview-only submissions',()=>{
