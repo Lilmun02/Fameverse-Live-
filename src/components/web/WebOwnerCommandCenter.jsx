@@ -262,7 +262,7 @@ export default function WebOwnerCommandCenter({ account, authGeneration }) {
       <span className="fv-owner-readonly">OWNER ONLY</span>
     </header>}
     {current.state === 'ready' ?
-      <OwnerConsoleWorkspace token={token} overview={current.summary} onLock={() => lockLease(lease)}
+      <OwnerConsoleWorkspace actorId={userId} token={token} overview={current.summary} onLock={() => lockLease(lease)}
         lease={lease} ensureCurrent={ensureCurrent} lockLease={lockLease} leaseStatus={leaseStatus} />
      : <div className="fv-owner-lock" role="status">
       <h2>{current.state === 'checking' ? 'Checking account and IP…' :

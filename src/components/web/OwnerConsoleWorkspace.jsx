@@ -1,3 +1,4 @@
+import OwnerTestCoinForm from './OwnerTestCoinForm.jsx'
 import { ownerRoute } from './ownerRoute.js'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { isConfirmedOwnerReceipt } from '../../services/ownerCommandReceipt.js'
@@ -132,7 +133,7 @@ function filtersFromLocation() {
   const params = new URLSearchParams(window.location.search)
   return {caseId:params.get('caseId') || '',targetId:params.get('targetId') || ''}
 }
-export default function OwnerConsoleWorkspace({ token, overview, onLock, lease, leaseStatus, ensureCurrent, lockLease }) {
+export default function OwnerConsoleWorkspace({ actorId, token, overview, onLock, lease, leaseStatus, ensureCurrent, lockLease }) {
   const [section, setSection] = useState(sectionFromLocation)
   const info = OWNER_SECTIONS.find(([key]) => key === section)
   const [searchDraft, setSearchDraft] = useState('')
@@ -378,7 +379,8 @@ export default function OwnerConsoleWorkspace({ token, overview, onLock, lease, 
       </div>}
       {v.warnings?.length > 0 && <Notice kind="warning">{v.warnings.join(' · ')}</Notice>}
       {section === 'policy' && <Notice kind="warning">Active release notices are shown below. Policy acceptance history and appeal enforcement need a separate audited backend; no acceptance counts are invented.</Notice>}
-      {section === 'gifts' && <Notice>Gift prices and activation are read from the existing catalog. Coin grants, cash-backed gifts and payout changes require separately approved backend operations.</Notice>}
+      {section === 'gifts' && currentControls?.executable?.includes('grant_test_coins') && currentControls.mode === 'restricted-execution' ?
+        <OwnerTestCoinForm actorId={actorId} token={token} recipients={currentControls.recipients} isCurrent={()=>ensureCurrent(lease)} onLock={lockWorkspace}/> : section === 'gifts' && <Notice>Gift prices and activation are read from the existing catalog. Coin grants, cash-backed gifts and payout changes require separately approved backend operations.</Notice>}
       {section === 'system' && <Notice>Live release state is read-only. Channel, label and unconverted timestamp sources use JSON strings; spaces, controls and some Unicode characters are escaped. Values over 1024 UTF-16 code units show a labeled, escaped prefix and counts. No CodeMagic, TestFlight, Supabase, Stripe or Vercel settings can be changed from this preview.</Notice>}
       {section === 'support' && <Notice>{executable.includes('review_support')
         ? 'Eligible support cases may be reviewed only after server confirmation. Other case lifecycle changes require a separately approved backend.'

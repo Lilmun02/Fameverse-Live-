@@ -1,3 +1,4 @@
+import { issueOwnerTestCoins, testCoinGrantsEnabled } from '../../src/server/ownerTestCoins.mjs'
 import { ownerSessionActive } from '../../src/server/ownerLiveSession.mjs'
 import { createClient } from '@supabase/supabase-js'
 import { randomUUID } from 'node:crypto'
@@ -254,7 +255,7 @@ export default async function ownerConsole(req, res) {
   const token = /^Bearer ([A-Za-z0-9._~-]+)$/.exec(String(req.headers.authorization||''))?.[1]
   if (!token) return reply(res,403,{error:'Fameverse sign-in required'})
   const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {}
-  if (!['read','preview_action','execute_action'].includes(body.action)) return reply(res,400,{error:'Unsupported action'})
+  if (!['read','preview_action','execute_action','grant_status'].includes(body.action)) return reply(res,400,{error:'Unsupported action'})
   if (body.action === 'read' && !READ_SECTIONS.has(body.section)) return reply(res,400,{error:'Unsupported section'})
   if (body.action === 'read' && ['caseId','targetId'].some(key => body[key] != null && body[key] !== '' && !validId(body[key]))) {
     return reply(res,400,{error:'Case and target filters must be valid UUIDs'})
@@ -275,11 +276,31 @@ export default async function ownerConsole(req, res) {
 
     if (!await ownerSessionActive(client, true)) return reply(res,403,{error:'Current password sign-in required'})
 
+    if (body.action === 'grant_status') {
+      if (!testCoinGrantsEnabled() || !validId(body.idempotencyKey)) return reply(res,400,{error:'Grant lookup unavailable'})
+      const ledger = createClient(SUPABASE_URL,process.env.SUPABASE_SERVICE_ROLE_KEY,{
+        auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false},
+      })
+      const {data,error} = await ledger.from('owner_test_coin_grants')
+        .select('id,idempotency_key,actor_user_id,recipient_user_id,amount')
+        .eq('idempotency_key',body.idempotencyKey).eq('actor_user_id',auth.user.id).maybeSingle()
+      if (error || !data) return reply(res,409,{error:'No committed receipt confirmed.'})
+      return reply(res,200,{authorized:true,applied:true,recorded:true,operation:'grant_test_coins',
+        auditId:data.id,idempotencyKey:data.idempotency_key,actorId:data.actor_user_id,
+        targetId:data.recipient_user_id,amount:data.amount})
+    }
     if (body.action === 'preview_action') {
       const result = await prepareAction(client,body,auth.user.id)
       return result.error ? reply(res,400,{error:result.error}) : reply(res,200,{authorized:true,...result})
     }
     if (body.action === 'execute_action') {
+      if (body.operation === 'grant_test_coins' && testCoinGrantsEnabled()) {
+        const ledger = createClient(SUPABASE_URL,process.env.SUPABASE_SERVICE_ROLE_KEY,{
+          auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false},
+        })
+        const [status,result] = await issueOwnerTestCoins(ledger,gate,auth.user.id,body)
+        return reply(res,status,result)
+      }
       if (!ownerWritesActive()) return reply(res,409,{
         error:'Owner command execution has not been separately approved and activated.',
         code:'OWNER_WRITE_INACTIVE',
@@ -316,8 +337,9 @@ export default async function ownerConsole(req, res) {
     return reply(res,200,{
       authorized:true,section:body.section,
       controls:{
-        mode:ownerWritesActive() ? 'restricted-execution' : 'preview',
-        executable:ownerWritesActive() ? [...AUDITED_COMMANDS] : [],
+        mode:ownerWritesActive() || testCoinGrantsEnabled() ? 'restricted-execution' : 'preview',
+        executable:[...(ownerWritesActive() ? AUDITED_COMMANDS : []),...(testCoinGrantsEnabled() ? ['grant_test_coins'] : [])],
+        ...(body.section === 'gifts' && testCoinGrantsEnabled() ? {recipients:gate.ownerUserIds} : {}),
       },
       ...result,
     })

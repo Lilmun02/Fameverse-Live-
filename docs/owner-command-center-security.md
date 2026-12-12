@@ -14,3 +14,12 @@ Owner and @admin use the existing Fameverse password sign-in and share the same 
 ## Verification and release
 
 Mocked unit tests cover the configured identity, another account, revoked owner role, IP restrictions, missing and malformed configuration, and both gateway endpoints. They do not verify real session lifecycle, Vercel header behavior, deployed configuration, database grants or production access. Test those in an explicitly approved isolated environment, then obtain COO security verification, release authorization and Owner acceptance before any production deployment or merge. Never auto-approve a changed IP or guess a replacement identity.
+
+
+## Test coin issuance
+
+The owner grant ledger and its service-only RPC are in 20261212_owner_test_coin_ledger.sql. The database owner must populate both principal slots with verified Auth UUIDs. The web gateway requires the same two server-configured IDs. The isolated ledger records the actor, recipient, reason, amount, command key and time. No grant calls checkout, transfers, creator earnings, the public wallet or competitive rankings. Integration with QA gift consumption is outside the issuance path.
+
+The Gifts & Coins form requires confirmation and saves only the pending command UUID in session storage. After a lost response or reload, Check pending grant looks up the authenticated actor's committed issuance. An absent receipt leaves the outcome unconfirmed. Resubmitting the same grant with the same key cannot issue a second credit. The server-only activation flag is FAMEVERSE_OWNER_TEST_COINS_ENABLED=audited-v1. Deployment, principal provisioning, legacy permission review and owner acceptance remain pending.
+
+Run the isolated database regression with node tests/database/owner-access-and-grants.mjs followed by the absolute path to the installed @electric-sql/pglite dist/index.js. The script creates an in-memory database. It does not accept a database URL.
