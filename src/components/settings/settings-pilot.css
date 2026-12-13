@@ -3,9 +3,9 @@
 .settings-home .settings-row:disabled { opacity: .55; cursor: not-allowed; }
 
 /* Settings index only: full-width native-style grouped rows, one scroll owner. */
-.panel.full-panel.account-panel.fv-settings-index {
-  box-sizing: border-box; width: 100%; max-width: 560px; min-height: 0;
-  margin: 0 auto; padding: 0 16px 24px; border: 0; border-radius: 0;
+.fv-native-page-scroll > .fv-settings-index {
+  box-sizing: border-box; display: block; width: 100%; max-width: 560px; min-height: 0; height: auto; max-height: none; align-self: start;
+  margin: 0 auto; padding: 0 12px 24px; border: 0; border-radius: 0;
   background: transparent; box-shadow: none; color: #f2eef6; overflow: visible;
 }
 .fv-settings-index .fv-settings-top {
@@ -20,21 +20,24 @@
   padding: 0; border: 0; border-radius: 12px; color: #e7d6fa; background: transparent;
 }
 .fv-settings-back svg { width: 24px; height: 24px; }
-.fv-settings-index .fv-settings-group { display: block; margin: 0 0 21px; padding: 0; }
+.fv-settings-index .fv-settings-group { display: block; position: static; height: auto; margin: 0 0 18px; padding: 0; background: none; border: 0; }
 .fv-settings-index .fv-settings-group h3 {
   margin: 0 0 8px 3px; font-size: 13px; line-height: 1.4; font-weight: 650;
   color: #b5a8c1; letter-spacing: 0; text-transform: none;
 }
 .fv-settings-index .fv-settings-list {
-  display: block; margin: 0; padding: 0; overflow: hidden;
-  border: 1px solid #30263c; border-radius: 15px; background: #17121e;
+  display: block; position: static; height: auto; max-height: none; margin: 0; padding: 0; overflow: visible;
+  border: 1px solid #30263c; border-radius: 12px; background: #17121e;
 }
 .fv-settings-index .fv-settings-item {
   box-sizing: border-box; display: flex; align-items: center; gap: 12px; width: 100%;
-  min-height: 54px; margin: 0; padding: 10px 12px; border: 0; border-radius: 0;
+  min-height: 50px; height: auto; margin: 0; padding: 8px 11px; border: 0; border-radius: 0;
   background: transparent; color: #f2eef6; text-align: left; box-shadow: none;
 }
 .fv-settings-index .fv-settings-item + .fv-settings-item { border-top: 1px solid #2a2234; }
+.fv-settings-index .fv-settings-item:first-child { border-radius: 11px 11px 0 0; }
+.fv-settings-index .fv-settings-item:last-child { border-radius: 0 0 11px 11px; }
+.fv-settings-index .fv-settings-item:only-child { border-radius: 11px; }
 .fv-settings-index .fv-settings-icon {
   display: grid; place-items: center; flex: 0 0 32px; width: 32px; height: 32px;
   border-radius: 9px; background: #292036; color: #c7a7fa;
@@ -48,8 +51,14 @@
 .fv-settings-index .fv-settings-item:active { background: #241b30; }
 .fv-settings-index .fv-settings-item.is-danger,.fv-settings-index .fv-settings-item.is-danger .fv-settings-icon { color: #f2a8b7; }
 .fv-settings-index .fv-settings-signout { margin-top: 4px; }
-@media (min-width: 700px) { .panel.full-panel.account-panel.fv-settings-index { padding-inline: 24px; } }
+@media (min-width: 700px) { .fv-native-page-scroll > .fv-settings-index { padding-inline: 24px; } }
 
 .fv-withdrawal-form {display:grid;gap:10px;margin-top:12px;}
 .fv-withdrawal-form label {display:grid;gap:7px;color:#b5a8c1;font-size:13px;}
 .fv-withdrawal-form input {min-height:44px;padding:9px 12px;border:1px solid #4a365a;border-radius:12px;background:#17121e;color:#fff;font-size:16px;}
+
+/* The Settings route is one viewport and one scroll owner. Do not let the
+   previous fixed-height profile panel or nav overlay clip its final row. */
+.app-shell:has(> main.fv-settings-scroll):not(.live-app-shell) {padding-inline:0;}
+.app-shell > main.fv-settings-scroll {display:block;min-height:0;max-height:none;overflow-y:auto;overflow-x:hidden;}
+.app-shell:has(> main.fv-settings-scroll):not(.live-app-shell) > .fv-bottom-nav {position:relative;flex:0 0 auto;inset:auto;transform:none;}

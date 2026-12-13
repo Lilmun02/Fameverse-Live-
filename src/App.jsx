@@ -339,7 +339,7 @@ export default function App() {
         />
       ) : (
         <>
-          <main ref={pageScrollRef} className={tab !== 'live' ? 'fv-native-page-scroll' : undefined}>
+          <main ref={pageScrollRef} className={tab !== 'live' ? `fv-native-page-scroll${tab==='profile'&&profileMode==='settings'?' fv-settings-scroll':''}` : undefined}>
             {tab === 'home' && (
               <FeedHome onOpenProfile={publicProfile.open} feed={feed} userId={actorId} onOpenLiveRoom={setViewingRoom} initial={initial} followNetwork={followNetwork} setTab={setTab} standalone={pwa.standalone} installPwa={pwa.installPwa}/>
             )}

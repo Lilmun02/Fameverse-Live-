@@ -23,7 +23,7 @@ function Icon({name}) {
   return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={paths[name]}/></svg>
 }
 function Row({ title, detail, onClick, icon, danger = false, testId, children }) {
-  return <button type="button" data-testid={testId} className={'settings-row fv-settings-item'+(danger?' is-danger':'')} onClick={onClick}>
+  return <button type="button" data-testid={testId} className={'fv-settings-item'+(danger?' is-danger':'')} onClick={onClick}>
     <span className="fv-settings-icon"><Icon name={icon}/></span>
     <span className="fv-settings-copy"><b>{title}</b>{detail&&<small>{detail}</small>}{children}</span>
     <svg className="fv-settings-chevron" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m9 5 7 7-7 7"/></svg>
@@ -58,7 +58,7 @@ export default function SettingsHome({ session, isOwner = false, openProfileMode
     <AdminWithdrawals key={userId} userId={userId}/>
   </section>
 
-  return <section className="panel full-panel account-panel settings-home fv-settings-index">
+  return <section className="fv-settings-index" aria-label="Settings">
     <header className="fv-settings-top">
       <button type="button" className="fv-settings-back" aria-label="Back to Profile" onClick={()=>openProfileMode('view')}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m15 5-7 7 7 7"/></svg></button>
       <h2>Settings</h2>
