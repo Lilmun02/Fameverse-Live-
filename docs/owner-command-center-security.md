@@ -23,3 +23,9 @@ The owner grant ledger and its service-only RPC are in 20261212000002_owner_test
 The Gifts & Coins form requires confirmation and saves only the pending command UUID in session storage. After a lost response or reload, Check pending grant looks up the authenticated actor's committed issuance. An absent receipt leaves the outcome unconfirmed. Resubmitting the same grant with the same key cannot issue a second credit. The server-only activation flag is FAMEVERSE_OWNER_TEST_COINS_ENABLED=audited-v1. Deployment, principal provisioning, legacy permission review and owner acceptance remain pending.
 
 Run the isolated database regression with node tests/database/owner-access-and-grants.mjs followed by the absolute path to the installed @electric-sql/pglite dist/index.js. The script creates an in-memory database. It does not accept a database URL.
+
+## Decision and ranking migrations
+
+Apply the web owner migrations in timestamp order to an isolated backend. Support submissions create linked cases and case review and resolution append an audit record in the same transaction. Badge decisions retain the private reason in the audit log and preserve the existing public note. Both case tables are inaccessible to direct member clients. The gateway reads them only after verifying the session, CEO identity and network.
+
+Ranking review acts on a recorded gift event or tap batch. Excluding or restoring a source event changes its eligibility in the UTC calendar ranking function and records the decision. Paid and promotional funding remain separate. The admin report returns the next UTC reset from the same transaction that reads the scores. Existing backends without the calendar function continue to identify their older reports as rolling.

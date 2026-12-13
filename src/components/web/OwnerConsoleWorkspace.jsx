@@ -22,12 +22,13 @@ const ACTIONS = {
   finance: [['hold_payout','Hold payout for review'],['release_payout','Review payout release'],['review_fraud','Review chargeback or gifting']],
   funding: [['allocate_reserve','Prepare reserve allocation']],
   badges: [['approve_badge','Approve badge'],['reject_badge','Reject badge']],
+  reports: [['exclude_gift_entry','Disqualify gift event'],['restore_gift_entry','Restore gift event'],['exclude_tap_entry','Disqualify FameTap batch'],['restore_tap_entry','Restore FameTap batch']],
   support: [['review_support','Review support case'],['resolve_support','Resolve support case'],['warn','Warn member']],
   policy: [['publish_notice','Prepare policy/update notice'],['restrict','Review policy restriction']],
   system: [['system_maintenance','Prepare maintenance notice'],['staff_permission','Review staff permissions']],
 }
-const NEEDS_ID = new Set(['warn','suspend','ban','permanent_ban','unban','restrict','restore_access','review_activity','kick_live','end_live','mute_live','review_fraud','grant_test_coins','hold_payout','release_payout','approve_badge','reject_badge','review_support','staff_permission','resolve_support'])
-const EXECUTABLE_ACTIONS = new Set(['approve_badge','reject_badge','review_support','resolve_support'])
+const NEEDS_ID = new Set([...ACTIONS.reports.map(([key])=>key),'warn','suspend','ban','permanent_ban','unban','restrict','restore_access','review_activity','kick_live','end_live','mute_live','review_fraud','grant_test_coins','hold_payout','release_payout','approve_badge','reject_badge','review_support','staff_permission','resolve_support'])
+const EXECUTABLE_ACTIONS = new Set([...ACTIONS.reports.map(([key])=>key),'approve_badge','reject_badge','review_support','resolve_support'])
 function money(v) {
   return v == null || !Number.isFinite(Number(v)) ? 'Unavailable' :
     new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(Number(v) / 100)
@@ -51,7 +52,7 @@ function Row({ item, section, onChoose, executable }) {
     item.cost_coins != null ? number(item.cost_coins) + ' coins' :
     item.coins_spent != null ? number(item.coins_spent) + ' coins' :
     item.score != null ? 'Rank score: ' + number(item.score) : null
-  const actions = ['gifts','policy'].includes(section) ? [] : (ACTIONS[section] || []).filter(([key]) => executable.includes(key))
+  const actions = ['gifts','policy','reports'].includes(section) ? [] : (ACTIONS[section] || []).filter(([key]) => executable.includes(key))
   const targetFor = (operation) => section === 'live'
     ? (operation === 'end_live' ? item.id : item.host_user_id || '')
     : section === 'finance' ? (['hold_payout','release_payout'].includes(operation)
@@ -96,7 +97,7 @@ function ControlForm({ commands, choice, setChoice, onSubmit, busy, result }) {
           {commands.map(([key,label]) => <option key={key} value={key}>{label}</option>)}
         </select>
       </label>
-      {mustTarget && <label htmlFor="fv-oc-target">Target user / room / request ID
+      {mustTarget && <label htmlFor="fv-oc-target">{choice.operation.endsWith('_entry') ? 'Source event ID' : 'Target user / room / request ID'}
         <input id="fv-oc-target" value={choice.targetId} disabled={busy} onChange={(e) => setChoice({ ...choice, targetId: e.target.value.trim() })}
           placeholder="Select an item above, or enter its UUID" required />
       </label>}
@@ -393,7 +394,7 @@ export default function OwnerConsoleWorkspace({ actorId, token, overview, onLock
         <button type="button" disabled={page===0} onClick={()=>setPage(n=>Math.max(0,n-1))}>Previous</button>
         <button type="button" disabled={(page+1)*25>=v.total} onClick={()=>setPage(n=>n+1)}>Next</button>
       </div>}
-      {section === 'reports' && items.length > 0 && <Notice>This is a rolling 24-hour or 7-day report, not the planned UTC calendar-reset leaderboard. All-time rankings still need backend integration.</Notice>}
+      {section === 'reports' && items.length > 0 && <Notice>{v.windowType === 'rolling' ? 'Rolling report' : v.nextReset ? 'Next UTC reset: ' + new Date(v.nextReset).toISOString() : 'All-time report'}</Notice>}
     </>
   }
 
@@ -424,7 +425,7 @@ export default function OwnerConsoleWorkspace({ actorId, token, overview, onLock
       </form>}
       {section==='reports'&&<div className="fv-oc-filters">
         <label>Ranking type<select value={kind} onChange={(e)=>setKind(e.target.value)}><option value="creators">Creators</option><option value="supporters">Supporters</option><option value="pulse">Pulse</option></select></label>
-        <label>Time window<select value={windowName} onChange={(e)=>setWindowName(e.target.value)}><option value="daily">Past 24 hours</option><option value="weekly">Past 7 days</option><option value="all_time">All-time (pending)</option></select></label>
+        <label>Time window<select value={windowName} onChange={(e)=>setWindowName(e.target.value)}><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="all_time">All-time</option></select></label>
       </div>}
       <HistorySelector section={filters.caseId || filters.targetId ? null : section} value={history} onChange={value=>{cancelAction();setActionOpen(false);setHistory(value);setPage(0)}}/>
       <div className="fv-oc-section-content">{renderContent()}</div>

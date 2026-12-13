@@ -10,7 +10,9 @@ import { configuredOwnerGate, ownerIdentityAllowed, ownerIPAllowed, trustedReque
 const SUPABASE_URL = 'https://lwasmvzsagowgmiqssph.supabase.co'
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_Zukw53JQ0R_rMuxxC1eeRg_28_QavNC'
 const READ_SECTIONS = new Set(['overview','users','live','moderation','gifts','finance','funding','reports','policy','system','audit','support','badges'])
+const RANKING_REVIEWS = new Set(['exclude_gift_entry','restore_gift_entry','exclude_tap_entry','restore_tap_entry'])
 const OPERATIONS = new Set([
+  ...RANKING_REVIEWS,
   'warn','suspend','ban','permanent_ban','unban','kick_live','end_live','mute_live',
   'restrict','restore_access','review_activity','approve_badge','reject_badge',
   'hold_payout','release_payout','review_fraud','grant_test_coins','allocate_reserve',
@@ -19,7 +21,7 @@ const OPERATIONS = new Set([
 const MAX_PAGE = 25
 // Phase-one commands require the protected audit schema and a separately
 // approved server-side activation. Never expose this secret to the browser.
-const AUDITED_COMMANDS = new Set(['approve_badge','reject_badge','review_support','resolve_support'])
+const AUDITED_COMMANDS = new Set([...RANKING_REVIEWS,'approve_badge','reject_badge','review_support','resolve_support'])
 const ownerWritesActive = () =>
   process.env.FAMEVERSE_OWNER_COMMANDS_ENABLED === 'verified-v1' &&
   Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY)
@@ -195,16 +197,17 @@ async function fetchRead(client, section, body) {
       return { items: checked(r, 'Published notices') }
     }
     case 'reports': {
-      if (body.window === 'all_time') return {
-        availability: 'requires_isolated_backend',
-        message: 'All-time rankings need a separate verified backend query; the current ranking RPC only supports rolling 24-hour and 7-day windows.',
+      const args = {
+        p_kind:['creators','supporters','pulse'].includes(body.kind) ? body.kind : 'creators',
+        p_window:body.window === 'all_time' ? 'all_time' : body.window === 'weekly' ? '7d' : '24h',
+        p_limit:100,
       }
-      const r = await client.rpc('get_fameverse_rankings_v2',{
-        p_kind: ['creators','supporters','pulse'].includes(body.kind) ? body.kind : 'creators',
-        p_window: body.window === 'weekly' ? '7d' : '24h',
-        p_limit: 20,
-      })
-      return { items: checked(r, 'Rankings report'), windowType: 'rolling' }
+      const report = await client.rpc('get_fameverse_calendar_report_v1',args)
+      if (!report.error && Array.isArray(report.data?.items)) return {...report.data,windowType:'calendar'}
+      if (report.error?.code !== 'PGRST202') throw new Error('Invalid ranking report')
+      if (args.p_window === 'all_time') return {availability:'unavailable',message:'All-time rankings are unavailable on this backend.'}
+      const r = await client.rpc('get_fameverse_rankings_v2',{...args,p_limit:20})
+      return {items:checked(r,'Rankings report'),windowType:'rolling'}
     }
     case 'support': return ownerSupport(client, body)
     case 'audit': return ownerAudit(client, body)
@@ -333,7 +336,7 @@ export default async function ownerConsole(req, res) {
       const server = commandServer()
       // This SQL RPC has no authenticated-client EXECUTE permission. The
       // protected Vercel gateway supplies the verified actor identity.
-      const {data:result,error:writeError} = await server.rpc('owner_apply_control_v1',{
+      const {data:result,error:writeError} = await server.rpc(RANKING_REVIEWS.has(body.operation) ? 'owner_apply_ranking_review_v1' : 'owner_apply_control_v1',{
         p_actor_user_id:auth.user.id,
         p_idempotency_key:body.idempotencyKey,
         p_operation:body.operation,

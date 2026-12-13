@@ -19,7 +19,13 @@ try {
     create schema auth;
     create table auth.users(id uuid primary key);
     create table auth.sessions(id uuid primary key,user_id uuid,not_after timestamptz);
-    create table public.profiles(id uuid primary key);
+    create table public.profiles(id uuid primary key,username text,display_name text,avatar_url text);
+    create table public.follows(following_id uuid);
+    create table public.live_rooms(id uuid primary key,host_user_id uuid);
+    create table public.live_tap_batches(id uuid primary key,room_id uuid,actor_user_id uuid,eligible_tap_count int,raw_tap_count int,created_at timestamptz default now());
+    create table public.gift_events(id uuid primary key,sender_user_id uuid,recipient_user_id uuid,quantity integer,created_at timestamptz default now());
+    create table public.gift_funding_breakdowns(gift_event_id uuid primary key,cash_backed_coins bigint,promo_coins bigint);
+
     create table public.beta_feedback(id uuid primary key,user_id uuid,category text,current_screen text,created_at timestamptz default now());
     create table public.creator_verification_requests(user_id uuid primary key,status text,reviewed_at timestamptz,reviewed_by uuid,public_note text,updated_at timestamptz);
     create table public.account_roles(user_id uuid primary key,role text);
@@ -27,7 +33,7 @@ try {
     create function auth.uid() returns uuid language sql stable as $$select (auth.jwt()->>'sub')::uuid$$;
     create function public.owner_grant_test_coins(text,integer) returns void language sql as $$select$$;
   `)
-  for (const file of ['20261212000001_owner_session_active','20261212000002_owner_test_coin_ledger','20261213000001_owner_cases_audit','20261213000002_owner_case_decisions']){
+  for (const file of ['20261212000001_owner_session_active','20261212000002_owner_test_coin_ledger','20261213000001_owner_cases_audit','20261213000002_owner_case_decisions','20261213000003_owner_rank_reviews']){
     await db.exec(await readFile(new URL('../../supabase/migrations/'+file+'.sql',import.meta.url),'utf8'))
   }
   for(const id of [owner,admin,other]){
@@ -110,11 +116,42 @@ try {
   await db.exec('alter table public.owner_audit_events drop constraint force_audit_failure')
   assert.equal((await decision(admin,'reject_badge',badgeId,await uuid())).result,'rejected')
   assert.equal((await rows('select public_note from public.creator_verification_requests where user_id=$1',[badgeId]))[0].public_note,'Existing member-facing note')
-  await assert.rejects(db.exec('truncate public.owner_audit_events'),/immutable/)
+  await assert.rejects(db.exec('truncate public.owner_audit_events cascade'),/immutable/)
   await db.exec('set role authenticated')
   await assert.rejects(rows('select * from public.owner_cases'),/permission denied/)
   await assert.rejects(rows('select * from public.owner_audit_events'),/permission denied/)
   await assert.rejects(decision(owner,'review_support',caseId,reviewKey),/permission denied/)
   await db.exec('reset role')
+  await rows("insert into public.profiles(id,username) values($1,'first'),($2,'second')",[owner,admin])
+  const room=await uuid(), tap=await uuid(), gift=await uuid(), promo=await uuid()
+  await rows('insert into public.live_rooms values($1,$2)',[room,owner])
+  await rows('insert into public.live_tap_batches(id,room_id,actor_user_id,eligible_tap_count,raw_tap_count) values($1,$2,$3,3,11)',[tap,room,admin])
+  await rows('insert into public.gift_events(id,sender_user_id,recipient_user_id,quantity) values($1,$2,$3,10),($4,$3,$2,999)',[gift,owner,admin,promo])
+  await rows('insert into public.gift_funding_breakdowns values($1,35,15),($2,0,500)',[gift,promo])
+  const ranking=async(kind,window)=> (await rows('select public.get_fameverse_calendar_report_v1($1,$2,100) as result',[kind,window]))[0].result
+  const board=await ranking('supporters','7d')
+  assert.equal(board.items.length,1)
+  assert.equal(board.items[0].score,35)
+  assert.equal(board.items[0].secondary,7)
+  assert.equal(new Date(board.nextReset).getUTCDay(),0)
+  assert.equal(new Date(board.nextReset).getUTCHours(),0)
+  const reviewRank=async(actor,op,target,k)=> (await rows('select public.owner_apply_ranking_review_v1($1,$2,$3,$4,$5) as receipt',[actor,k,op,target,note]))[0].receipt
+  const reviewId=await uuid()
+  const excluded=await reviewRank(admin,'exclude_gift_entry',gift,reviewId)
+  assert.equal((await ranking('supporters','24h')).items.length,0)
+  assert.equal((await reviewRank(admin,'exclude_gift_entry',gift,reviewId)).auditId,excluded.auditId)
+  await assert.rejects(reviewRank(other,'restore_gift_entry',gift,await uuid()),/Verified owner/)
+  await reviewRank(owner,'restore_gift_entry',gift,await uuid())
+  assert.equal((await ranking('supporters','all_time')).items[0].score,35)
+  assert.equal((await ranking('creators','24h')).items[0].user_id,owner)
+  assert.equal((await ranking('pulse','24h')).items[0].score,3)
+  await reviewRank(owner,'exclude_tap_entry',tap,await uuid())
+  assert.equal((await ranking('pulse','24h')).items.length,0)
+  assert.equal((await ranking('creators','24h')).items.length,0)
+  assert.equal((await rows('select raw_tap_count from public.live_tap_batches where id=$1',[tap]))[0].raw_tap_count,11)
+  await db.exec('set role authenticated')
+  await assert.rejects(reviewRank(admin,'restore_tap_entry',tap,await uuid()),/permission denied/)
+  await db.exec('reset role')
+  console.log('PASS: cash-backed only ranking, proportional mixed-gift tie break, UTC reset, event exclusion, restoration, preserved raw evidence, and direct-client denial.')
   console.log('PASS: isolated migrations, live session checks, exclusive coin grants, support intake/review/resolution, badge decisions, shared immutable audit records, duplicate protection and direct-client denial.')
 } finally { await db.close() }

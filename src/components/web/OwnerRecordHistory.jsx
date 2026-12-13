@@ -1,4 +1,5 @@
 export const histories={
+  reports:[['tapEvidence','FameTap evidence'],['giftEvidence','Gift evidence'],['excluded','Disqualified events']],
   finance:[['earnings','Earnings transactions'],['payouts','Payout and provider status']],
   funding:[['reserves','Reserve movements']],
   gifts:[['coins','Coin funding history'],['gifts','Gift funding breakdowns'],['issued','Owner test coin issuances']],

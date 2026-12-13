@@ -282,6 +282,7 @@ describe('Owner Command Center protected operations',()=>{
   it('routes Pulse, Supporters and Creators to their distinct authoritative ranking categories',async()=>{
     for (const kind of ['pulse','supporters','creators']) {
       mocks.rpc.mockClear()
+      mocks.rpc.mockResolvedValueOnce({error:{code:'PGRST202'}})
       const r=response()
       await ownerConsole(request({action:'read',section:'reports',kind,window:'weekly'}),r)
       expect(r.code,JSON.stringify(r.body)).toBe(200)
@@ -292,6 +293,7 @@ describe('Owner Command Center protected operations',()=>{
   })
   it('does not allow unrecognized ranking categories to flow into the backend RPC',async()=>{
     const r=response()
+    mocks.rpc.mockResolvedValueOnce({error:{code:'PGRST202'}})
     await ownerConsole(request({action:'read',section:'reports',kind:'invented',window:'daily'}),r)
     expect(r.code).toBe(200)
     expect(mocks.rpc).toHaveBeenCalledWith('get_fameverse_rankings_v2',{

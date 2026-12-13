@@ -1,6 +1,9 @@
 // Fixed projections for privileged read-only views. Requests cannot supply a
 // table, column expression or arbitrary filter to the service-role client.
 const sources = {
+  tapEvidence: ['reports','live_tap_batches','id,actor_user_id,room_id,raw_tap_count,eligible_tap_count,classification,created_at','created_at','id'],
+  giftEvidence: ['reports','gift_events','id,sender_user_id,recipient_user_id,gift_id,quantity,coins_spent,created_at','created_at','id'],
+  excluded: ['reports','owner_ranking_exclusions','event_type,event_id,audit_id','event_id','event_type'],
   earnings: ['finance','creator_earnings_ledger','id,creator_user_id,amount_cents,state,source_type,available_at,created_at','created_at','id'],
   payouts: ['finance','creator_payout_requests','id,creator_user_id,amount_cents,status,payout_provider,provider_status,provider_status_updated_at,payout_environment,is_qa,requested_at,paid_at','requested_at','id'],
   reserves: ['funding','cash_reward_reserve_ledger','id,actor_user_id,event_type,delta_gross_cents,balance_after_gross_cents,note,created_at','created_at','id'],
