@@ -175,7 +175,9 @@ describe('protected owner document and password continuation',()=>{
       boundCookie(jwt(),OTHER),ADMIN_COOKIE+'='+jwt(),boundCookie(jwt())+'; __Host-fv-site-session='+OTHER]){
       const result=await loadPage(raw)
       expect(result.code).toBe(404)
-      expect(result.value).toBeUndefined()
+      expect(result.value).toBe('Not Found')
+      expect(result.headers['Content-Type']).toBe('text/plain; charset=utf-8')
+      expect(result.headers['Cache-Control']).toContain('private, no-store')
     }
     expect((await loadPage(boundCookie(jwt()),{'x-vercel-forwarded-for':'203.0.113.9'})).code).toBe(404)
     mocks.role.mockResolvedValue({data:{role:'admin'}})
@@ -185,6 +187,16 @@ describe('protected owner document and password continuation',()=>{
     mocks.active.mockResolvedValueOnce({data:false}).mockResolvedValueOnce({error:'unavailable'})
     expect((await loadPage(boundCookie(jwt()))).code).toBe(404)
     expect((await loadPage(boundCookie(jwt()))).code).toBe(404)
+  })
+  it('returns a browser-readable generic 404 on denied navigation, with no body for HEAD',async()=>{
+    for(const method of ['GET','HEAD','POST']){
+      const result=response()
+      await ownerPage({method,headers:requestHeaders},result)
+      expect(result.code).toBe(404)
+      expect(result.headers['Content-Type']).toBe('text/plain; charset=utf-8')
+      expect(result.value).toBe(method==='HEAD' ? undefined : 'Not Found')
+      expect(result.headers['Cache-Control']).toContain('private, no-store')
+    }
   })
   it('denies cross-origin admission without setting a cookie',async()=>{
     const result=response()
