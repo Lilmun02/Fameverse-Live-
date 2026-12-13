@@ -52,7 +52,6 @@ export default function SettingsHome({ session, isOwner = false, openProfileMode
   }, [userId])
   const walletDetail = balance === null ? 'Loading balance…' : balance < 0 ? 'Balance unavailable' : balance.toLocaleString('en-US')+' coins'
   const fvLabel = !firstVerse ? 'View requirements' : !firstVerse.enrolled ? (isOwner ? 'View requirements' : 'Not enrolled') : firstVerse.badgeUnlocked ? 'First Verse unlocked' : firstVerse.completedRequired+' of '+firstVerse.requiredTotal+' complete'
-  const open = detail => () => setSettingsDetail(detail)
 
   if(showWithdrawals&&isOwner)return <section className="panel full-panel account-panel settings-home">
     <header><button className="account-back" onClick={()=>setShowWithdrawals(false)}>← Settings</button><h2>Withdrawals</h2></header>
@@ -66,30 +65,30 @@ export default function SettingsHome({ session, isOwner = false, openProfileMode
     </header>
     <Group title="Account">
       <Row icon="profile" title="Edit profile" onClick={()=>openProfileMode('edit')}/>
-      <Row icon="lock" title="Account & security" onClick={open('account')}/>
+      <Row icon="lock" title="Account & security" onClick={()=>setSettingsDetail('account')}/>
     </Group>
     <Group title="Wallet">
-      <Row icon="wallet" title="Wallet" detail={walletDetail} onClick={open('wallet')}/>
-      <Row icon="plus" title="Recharge" testId="settings-coin-store" onClick={open('coinStore')}/>
+      <Row icon="wallet" title="Wallet" detail={walletDetail} onClick={()=>setSettingsDetail('wallet')}/>
+      <Row icon="plus" title="Recharge" testId="settings-coin-store" onClick={()=>setSettingsDetail('coinStore')}/>
       {isOwner&&<Row icon="bank" title="Withdrawals" onClick={()=>setShowWithdrawals(true)}/>}
-      <Row icon="earnings" title="Gift earnings" onClick={open('giftEarnings')}/>
-      <Row icon="receipt" title="Gift purchase history" onClick={open('giftPurchases')}/>
-      <Row icon="transfer" title="Gift transaction history" onClick={open('giftTransactions')}/>
+      <Row icon="earnings" title="Gift earnings" onClick={()=>setSettingsDetail('giftEarnings')}/>
+      <Row icon="receipt" title="Gift purchase history" onClick={()=>setSettingsDetail('giftPurchases')}/>
+      <Row icon="transfer" title="Gift transaction history" onClick={()=>setSettingsDetail('giftTransactions')}/>
     </Group>
     <Group title="Privacy & security">
-      <Row icon="shield" title="Privacy" onClick={open('privacyControls')}/>
-      <Row icon="bell" title="Notifications" onClick={open('notifications')}/>
+      <Row icon="shield" title="Privacy" onClick={()=>setSettingsDetail('privacyControls')}/>
+      <Row icon="bell" title="Notifications" onClick={()=>setSettingsDetail('notifications')}/>
     </Group>
     <Group title="Creator Studio">
-      <Row icon="badge" title="First Verse" detail={fvLabel} testId="settings-first-verse" onClick={open('firstVerse')}>
+      <Row icon="badge" title="First Verse" detail={fvLabel} testId="settings-first-verse" onClick={()=>setSettingsDetail('firstVerse')}>
         {firstVerse?.enrolled&&<span className="fv-fv-bar" aria-label={Math.round(firstVerse.progress*100)+'% complete'}><span style={{width:Math.round(firstVerse.progress*100)+'%'}}/></span>}
       </Row>
     </Group>
     <Group title="Badges">
-      <Row icon="badge" title="Gifter level" onClick={open('giftBadges')}/>
+      <Row icon="badge" title="Gifter level" onClick={()=>setSettingsDetail('giftBadges')}/>
     </Group>
     <Group title="Support & policies">
-      <Row icon="shield" title="Safety & legal" onClick={open('policyReview')}/>
+      <Row icon="shield" title="Safety & legal" onClick={()=>setSettingsDetail('policyReview')}/>
       <Row icon="help" title="Report a problem" onClick={()=>window.dispatchEvent(new Event('fameverse:open-feedback'))}/>
     </Group>
     <div className="fv-settings-list fv-settings-signout"><Row icon="exit" title="Sign out" danger onClick={signOut}/></div>

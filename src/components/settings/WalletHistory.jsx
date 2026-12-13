@@ -20,10 +20,10 @@ const date=value=>value?new Date(value).toLocaleString():''
 const coins=value=>integer(value)?.toLocaleString('en-US')??'Unavailable'
 export default function WalletHistory({userId,type,onBack}){
   const [direction,setDirection]=useState('received')
-  const [purchaseFilter,setPurchaseFilter]=useState('all')
+  const [purchaseFilter,setPurchaseFilter]=useState('completed')
   const [result,setResult]=useState(null)
   const [retry,setRetry]=useState(0)
-  const requestKey=JSON.stringify([userId,type,direction,retry])
+  const requestKey=JSON.stringify([userId,type,direction,retry,purchaseFilter])
   const changeDirection=next=>{if(next!==direction){setResult(null);setDirection(next)}}
   useEffect(()=>{
     let active=true
@@ -32,14 +32,17 @@ export default function WalletHistory({userId,type,onBack}){
       if(authError||auth?.user?.id!==userId)throw Error('Account changed')
       let query
       if(type==='giftEarnings')query=supabase.from('creator_earnings_ledger').select('id,creator_user_id,amount_cents,state,source_type,available_at,created_at').eq('creator_user_id',userId).not('source_type','in','(qa_payout_test,qa_payout_debit)')
-      else if(type==='giftPurchases')query=supabase.from('coin_recharge_orders').select('id,user_id,amount_cents,currency,coins,status,environment,created_at').eq('user_id',userId)
+      else if(type==='giftPurchases'){
+        query=supabase.from('coin_recharge_orders').select('id,user_id,amount_cents,currency,coins,status,environment,created_at').eq('user_id',userId).eq('environment','live')
+        query=purchaseFilter==='completed'?query.in('status',['paid','completed']):query.not('status','in','(paid,completed)')
+      }
       else query=supabase.from('gift_events').select('id,sender_user_id,recipient_user_id,gift_id,quantity,coins_spent,created_at').eq(direction==='received'?'recipient_user_id':'sender_user_id',userId)
       const {data,error}=await query.order('created_at',{ascending:false}).limit(50)
       if(error)throw error
       if(!Array.isArray(data))throw Error('History response invalid')
       const scopeField=type==='giftEarnings'?'creator_user_id':type==='giftPurchases'?'user_id':direction==='received'?'recipient_user_id':'sender_user_id'
       if(data.some(row=>!row||row[scopeField]!==userId))throw Error('History response account mismatch')
-      const rows=type==='giftEarnings'?data.filter(row=>!qaSources.has(row.source_type)):data
+      const rows=type==='giftEarnings'?data.filter(row=>!qaSources.has(row.source_type)):type==='giftPurchases'?data.filter(row=>row.environment==='live'&&(purchaseFilter==='completed'?['paid','completed'].includes(row.status):!['paid','completed'].includes(row.status))):data
       let names={}
       if(type==='giftTransactions'&&rows.length){
         const ids=[...new Set(rows.map(row=>direction==='received'?row.sender_user_id:row.recipient_user_id).filter(Boolean))]
@@ -54,10 +57,9 @@ export default function WalletHistory({userId,type,onBack}){
     }
     load().catch(()=>{if(active)setResult({error:true,key:requestKey})})
     return()=>{active=false}
-  },[userId,type,direction,retry])
+  },[userId,type,direction,retry,purchaseFilter])
   const current=result?.key===requestKey?result:null
-  const completed=row=>['paid','completed'].includes(row.status)
-  const visibleRows=(current?.rows||[]).filter(row=>type!=='giftPurchases'||purchaseFilter==='all'||(purchaseFilter==='completed'?completed(row):!completed(row)))
+  const visibleRows=current?.rows||[]
   return <section className="panel full-panel account-panel">
     <button type="button" className="account-back" onClick={onBack}>← Settings</button>
     <h2>{titles[type]}</h2>
@@ -66,12 +68,12 @@ export default function WalletHistory({userId,type,onBack}){
       <button type="button" className="settings-row" aria-pressed={direction==='sent'} onClick={()=>changeDirection('sent')}>Gifted to</button>
     </div>}
     {type==='giftPurchases'&&<div className="settings-list" aria-label="Purchase history filter">
-      {[['all','All orders'],['completed','Completed'],['other','Other orders']].map(([key,label])=><button key={key} type="button" className="settings-row" aria-pressed={purchaseFilter===key} onClick={()=>setPurchaseFilter(key)}>{label}</button>)}
+      {[['completed','Completed'],['other','Other orders']].map(([key,label])=><button key={key} type="button" className="settings-row" aria-pressed={purchaseFilter===key} onClick={()=>setPurchaseFilter(key)}>{label}</button>)}
     </div>}
-    <p>{type==='giftEarnings'?'Your creator earnings activity. Available earnings are shown in Wallet.':type==='giftPurchases'?'Your latest 50 recharge orders. Only confirmed purchases credit coins.':'Your latest 50 gift transactions.'}</p>
+    <p>{type==='giftEarnings'?'Your creator earnings activity. Available earnings are shown in Wallet.':type==='giftPurchases'?(purchaseFilter==='completed'?'Your latest completed purchases.':'Checkout attempts and other order statuses. These are not completed purchases.'):'Your latest 50 gift transactions.'}</p>
     {!current?<p role="status">Loading history…</p>:current.error?<p role="alert">History could not load. <button type="button" onClick={()=>setRetry(n=>n+1)}>Retry</button></p>:!visibleRows.length?<p>No records yet.</p>:<div className="settings-section">
       {visibleRows.map(row=><article className="settings-info-card" key={row.id}>
-        {type==='giftEarnings'?<><b>{money(row.amount_cents)}</b><p>{earningsLabels[row.source_type]||'Earnings adjustment'} · {stateLabels[row.state]||'Status unavailable'}</p></>:type==='giftPurchases'?<><b>{coins(row.coins)} Fame Coins · {money(row.amount_cents,row.currency)}</b><p>{orderLabels[row.status]||'Status unavailable'}{row.environment!=='live'?' · Test order':''}</p></>:<><b>{row.gift_id} × {row.quantity}</b><p>{direction==='received'?'From':'To'}: {current.names[direction==='received'?row.sender_user_id:row.recipient_user_id]||'Name unavailable'}</p><p>{coins(row.coins_spent)} coins</p></>}
+        {type==='giftEarnings'?<><b>{money(row.amount_cents)}</b><p>{earningsLabels[row.source_type]||'Earnings adjustment'} · {stateLabels[row.state]||'Status unavailable'}</p></>:type==='giftPurchases'?<><b>{coins(row.coins)} Fame Coins · {money(row.amount_cents,row.currency)}</b><p>{orderLabels[row.status]||'Status unavailable'}</p></>:<><b>{row.gift_id} × {row.quantity}</b><p>{direction==='received'?'From':'To'}: {current.names[direction==='received'?row.sender_user_id:row.recipient_user_id]||'Name unavailable'}</p><p>{coins(row.coins_spent)} coins</p></>}
         <small>{date(row.created_at)}</small>
       </article>)}
     </div>}
