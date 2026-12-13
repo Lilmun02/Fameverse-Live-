@@ -11,6 +11,9 @@ import WebCommunity from './WebCommunity.jsx'
 import WebProfilePage from './WebProfilePage.jsx'
 import WebSettingsPage from './WebSettingsPage.jsx'
 import WebSupportMessenger from './WebSupportMessenger.jsx'
+import WebOwnerCommandCenter from './WebOwnerCommandCenter.jsx'
+import useAdminContinuation from './useAdminContinuation.js'
+import useOwnerAuthEpoch from './useOwnerAuthEpoch.js'
 
 const FALLBACK_PACKS = [
   { id: 'stripe-100', coins: 100, label: '100 Fame Coins' },
@@ -85,6 +88,8 @@ export default function WebStore() {
   const [configMessage, setConfigMessage] = useState('')
   const [query, setQuery] = useState(() => new URLSearchParams(window.location.search).get('q') || '')
   const account = useAccount({ setToast })
+  const continueAdmin = useAdminContinuation()
+  const adminLogin = window.location.pathname === '/' && new URLSearchParams(window.location.search).get('continue') === 'admin'
   const signedIn = Boolean(account.session?.user?.id)
   const isPreviewHost = window.location.hostname !== 'fameverse.app'
   const legacyProfileId = new URLSearchParams(window.location.search).get('profile')
@@ -95,7 +100,10 @@ export default function WebStore() {
   const settingsOpen = settingsRequested && signedIn
   const isDiscoverPage = window.location.pathname === '/discover'
   const isCoinsPage = window.location.pathname === '/coins'
-  const isHomePage = !settingsRequested && !profileId && !isDiscoverPage && !isCoinsPage
+  const ownerRequested = window.location.pathname === '/admin' || window.location.pathname.startsWith('/admin/') ||
+    window.location.pathname === '/owner' || window.location.pathname.startsWith('/owner/')
+  const ownerAuth = useOwnerAuthEpoch(supabase.auth, ownerRequested)
+  const isHomePage = !settingsRequested && !profileId && !isDiscoverPage && !isCoinsPage && !ownerRequested
 
   useEffect(() => {
     document.documentElement.classList.add('fv-web-mode')
@@ -201,11 +209,11 @@ export default function WebStore() {
     return passwordRecovery(account)
   }
 
-  if ((authOpen || settingsRequested) && !signedIn) {
+  if (adminLogin || ((authOpen || settingsRequested) && !signedIn)) {
     return (
       <main className="fv-web-shell">
         <WebHeader account={account} onSignIn={() => setAuthOpen(true)} />
-        <button className="fv-web-back" type="button" onClick={() => { if (settingsRequested) window.location.assign('/'); else setAuthOpen(false) }}>← Back to Fameverse</button>
+        <button className="fv-web-back" type="button" onClick={() => { if (settingsRequested || adminLogin) window.location.assign('/'); else setAuthOpen(false) }}>← Back to Fameverse</button>
         <AuthScreen
           authMode={account.authMode}
           setAuthMode={account.setAuthMode}
@@ -213,7 +221,14 @@ export default function WebStore() {
           setAuthForm={account.setAuthForm}
           authMessage={account.authMessage}
           setAuthMessage={account.setAuthMessage}
-          submitAuth={account.submitAuth}
+          submitAuth={adminLogin ? async event => {
+            const session = await account.submitAuth(event)
+            if (!session) return
+            try {
+              if (await continueAdmin(session)) return
+            } catch { /* A network interruption requires a fresh sign-in. */ }
+            account.setAuthMessage('Unable to continue with this account and network.')
+          } : account.submitAuth}
           requestPasswordReset={account.requestPasswordReset}
           resetRequestBusy={account.resetRequestBusy}
         />
@@ -227,7 +242,9 @@ export default function WebStore() {
       {isHomePage && <WebBlackFridayBanner />}
       <div className="fv-platform-layout">
         <div className="fv-platform-content">
-          {settingsOpen ? (
+          {ownerRequested ? (
+            <WebOwnerCommandCenter key={ownerAuth.epoch} account={account} authGeneration={ownerAuth.generation} />
+          ) : settingsOpen ? (
             <WebSettingsPage account={account} />
           ) : profileId ? (
             <WebProfilePage profileId={profileId} ownUserId={account.session?.user?.id} onBack={() => window.location.assign('/discover')} />
@@ -308,7 +325,7 @@ export default function WebStore() {
               {configMessage && <p className="fv-web-inline-message fv-web-inline-error" role="status">{configMessage}</p>}
             </>
           )}
-          {!settingsOpen && !profileId && (
+          {!settingsOpen && !profileId && !ownerRequested && (
             <footer className="fv-web-footer">
               <a className="fv-web-brand" href="/"><span className="fv-web-mark">F</span><span>FAMEVERSE <b>LIVE</b></span></a>
               <div><a href="/reset-password">Password reset</a><span>Use the message icon for support.</span></div>
@@ -317,7 +334,7 @@ export default function WebStore() {
           )}
         </div>
       </div>
-      <WebSupportMessenger userId={account.session?.user?.id || null} onSignIn={() => setAuthOpen(true)} />
+      {!ownerRequested && <WebSupportMessenger userId={account.session?.user?.id || null} onSignIn={() => setAuthOpen(true)} />}
       {toast && <div className="fv-web-toast" role="status">{toast}</div>}
     </main>
   )
