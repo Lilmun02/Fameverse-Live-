@@ -47,7 +47,7 @@ export default function SettingsHome({ session, isOwner = false, openProfileMode
   useEffect(() => {
     let active = true
     loadBetaWalletBalance(userId).then(v => { if (active) setBalance(Number.isSafeInteger(v)&&v>=0?v:-1) }).catch(() => { if (active) setBalance(-1) })
-    loadFirstVerseStatus().then(v => { if (active) setFirstVerse(v) }).catch(() => { if (active) setFirstVerse(null) })
+    loadFirstVerseStatus(userId).then(v => { if (active) setFirstVerse(v) }).catch(() => { if (active) setFirstVerse(null) })
     return () => { active = false }
   }, [userId])
   const walletDetail = balance === null ? 'Loading balance…' : balance < 0 ? 'Balance unavailable' : balance.toLocaleString('en-US')+' coins'

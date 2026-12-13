@@ -85,11 +85,11 @@ export default function App() {
   const publicProfile=useLiveProfileSheet()
   useEffect(() => {
     if (!actorId) return
-    if (tab === 'home') recordFirstVerseMission('browse_home')
-    if (tab === 'discover') recordFirstVerseMission('browse_discover')
+    if (tab === 'home') recordFirstVerseMission('browse_home',actorId)
+    if (tab === 'discover') recordFirstVerseMission('browse_discover',actorId)
   }, [tab, actorId])
-  useEffect(() => { if (actorId && viewingRoom) recordFirstVerseMission('join_live') }, [viewingRoom, actorId])
-  useEffect(() => { if (actorId && publicProfile.profile && publicProfile.userId && publicProfile.userId !== actorId) recordFirstVerseMission('open_public_profile') }, [publicProfile.profile, publicProfile.userId, actorId])
+  useEffect(() => { if (actorId && viewingRoom) recordFirstVerseMission('join_live',actorId) }, [viewingRoom, actorId])
+  useEffect(() => { if (actorId && publicProfile.profile && publicProfile.userId && publicProfile.userId !== actorId) recordFirstVerseMission('open_public_profile',actorId) }, [publicProfile.profile, publicProfile.userId, actorId])
   const presence = useLivePresence({ userId: actorId })
   const broadcast = useLiveBroadcast({
     roomId: presence.room?.id,
@@ -247,7 +247,7 @@ export default function App() {
       return
     }
     setCommentText('')
-    recordFirstVerseMission('send_comment')
+    recordFirstVerseMission('send_comment',actorId)
   }
 
   const shareRoom = async (roomOverride = null) => {

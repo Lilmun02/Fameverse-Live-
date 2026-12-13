@@ -151,7 +151,7 @@ export function useGiftSystem({
       return false
     }
 
-    recordFirstVerseMission('send_gift')
+    recordFirstVerseMission('send_gift',actorId)
     const nextBalance = Math.max(0, Number(confirmed.walletBalance || 0))
     coinsRef.current = nextBalance
     setWalletBalance?.(nextBalance)

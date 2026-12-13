@@ -140,7 +140,7 @@ function AccountProfileScreen({
   if (settingsDetail==='wallet') return <WalletOverview key={session.user.id} userId={session.user.id} onBack={()=>setSettingsDetail(null)} onNavigate={setSettingsDetail}/>
   if (settingsDetail==='coinStore') return <CoinStore key={session.user.id} userId={session.user.id} onBack={()=>setSettingsDetail(null)}/>
   if (['giftEarnings','giftPurchases','giftTransactions'].includes(settingsDetail)) return <WalletHistory key={session.user.id+settingsDetail} userId={session.user.id} type={settingsDetail} onBack={()=>setSettingsDetail(null)}/> 
-  if (settingsDetail==='firstVerse') return <FirstVerse isOwner={isOwner} onBack={()=>setSettingsDetail(null)} onReviewPolicy={()=>setSettingsDetail('policyReview')}/>
+  if (settingsDetail==='firstVerse') return <FirstVerse userId={session.user.id} isOwner={isOwner} onBack={()=>setSettingsDetail(null)} onReviewPolicy={()=>setSettingsDetail('policyReview')}/>
   if (settingsDetail==='giftBadges') return <GiftBadgesSettings gifterStats={gifterStats} onBack={()=>setSettingsDetail(null)}/>
   if (settingsDetail) return <SettingsDetail type={settingsDetail} email={session.user.email} recovery={recovery} onBack={() => setSettingsDetail(null)} />
 

@@ -11,7 +11,7 @@ function MissionCard({ mission, done }) {
 }
 
 // Native parity: FirstVerseBetaScreen (Build 48).
-export default function FirstVerse({ isOwner, onBack, onReviewPolicy }) {
+export default function FirstVerse({ userId, isOwner, onBack, onReviewPolicy }) {
   const [status, setStatus] = useState(null)
   const [error, setError] = useState('')
   const [retry, setRetry] = useState(0)
@@ -19,10 +19,11 @@ export default function FirstVerse({ isOwner, onBack, onReviewPolicy }) {
   useEffect(() => {
     let active = true
     setError('')
-    loadFirstVerseStatus().then((value) => { if (active) setStatus(value) })
+    setStatus(null)
+    loadFirstVerseStatus(userId).then((value) => { if (active) setStatus(value) })
       .catch(() => { if (active) setError('First Verse progress could not load. Tap to try again.') })
     return () => { active = false }
-  }, [retry])
+  }, [userId,retry])
 
   const unlocked = Boolean(status?.badgeUnlocked)
   return (

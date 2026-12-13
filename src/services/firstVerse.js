@@ -33,20 +33,38 @@ export function normalizeFirstVerseStatus(row) {
   }
 }
 
-export async function loadFirstVerseStatus() {
+export async function loadFirstVerseStatus(userId) {
+  const verify=async()=>{
+    const {data,error}=await supabase.auth.getSession()
+    if(error||!data?.session?.user?.id||(userId&&data.session.user.id!==userId))throw Error('First Verse account changed')
+    return data.session.user.id
+  }
+  const actor=await verify()
   const { data, error } = await supabase.rpc('get_beta_program_status')
   if (error) throw error
-  return normalizeFirstVerseStatus(Array.isArray(data) ? data[0] : data)
+  if(await verify()!==actor)throw Error('First Verse account changed')
+  if(!Array.isArray(data)||data.length>1)throw Error('Invalid First Verse response')
+  return normalizeFirstVerseStatus(data[0])
 }
 
-const recorded = new Set()
+const pending = new Set()
 
-// Fire-and-forget, deduplicated per page session. The server ignores keys for
-// accounts that are not enrolled, unsigned, owner or admin.
-export function recordFirstVerseMission(key) {
-  if (!MISSION_KEYS.has(key) || recorded.has(key)) return
-  recorded.add(key)
-  supabase.rpc('record_beta_test_mission', { p_mission_key: key }).then(({ error }) => {
-    if (error) recorded.delete(key)
-  }, () => recorded.delete(key))
+// Deduplicate only concurrent requests for the same account and mission.
+// A rejected mission is not a completed mission; the server remains authoritative.
+export async function recordFirstVerseMission(key, userId) {
+  if (!MISSION_KEYS.has(key) || !userId) return false
+  const token = JSON.stringify([userId,key])
+  if (pending.has(token)) return false
+  pending.add(token)
+  try {
+    const {data:auth,error:authError}=await supabase.auth.getSession()
+    if(authError||auth?.session?.user?.id!==userId)return false
+    const {data,error}=await supabase.rpc('record_beta_test_mission',{p_mission_key:key})
+    if(error||!Array.isArray(data)||data.length!==1||data[0]?.accepted!==true)return false
+    const {data:current,error:currentError}=await supabase.auth.getSession()
+    if(currentError||current?.session?.user?.id!==userId)return false
+    if(data[0].badge_unlocked===true)globalThis.dispatchEvent?.(new Event('fv-first-verse-updated'))
+    return true
+  } catch {return false}
+  finally {pending.delete(token)}
 }

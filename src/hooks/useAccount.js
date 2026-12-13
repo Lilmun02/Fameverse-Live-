@@ -145,7 +145,7 @@ export function useAccount({ setToast, onBeforeSignOut }) {
       return false
     }
 
-    recordFirstVerseMission('complete_profile')
+    recordFirstVerseMission('complete_profile',session.user.id)
     setProfile({ ...data, account_role: profile?.account_role || null })
     setProfileDraft({
       display_name: data.display_name || '',

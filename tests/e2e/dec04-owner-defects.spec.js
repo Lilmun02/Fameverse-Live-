@@ -55,7 +55,7 @@ test('Settings Fame Coins opens the real Stripe store and never fakes a purchase
   await expect(page.getByTestId('coin-store-balance')).toHaveText('1,004')
   await expect(page.getByText('Fame Coins · $4.99')).toBeVisible()
   await expect(page.locator('.fv-coin-pack')).toHaveCount(1)
-  await expect(page.getByText('STRIPE TEST')).toBeVisible()
+  await expect(page.getByText('Test checkout')).toBeVisible()
   expect(calls.filter(c=>c.action==='create')).toHaveLength(0)
 })
 

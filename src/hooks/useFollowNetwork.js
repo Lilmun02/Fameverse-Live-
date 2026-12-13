@@ -55,7 +55,7 @@ export function useFollowNetwork({ userId, setToast }) {
     try {
       if (viewerFollows) await unfollowUser(userId, targetId)
       else await followUser(userId, targetId)
-      recordFirstVerseMission('follow_creator')
+      recordFirstVerseMission('follow_creator',userId)
       await refresh()
     } catch {
       setToast(viewerFollows ? 'Could not unfollow' : 'Could not follow')
