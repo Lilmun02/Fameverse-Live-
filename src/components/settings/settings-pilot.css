@@ -49,3 +49,7 @@
 .fv-settings-index .fv-settings-item.is-danger,.fv-settings-index .fv-settings-item.is-danger .fv-settings-icon { color: #f2a8b7; }
 .fv-settings-index .fv-settings-signout { margin-top: 4px; }
 @media (min-width: 700px) { .panel.full-panel.account-panel.fv-settings-index { padding-inline: 24px; } }
+
+.fv-withdrawal-form {display:grid;gap:10px;margin-top:12px;}
+.fv-withdrawal-form label {display:grid;gap:7px;color:#b5a8c1;font-size:13px;}
+.fv-withdrawal-form input {min-height:44px;padding:9px 12px;border:1px solid #4a365a;border-radius:12px;background:#17121e;color:#fff;font-size:16px;}

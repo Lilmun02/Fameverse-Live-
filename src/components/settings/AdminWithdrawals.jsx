@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../../services/supabase.js'
 import { loadWithdrawalRecords } from '../../services/economy/withdrawalRecords.js'
+import WithdrawalRequestForm from './WithdrawalRequestForm.jsx'
 
 const dollars = cents => Number.isSafeInteger(cents) ? (cents / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD' }) : 'Unavailable'
 const labels={pending_review:'Under review',approved:'Approved',processing:'Processing',held:'On hold',paid:'Paid',rejected:'Declined',failed:'Failed',cancelled:'Canceled',canceled:'Canceled'}
@@ -59,6 +60,7 @@ export default function AdminWithdrawals({ userId }) {
         <div><span>Total paid</span><strong>{dollars(summary?.paid)}</strong></div>
       </div>
       <p>Minimum withdrawal: {dollars(summary?.minimum)}</p>
+      <p>Standard delivery: estimated 1–3 business days after processing. Bank verification or holds may take longer.</p>
       {!loading&&!summary&&<p role="alert">Earnings could not load.</p>}
       <button type="button" className="account-back" onClick={()=>setRefresh(n=>n+1)}>Refresh earnings</button>
     </div>
@@ -66,7 +68,7 @@ export default function AdminWithdrawals({ userId }) {
       <b>Bank account</b>
       <p>{status?.bank_ready ? 'Verified' : status?.bank_connected ? 'Verification required' : status?.enabled ? 'Not connected' : busy?'Checking…':'Unavailable'}</p>
       {status?.enabled && !status.bank_ready && <button type="button" className="settings-row" disabled={busy || (status.onboarding_claimed && !status.bank_connected)} onClick={() => run('onboard')}><span><b>{status.bank_connected ? 'Continue bank verification' : 'Connect bank account'}</b><small>Secure setup through Stripe</small></span><i>›</i></button>}
-      <button type="button" className="settings-row" disabled><span><b>Withdraw</b><small>Withdrawals are not enabled yet.</small></span></button>
+      <WithdrawalRequestForm userId={userId} summary={summary} gate={records?.gate} onRefresh={()=>setRefresh(n=>n+1)}/>
       {error && <p role="alert">{error}</p>}
       <button type="button" className="account-back" disabled={busy} onClick={() => run('status')}>{busy ? 'Checking…' : 'Refresh bank status'}</button>
     </div>

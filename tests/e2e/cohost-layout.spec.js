@@ -60,7 +60,7 @@ test('viewer co-host layout renders two equal square boxes side by side', async 
 
 test('restored compact HTML overlay keeps the three bottom controls aligned and chat above',async({page})=>{
   await page.evaluate(()=>{
-    const el=document.createElement('section');el.className='fv-viewer-live fv-compact-html';el.setAttribute('data-compact-fixture','true');el.innerHTML='<div class="fv-viewer-live-stage"><div class="fam-chat-stack fv-live-chat-feed">Comment</div><form class="fv-compact-composer"><div class="fv-compact-entry"><input></div><button class="fv-compact-quick">Rose</button><button class="fv-compact-quick">Gift</button></form><div class="fv-viewer-live-more"><button class="fv-viewer-live-f-menu">F</button></div></div>';document.body.append(el)
+    const el=globalThis.document.createElement('section');el.className='fv-viewer-live fv-compact-html';el.setAttribute('data-compact-fixture','true');el.innerHTML='<div class="fv-viewer-live-stage"><div class="fam-chat-stack fv-live-chat-feed">Comment</div><form class="fv-compact-composer"><div class="fv-compact-entry"><input></div><button class="fv-compact-quick">Rose</button><button class="fv-compact-quick">Gift</button></form><div class="fv-viewer-live-more"><button class="fv-viewer-live-f-menu">F</button></div></div>';globalThis.document.body.append(el)
   })
   const root=page.locator('[data-compact-fixture]');const [rose,gift,f]=await Promise.all(['Rose','Gift','F'].map(label=>root.getByRole('button',{name:label,exact:true}).boundingBox()))
   expect(rose.x<gift.x&&gift.x<f.x).toBe(true)

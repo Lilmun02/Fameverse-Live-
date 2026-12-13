@@ -2,14 +2,14 @@ const contentByType = {
   account: {
     eyebrow: 'ACCOUNT',
     title: 'Account details',
-    body: 'Your Fameverse beta account is active and connected to the Fameverse backend.',
-    rows: (email) => [['Email', email], ['Account status', 'Active beta account']],
+    body: 'Manage your sign-in details.',
+    rows: (email) => [['Email', email], ['Sign-in method', 'Email and password']],
   },
   privacyControls: {
     eyebrow: 'PRIVACY',
-    title: 'Privacy controls',
-    body: 'These controls are intentionally limited during the private beta. The production privacy center will add audience, discoverability, blocking, and data controls.',
-    rows: () => [['Profile visibility', 'Visible to signed-in Fameverse users'], ['Followers & Following lists', 'Private — only you can open them. Visitors see counts only.'], ['Live visibility', 'Active rooms appear in discovery'], ['Direct messages', 'Not enabled in this PWA']],
+    title: 'Privacy',
+    body: 'Manage your account information and see what other members can view.',
+    rows: () => [['Profile visibility', 'Visible to signed-in Fameverse users'], ['Followers & Following lists', 'Private — only you can open them. Visitors see counts only.'], ['Live visibility', 'Active rooms appear in discovery'], ['Direct messages', 'Unavailable on web']],
   },
 }
 
