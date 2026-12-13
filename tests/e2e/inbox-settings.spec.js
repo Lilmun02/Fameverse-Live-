@@ -381,3 +381,20 @@ test('Settings index keeps one grouped accessible route per item and no horizont
   await index.getByRole('button',{name:'Back to Profile'}).click()
   await expect(page.getByRole('button',{name:'Settings',exact:true})).toBeVisible()
 })
+
+
+test('Owner earnings and withdrawal history remain available when bank service fails',async({page})=>{
+  const nav=await signIn(page)
+  await page.route(url=>url.pathname.endsWith('/rest/v1/account_roles'),route=>route.fulfill({json:{role:'owner'}}))
+  await page.route(url=>url.pathname.endsWith('/rpc/get_creator_payout_summary'),route=>route.fulfill({json:[{withdrawable_cents:3456,pending_cents:100,reserved_cents:200,paid_cents:3000,minimum_payout_cents:2500,verification_status:'verified'}]}))
+  await page.route(url=>url.pathname.endsWith('/rpc/get_creator_payout_requests_v2'),route=>route.fulfill({json:[{payout_id:'real',amount_cents:3000,status:'paid',is_qa:false,payout_environment:'live'},{payout_id:'qa',amount_cents:99999,status:'paid',is_qa:true,payout_environment:'live'}]}))
+  await page.route(url=>url.pathname.endsWith('/functions/v1/stripe-us-payout'),route=>route.fulfill({status:400,json:{error:'fixture unavailable'}}))
+  await nav.getByRole('button',{name:'Profile',exact:true}).click()
+  await page.getByRole('button',{name:'Settings',exact:true}).click()
+  await page.getByRole('button',{name:'Withdrawals',exact:true}).click()
+  await expect(page.getByTestId('withdrawal-available')).toHaveText('$34.56')
+  await expect(page.getByText('Bank connection is temporarily unavailable.')).toBeVisible()
+  await expect(page.getByText('Withdrawal history', {exact:true})).toBeVisible()
+  await expect(page.getByText('$999.99',{exact:true})).toHaveCount(0)
+  await expect(page.getByRole('button',{name:/^Withdraw /})).toBeDisabled()
+})
