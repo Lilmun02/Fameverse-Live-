@@ -4,7 +4,7 @@ test.use({serviceWorkers:'block'})
 const self='00000000-0000-4000-8000-000000000001'
 
 // Test-only network: every Supabase call is answered locally; nothing reaches production.
-async function signIn(page,{policy=[{user_id:self,policy_version:'2026-10',decision:'accepted'}],program=[],draft=null,onDraft}={}){
+async function signIn(page,{policy=[{user_id:self,policy_version:'2026-10',decision:'accepted'}],program=[],draft=null,onDraft,onDailyOpen}={}){
   const user={id:self,aud:'authenticated',role:'authenticated',email:'reader@example.test',app_metadata:{},user_metadata:{}}
   const jwt=[{alg:'HS256',typ:'JWT'},{sub:self,role:'authenticated',exp:Math.floor(Date.now()/1000)+3600},'local-test'].map(x=>Buffer.from(JSON.stringify(x)).toString('base64url')).join('.')
   let stored=draft
@@ -15,6 +15,7 @@ async function signIn(page,{policy=[{user_id:self,policy_version:'2026-10',decis
     if(name==='user')data=user
     if(name==='profiles')data=url.searchParams.get('id')?.includes(self)?{id:self,display_name:'Reader'}:[]
     if(name==='app_update_notices')data=[{id:'n1',title:'Version 2 is here',summary:'Faster loading.',version_label:'v2.0',published_at:'2026-12-03T10:00:00Z'},{id:'n2',title:'Older update',summary:'Earlier notes.',published_at:'2026-11-01T10:00:00Z'}]
+    if(name==='record_daily_open'&&onDailyOpen)return onDailyOpen(route)
     if(name==='get_beta_program_status')data=program
     if(name==='get_my_fameverse_policy_status')data=policy
     if(name==='creator_live_drafts'){
@@ -298,4 +299,21 @@ test('Inbox hides previously loaded private notices if a refreshed policy record
   await page.getByRole('button',{name:'Retry',exact:true}).click()
   await expect(page.getByText('First Verse unlocked',{exact:true})).toBeVisible()
   await expect(page.getByRole('alert')).toHaveCount(0)
+})
+
+
+test('Foreground return retries a failed daily open without duplicate same-day credit',async({page})=>{
+  let attempts=0,accepted=0
+  const nav=await signIn(page,{onDailyOpen:route=>{
+    attempts++
+    if(attempts===1)return route.fulfill({status:503,json:{message:'temporary failure'}})
+    accepted++
+    return route.fulfill({json:null})
+  }})
+  await expect(nav).toBeVisible()
+  await expect.poll(()=>attempts).toBeGreaterThan(0)
+  await page.evaluate(()=>globalThis.dispatchEvent(new Event('focus')))
+  await expect.poll(()=>accepted).toBe(1)
+  await page.evaluate(()=>{globalThis.dispatchEvent(new Event('focus'));globalThis.dispatchEvent(new Event('online'))})
+  await expect.poll(()=>attempts).toBe(2)
 })

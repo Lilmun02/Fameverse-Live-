@@ -1,5 +1,7 @@
 import {describe,expect,it} from 'vitest'
-import ProfileScreen from '../../src/components/profile/ProfileScreen.jsx'
+import { renderAccountProfile } from '../../src/components/profile/accountProfileBoundary.jsx'
+const Fixture = () => null
+const ProfileScreen = props => renderAccountProfile(Fixture, props)
 
 // React reconciles these keyed children independently. Switching identities
 // unmounts the entire account-bound Settings tree, including pending reads.

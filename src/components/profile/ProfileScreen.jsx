@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { renderAccountProfile } from './accountProfileBoundary.jsx'
 import { legalPages } from '../../config/legal.js'
 import { loadGifterStats } from '../../services/gifterLevels.js'
 import CreatorStudio from './CreatorStudio.jsx'
@@ -21,7 +22,7 @@ const EMPTY_GIFTER_STATS = Object.freeze({ totalCoinsSent: 0, giftCount: 0, leve
 // Account-bound state must unmount before a different account can render.
 // In particular, never carry the previous account's owner role or wallet UI.
 export default function ProfileScreen(props) {
-  return <AccountProfileScreen key={props.session?.user?.id || 'signed-out'} {...props} />
+  return renderAccountProfile(AccountProfileScreen, props)
 }
 
 function AccountProfileScreen({
