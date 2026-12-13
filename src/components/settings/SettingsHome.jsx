@@ -47,8 +47,9 @@ export default function SettingsHome({ session, isOwner = false, openProfileMode
       </div>
 
       <div className="settings-section">
-        <strong className="settings-section-title">Creator Wallet</strong>
-        <button type="button" className="settings-row fv-wallet-row" data-testid="settings-coin-store" onClick={() => setSettingsDetail('coinStore')}><span><b>Fame Coins</b><small>{walletDetail}</small></span><i>›</i></button>
+        <strong className="settings-section-title">Wallet</strong>
+        <Row title="Wallet" detail={walletDetail} onClick={() => setSettingsDetail('wallet')} />
+        <button type="button" className="settings-row fv-wallet-row" data-testid="settings-coin-store" onClick={() => setSettingsDetail('coinStore')}><span><b>Recharge</b><small>Buy Fame Coins</small></span><i>›</i></button>
         {isOwner && <Row title="Withdrawals" detail="Secure bank setup and eligible earnings" onClick={() => setShowWithdrawals(true)} />}
         <Row title="Gift earnings" detail="Your creator earnings activity" onClick={() => setSettingsDetail('giftEarnings')} />
         <Row title="Gift purchase history" detail="Your coin purchase orders and payment status" onClick={() => setSettingsDetail('giftPurchases')} />

@@ -317,3 +317,19 @@ test('Foreground return retries a failed daily open without duplicate same-day c
   await page.evaluate(()=>{globalThis.dispatchEvent(new Event('focus'));globalThis.dispatchEvent(new Event('online'))})
   await expect.poll(()=>attempts).toBe(2)
 })
+
+
+test('Wallet displays reconciled totals and real earnings without exposing funding labels',async({page})=>{
+  const nav=await signIn(page)
+  await page.route(url=>url.pathname.endsWith('/rpc/get_my_coin_funding_breakdown'),route=>route.fulfill({json:[{total_balance:1100,cash_backed_coins:100,promo_coins:1000}]}))
+  await page.route(url=>url.pathname.endsWith('/rpc/get_creator_payout_summary'),route=>route.fulfill({json:[{withdrawable_cents:25}]}))
+  await page.route(url=>url.pathname.endsWith('/rpc/get_creator_coin_exchange_history'),route=>route.fulfill({json:[]}))
+  await nav.getByRole('button',{name:'Profile',exact:true}).click()
+  await page.getByRole('button',{name:'Settings',exact:true}).click()
+  await page.getByRole('button',{name:/^Wallet /}).click()
+  await expect(page.getByTestId('wallet-total')).toHaveText('1,100')
+  await expect(page.getByTestId('wallet-purchased')).toHaveText('100')
+  await expect(page.getByTestId('wallet-earnings')).toHaveText('$0.25')
+  await expect(page.getByRole('button',{name:/Exchange/})).toHaveCount(0)
+  await expect(page.getByText(/promotional/i)).toHaveCount(0)
+})

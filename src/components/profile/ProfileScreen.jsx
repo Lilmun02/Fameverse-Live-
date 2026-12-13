@@ -14,6 +14,7 @@ import NotificationSettings from '../settings/NotificationSettings.jsx'
 import LivePreferences from '../settings/LivePreferences.jsx'
 import CoinStore from '../settings/CoinStore.jsx'
 import WalletHistory from '../settings/WalletHistory.jsx'
+import WalletOverview from '../settings/WalletOverview.jsx'
 import FirstVerse from '../settings/FirstVerse.jsx'
 import { loadAccountRole, isPrivilegedIdentityRole } from '../../services/accountRoles.js'
 
@@ -136,6 +137,7 @@ function AccountProfileScreen({
   if (settingsDetail==='policyReview')return <PolicyReview key={session.user.id} userId={session.user.id} onBack={()=>setSettingsDetail(null)}/>
   if (settingsDetail==='notifications') return <NotificationSettings onBack={()=>setSettingsDetail(null)} onOpenInbox={()=>setTab('inbox')}/>
   if (settingsDetail==='livePreferences') return <LivePreferences key={session.user.id} userId={session.user.id} onSaved={liveSetup?.applySaved} onBack={()=>setSettingsDetail(null)}/>
+  if (settingsDetail==='wallet') return <WalletOverview key={session.user.id} userId={session.user.id} onBack={()=>setSettingsDetail(null)} onNavigate={setSettingsDetail}/>
   if (settingsDetail==='coinStore') return <CoinStore key={session.user.id} userId={session.user.id} onBack={()=>setSettingsDetail(null)}/>
   if (['giftEarnings','giftPurchases','giftTransactions'].includes(settingsDetail)) return <WalletHistory key={session.user.id+settingsDetail} userId={session.user.id} type={settingsDetail} onBack={()=>setSettingsDetail(null)}/> 
   if (settingsDetail==='firstVerse') return <FirstVerse isOwner={isOwner} onBack={()=>setSettingsDetail(null)} onReviewPolicy={()=>setSettingsDetail('policyReview')}/>
