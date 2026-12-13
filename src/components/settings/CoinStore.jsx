@@ -10,10 +10,12 @@ export default function CoinStore({ userId, onBack }) {
   const [busyPack, setBusyPack] = useState('')
   const [notice, setNotice] = useState('')
   const awaitingReturn = useRef(false)
-  const balanceRef = useRef(0)
+  const balanceRef = useRef(null)
 
   const load = useCallback(async () => {
     setLoadError('')
+    setBalance(null)
+    balanceRef.current = null
     try {
       const value = await loadBetaWalletBalance(userId)
       balanceRef.current = value
@@ -33,11 +35,11 @@ export default function CoinStore({ userId, onBack }) {
         const next = await loadBetaWalletBalance(userId)
         balanceRef.current = next
         setBalance(next)
-        setNotice(next > before
-          ? `${(next - before).toLocaleString()} Fame Coins added through Stripe. Balance: ${next.toLocaleString()}.`
-          : 'Stripe payment confirmation is still processing. Tap Refresh to check your Fame Coin balance.')
+        setNotice(before !== null && next > before
+          ? `Your coin balance is now ${next.toLocaleString()}. Check purchase history for payment status.`
+          : 'Check purchase history for your payment status, or refresh your coin balance.')
       } catch {
-        setNotice('Fameverse could not refresh your balance yet. Stripe Checkout never credits coins from the browser alone.')
+        setNotice('Your balance could not refresh. Try again in a moment.')
       } finally { setBusyPack('') }
     }
     document.addEventListener('visibilitychange', onVisible)
@@ -46,20 +48,20 @@ export default function CoinStore({ userId, onBack }) {
 
   async function buy(pack) {
     if (busyPack) return
-    if (!store?.enabled) { setNotice('Stripe Checkout is wired but not enabled for this environment yet.'); return }
+    if (!store?.enabled) { setNotice('Recharge is currently unavailable.'); return }
     setBusyPack(pack.id); setNotice('')
     // Open the tab inside the tap gesture so iPhone Safari does not block it.
     const tab = window.open('', '_blank')
     try {
       const url = await createStripeCheckout(pack.id)
       awaitingReturn.current = true
-      setNotice('Stripe Checkout opened. Fame Coins are credited only after Stripe confirms payment with Fameverse.')
+      setNotice('Complete your payment in the checkout tab. Coins are added after payment confirmation.')
       if (tab) { tab.opener = null; tab.location.href = url } else window.location.assign(url)
     } catch {
       tab?.close()
       awaitingReturn.current = false
       setBusyPack('')
-      setNotice('Stripe Checkout could not start. No Fame Coins were charged.')
+      setNotice('Checkout could not open. Check your purchase history before trying again.')
     }
   }
 
@@ -73,11 +75,11 @@ export default function CoinStore({ userId, onBack }) {
       </div>
       {loadError && <p className="fv-coin-notice" role="alert">{loadError}</p>}
       {notice && <p className="fv-coin-notice" role="status">{notice}</p>}
-      <div className="fv-coin-head"><b>Stripe Checkout</b>{store && !store.failed && <i>{store.environment === 'live' ? 'STRIPE LIVE' : 'STRIPE TEST'}</i>}</div>
-      <p className="fv-coin-copy">Stripe opens its hosted Checkout page in your browser. Fameverse never collects your card number and only credits coins after the signed Stripe webhook is verified on the server.</p>
+      <div className="fv-coin-head"><b>Choose a coin pack</b>{store && !store.failed && store.environment !== 'live' && <i>Test checkout</i>}</div>
+      <p className="fv-coin-copy">Pay securely with Stripe. Coins are added to your balance after payment is confirmed.</p>
       {!store && <p className="fv-coin-copy" role="status">Loading coin packs…</p>}
-      {store?.failed && <p className="fv-coin-notice">Stripe Checkout packs could not be loaded right now.</p>}
-      {store && !store.failed && !store.enabled && <p className="fv-coin-notice">Stripe Checkout is wired but disabled until the matching test/live Stripe secrets are configured on the Fameverse backend.</p>}
+      {store?.failed && <p className="fv-coin-notice">Coin packs could not load. Please refresh.</p>}
+      {store && !store.failed && !store.enabled && <p className="fv-coin-notice">Recharge is currently unavailable.</p>}
       <div className="fv-coin-packs">
         {store?.packs.map((pack) => (
           <div className="fv-coin-pack" key={pack.id}>
@@ -87,7 +89,7 @@ export default function CoinStore({ userId, onBack }) {
           </div>
         ))}
       </div>
-      <p className="fv-coin-legal">Fame Coins are consumable digital currency for gifting inside Fameverse. Stripe purchases are credited only after a signed Stripe webhook confirms payment. Creator earnings and owner reward reserves are separate balances.</p>
+      <p className="fv-coin-legal">Fame Coins are used to send gifts on Fameverse.</p>
     </section>
   )
 }

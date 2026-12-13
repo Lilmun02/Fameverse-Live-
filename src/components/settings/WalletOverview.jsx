@@ -31,7 +31,7 @@ export default function WalletOverview({userId,onBack,onNavigate}) {
       <div className="settings-info-card">
         <b>Purchased coins</b>
         <h2 data-testid="wallet-purchased">{wallet?coins(wallet.purchased):current?.error?'Unavailable':'Loading…'}</h2>
-        {wallet?.purchased===null&&<p>Previous funding sources cannot yet be separated reliably.</p>}
+        {wallet?.purchased===null&&<p>Purchased coin balance is temporarily unavailable.</p>}
       </div>
       <div className="settings-info-card">
         <b>Earnings</b>
@@ -40,9 +40,6 @@ export default function WalletOverview({userId,onBack,onNavigate}) {
       </div>
       {current?.error&&<p role="alert">Wallet information could not load.</p>}
       <button type="button" className="account-back" onClick={()=>setRefresh(n=>n+1)}>Refresh wallet</button>
-    </div>
-    <div className="settings-section">
-      {[[ 'giftEarnings','Gift earnings' ],[ 'giftPurchases','Gift purchase history' ],[ 'giftTransactions','Gift transaction history' ]].map(([type,label])=><button type="button" key={type} className="settings-row" onClick={()=>onNavigate(type)}><span><b>{label}</b></span><i>›</i></button>)}
     </div>
   </section>
 }

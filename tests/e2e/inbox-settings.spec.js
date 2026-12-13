@@ -154,7 +154,7 @@ test('Wallet earnings and purchases remain self scoped and never invent missing 
     expect(q.get('creator_user_id')).toBe('eq.'+self)
     expect(q.get('limit')).toBe('50')
     seen.add('earnings')
-    return route.fulfill({json:[{id:'ledger-valid',creator_user_id:self,amount_cents:125,state:'pending',source_type:'gift',created_at:stamp},{id:'ledger-missing',creator_user_id:self,amount_cents:null,state:'pending',source_type:'gift',created_at:stamp}]})
+    return route.fulfill({json:[{id:'qa-ledger',creator_user_id:self,amount_cents:2500,state:'available',source_type:'qa_payout_test',created_at:stamp},{id:'ledger-valid',creator_user_id:self,amount_cents:125,state:'pending',source_type:'gift',created_at:stamp},{id:'ledger-missing',creator_user_id:self,amount_cents:null,state:'pending',source_type:'gift',created_at:stamp}]})
   })
   await page.route(url=>url.hostname.endsWith('.supabase.co')&&url.pathname==='/rest/v1/coin_recharge_orders',async route=>{
     const q=new URL(route.request().url()).searchParams
@@ -167,6 +167,8 @@ test('Wallet earnings and purchases remain self scoped and never invent missing 
   await page.getByRole('button',{name:'Settings',exact:true}).click()
   await page.getByRole('button',{name:/Gift earnings/}).click()
   await expect(page.getByText('$1.25',{exact:true})).toBeVisible()
+  await expect(page.getByText('$25.00',{exact:true})).toHaveCount(0)
+  await expect(page.getByText(/qa_payout_test/)).toHaveCount(0)
   await expect(page.getByText('Unavailable',{exact:true})).toBeVisible()
   await expect(page.getByText('$0.00',{exact:true})).toHaveCount(0)
   await page.getByRole('button',{name:'← Settings',exact:true}).click()
@@ -174,6 +176,11 @@ test('Wallet earnings and purchases remain self scoped and never invent missing 
   await expect(page.getByText('100 Fame Coins · $1.99',{exact:true})).toBeVisible()
   await expect(page.getByText('Unavailable Fame Coins · Unavailable',{exact:true})).toBeVisible()
   await expect(page.getByText('$1.25',{exact:true})).toHaveCount(0)
+  await page.getByRole('button',{name:'Completed',exact:true}).click()
+  await expect(page.getByText('100 Fame Coins · $1.99',{exact:true})).toBeVisible()
+  await expect(page.getByText('Unavailable Fame Coins · Unavailable',{exact:true})).toHaveCount(0)
+  await page.getByRole('button',{name:'Other orders',exact:true}).click()
+  await expect(page.getByText('100 Fame Coins · $1.99',{exact:true})).toHaveCount(0)
   expect([...seen].sort()).toEqual(['earnings','purchases'])
 })
 
