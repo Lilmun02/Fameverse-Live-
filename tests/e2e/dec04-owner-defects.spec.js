@@ -15,7 +15,7 @@ async function signIn(page,{policy=[{user_id:self,policy_version:'2026-10',decis
     if(name==='user')data=user
     if(name==='profiles')data=url.searchParams.get('id')?.includes(self)?{id:self,display_name:'Reader'}:[]
     if(name==='app_update_notices')data=[{id:'n1',title:'Version 2 is here',summary:'Faster loading.',version_label:'v2.0',published_at:'2026-12-03T10:00:00Z'},{id:'n2',title:'Older update',summary:'Earlier notes.',published_at:'2026-11-01T10:00:00Z'}]
-    if(name==='get_beta_program_status')data=program
+    if(name==='get_first_verse_activity_status_v2')data=program
     if(name==='beta_coin_wallets')data={balance:1004}
     if(name==='record_beta_test_mission'){calls.push(req.postDataJSON());data=null}
     if(name==='stripe-checkout-session'){const body=req.postDataJSON();calls.push(body);data=body.action==='config'?stripe:{error:'not in test'}}
@@ -70,14 +70,16 @@ test('Settings Safety & legal lists the four native policies and opens a documen
   await expect(page.getByRole('heading',{name:'Fameverse Community Standards',exact:true})).toBeVisible()
 })
 
-test('First Verse shows server progress and records a browse mission once',async({page})=>{
+test('First Verse shows five activity requirements and never records old browse missions',async({page})=>{
   const calls=[]
-  const nav=await signIn(page,{calls,program:[{enrolled:true,member_status:'active',completed_required:3,required_total:8,completed_missions:['browse_home','browse_discover','join_live'],badge_unlocked:false}]})
+  const nav=await signIn(page,{calls,program:[{mission_version:2,enrolled:true,member_status:'active',completed_required:2,required_total:5,completed_missions:['host_10_comment','open_5_days'],badge_unlocked:false}]})
   await nav.getByRole('button',{name:'Discover',exact:true}).click()
   await nav.getByRole('button',{name:'Profile',exact:true}).click()
   await page.getByRole('button',{name:'Settings',exact:true}).click()
-  await page.getByRole('button',{name:/First Verse/}).first().click()
-  await expect(page.getByRole('heading',{name:'First Verse'})).toBeVisible()
-  await expect(page.getByTestId('first-verse-progress-text')).toHaveText('3/8 requirements')
-  expect(calls.filter(c=>c.p_mission_key==='browse_discover')).toHaveLength(1)
+  await page.getByTestId('settings-first-verse').click()
+  await expect(page.getByTestId('first-verse-progress-text')).toHaveText('2/5 requirements')
+  await expect(page.locator('.fv-fv-mission')).toHaveCount(5)
+  await expect(page.getByText('Go live for 10 minutes and receive at least one comment.')).toBeVisible()
+  await expect(page.getByText('Watch a live for 5 minutes and give 10 likes.')).toBeVisible()
+  expect(calls.filter(c=>c.p_mission_key)).toHaveLength(0)
 })

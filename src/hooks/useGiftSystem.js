@@ -1,7 +1,6 @@
 import { giftChatText } from '../services/live/giftChatText.js'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { MAX_BETA_GIFT_QUANTITY } from '../config/gifts.js'
-import { recordFirstVerseMission } from '../services/firstVerse.js'
 
 const SIMPLE_GIFT_DURATION_MS = 1800
 
@@ -151,7 +150,6 @@ export function useGiftSystem({
       return false
     }
 
-    recordFirstVerseMission('send_gift',actorId)
     const nextBalance = Math.max(0, Number(confirmed.walletBalance || 0))
     coinsRef.current = nextBalance
     setWalletBalance?.(nextBalance)

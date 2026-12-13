@@ -4,8 +4,7 @@ vi.mock('../../src/services/supabase.js', () => ({ supabase: { rpc: vi.fn(() => 
 
 const { giftChatText, visibleChat } = await import('../../src/services/live/giftChatText.js')
 const { normalizeStripePacks, formatPackPrice } = await import('../../src/services/economy/coinStore.js')
-const { FIRST_VERSE_MISSIONS, normalizeFirstVerseStatus, recordFirstVerseMission } = await import('../../src/services/firstVerse.js')
-const { supabase } = await import('../../src/services/supabase.js')
+const { FIRST_VERSE_MISSIONS, normalizeFirstVerseStatus } = await import('../../src/services/firstVerse.js')
 
 describe('live chat native parity', () => {
   it('names the gift instead of "sent 1 gift"', () => {
@@ -27,22 +26,19 @@ describe('coin store', () => {
   })
 })
 
-describe('First Verse', () => {
-  it('matches the server mission set (8 required, 2 bonus)', () => {
-    expect(FIRST_VERSE_MISSIONS.filter((m) => m.required)).toHaveLength(8)
-    expect(FIRST_VERSE_MISSIONS.filter((m) => !m.required).map((m) => m.key)).toEqual(['send_gift', 'cohost_session'])
+describe('First Verse activity requirements',()=>{
+  it('uses exactly the five approved activity missions',()=>{
+    expect(FIRST_VERSE_MISSIONS.map(m=>m.key)).toEqual(['host_10_comment','watch_5_likes_10','story_12h','cohost_10_or_host_30','open_5_days'])
+    expect(FIRST_VERSE_MISSIONS.every(m=>m.required)).toBe(true)
   })
-  it('never reports more progress than the server', () => {
-    const s = normalizeFirstVerseStatus({ enrolled: true, completed_required: 12, required_total: 8, completed_missions: ['browse_home'] })
-    expect(s.completedRequired).toBe(8)
-    expect(s.progress).toBe(1)
-    expect(s.completed.has('browse_home')).toBe(true)
-    expect(normalizeFirstVerseStatus(null).enrolled).toBe(false)
+  it('never counts old beta missions toward activity progress',()=>{
+    const s=normalizeFirstVerseStatus({mission_version:2,enrolled:true,completed_required:1,required_total:5,completed_missions:['browse_home','host_10_comment']})
+    expect(s.completedRequired).toBe(1)
+    expect(s.progress).toBe(.2)
+    expect(s.completed.has('browse_home')).toBe(false)
+    expect(()=>normalizeFirstVerseStatus({enrolled:true,required_total:8})).toThrow()
   })
-  it('records each mission once per session and ignores unknown keys', async () => {
-    recordFirstVerseMission('browse_home'); recordFirstVerseMission('browse_home'); recordFirstVerseMission('hack')
-    await Promise.resolve()
-    expect(supabase.rpc).toHaveBeenCalledTimes(1)
-    expect(supabase.rpc).toHaveBeenCalledWith('record_beta_test_mission', { p_mission_key: 'browse_home' })
+  it('rejects an unsupported badge award',()=>{
+    expect(()=>normalizeFirstVerseStatus({mission_version:2,enrolled:true,completed_required:0,required_total:5,completed_missions:[],badge_unlocked:true})).toThrow()
   })
 })

@@ -4,7 +4,7 @@ import { FIRST_VERSE_MISSIONS, loadFirstVerseStatus } from '../../services/first
 function MissionCard({ mission, done }) {
   return (
     <div className={`fv-fv-mission ${done ? 'is-done' : ''}`} data-testid={`first-verse-${mission.key}`}>
-      <i aria-hidden="true">{done ? '✓' : '🔒'}</i>
+      <i aria-hidden="true">{done ? '✓' : <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>}</i>
       <span><b>{mission.title}{!mission.required && <em>BONUS</em>}</b><small>{mission.detail}</small></span>
     </div>
   )
@@ -34,8 +34,7 @@ export default function FirstVerse({ userId, isOwner, onBack, onReviewPolicy }) 
       {status && (
         <div className={`fv-fv-hero ${unlocked ? 'is-unlocked' : ''}`} data-testid="first-verse-progress-card">
           <div className="fv-fv-hero-top">
-            <div className={`fv-fv-badge ${unlocked ? '' : 'is-locked'}`} aria-hidden="true"><span>⛨<small>ART PENDING</small></span>{!unlocked && <i>🔒</i>}</div>
-            <div><strong>{unlocked ? 'First Verse earned' : 'Your badge is waiting'}</strong><small>{unlocked ? 'You unlocked the First Verse badge.' : 'Complete First Verse requirements and meet policy eligibility to unlock your badge.'}</small></div>
+            <div><strong>{unlocked ? 'First Verse earned' : 'Your First Verse progress'}</strong><small>{unlocked ? 'You unlocked the First Verse badge.' : 'Complete First Verse requirements and meet policy eligibility to unlock your badge.'}</small></div>
           </div>
           {status.enrolled ? <>
             <div className="fv-fv-progress-row"><b data-testid="first-verse-progress-text">{status.completedRequired}/{status.requiredTotal} requirements</b><em>{Math.round(status.progress * 100)}%</em></div>
@@ -54,8 +53,6 @@ export default function FirstVerse({ userId, isOwner, onBack, onReviewPolicy }) 
       )}
       <span className="fv-legal-label">FIRST VERSE REQUIREMENTS</span>
       <div className="fv-fv-list">{FIRST_VERSE_MISSIONS.filter((m) => m.required).map((m) => <MissionCard key={m.key} mission={m} done={Boolean(status?.completed.has(m.key))} />)}</div>
-      <span className="fv-legal-label">BONUS CHECKS</span>
-      <div className="fv-fv-list">{FIRST_VERSE_MISSIONS.filter((m) => !m.required).map((m) => <MissionCard key={m.key} mission={m} done={Boolean(status?.completed.has(m.key))} />)}</div>
       <p className="fv-coin-notice">First Verse recognizes completion of the listed requirements. It does not grant financial rewards.</p>
     </section>
   )

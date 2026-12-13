@@ -16,7 +16,7 @@ async function signIn(page,{policy=[{user_id:self,policy_version:'2026-10',decis
     if(name==='profiles')data=url.searchParams.get('id')?.includes(self)?{id:self,display_name:'Reader'}:[]
     if(name==='app_update_notices')data=[{id:'n1',title:'Version 2 is here',summary:'Faster loading.',version_label:'v2.0',published_at:'2026-12-03T10:00:00Z'},{id:'n2',title:'Older update',summary:'Earlier notes.',published_at:'2026-11-01T10:00:00Z'}]
     if(name==='record_daily_open'&&onDailyOpen)return onDailyOpen(route)
-    if(name==='get_beta_program_status')data=program
+    if(name==='get_first_verse_activity_status_v2')data=program
     if(name==='get_my_fameverse_policy_status')data=policy
     if(name==='creator_live_drafts'){
       if(req.method()==='POST'){const body=req.postDataJSON();onDraft?.(body);stored={title:body.title,goal:body.goal,wishlist_gift_ids:body.wishlist_gift_ids,updated_at:body.updated_at};data=stored}
@@ -33,7 +33,7 @@ async function signIn(page,{policy=[{user_id:self,policy_version:'2026-10',decis
 }
 
 test('Inbox lists private system notices newest first with persistent read state',async({page})=>{
-  const nav=await signIn(page,{program:[{enrolled:true,member_status:'earned',completed_required:5,required_total:5,badge_unlocked:true,badge_unlocked_at:'2026-12-04T09:00:00Z'}]})
+  const nav=await signIn(page,{program:[{mission_version:2,enrolled:true,member_status:'earned',completed_required:5,required_total:5,completed_missions:['host_10_comment','watch_5_likes_10','story_12h','cohost_10_or_host_30','open_5_days'],badge_unlocked:true,badge_unlocked_at:'2026-12-04T09:00:00Z'}]})
   await nav.getByRole('button',{name:'Profile',exact:true}).click()
   await expect(page.getByRole('button',{name:'Inbox, 3 unread'})).toBeVisible()
   await page.getByRole('button',{name:'Inbox, 3 unread'}).click()
@@ -295,7 +295,7 @@ test('Browser alerts enabled after sign-in start polling without reloading and r
 })
 
 test('Inbox hides previously loaded private notices if a refreshed policy record mismatches the session',async({page})=>{
-  const nav=await signIn(page,{program:[{enrolled:true,member_status:'earned',completed_required:5,required_total:5,badge_unlocked:true,badge_unlocked_at:'2026-12-04T09:00:00Z'}]})
+  const nav=await signIn(page,{program:[{mission_version:2,enrolled:true,member_status:'earned',completed_required:5,required_total:5,completed_missions:['host_10_comment','watch_5_likes_10','story_12h','cohost_10_or_host_30','open_5_days'],badge_unlocked:true,badge_unlocked_at:'2026-12-04T09:00:00Z'}]})
   await nav.getByRole('button',{name:'Inbox',exact:true}).click()
   await expect(page.getByText('First Verse unlocked',{exact:true})).toBeVisible()
   const match=url=>url.hostname.endsWith('.supabase.co')&&url.pathname==='/rest/v1/rpc/get_my_fameverse_policy_status'

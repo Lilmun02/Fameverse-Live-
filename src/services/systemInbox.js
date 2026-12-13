@@ -13,7 +13,7 @@ export function firstVerseNotice(rows) {
   const row = rows[0] || {}
   const total = Number(row.required_total), done = Number(row.completed_required)
   if (row.enrolled !== true || row.member_status !== 'earned' || row.badge_unlocked !== true) return null
-  if (!Number.isInteger(total) || total <= 0 || !Number.isInteger(done) || done < total || !time(row.badge_unlocked_at)) return null
+  if (!Number.isInteger(total) || total <= 0 || !Number.isInteger(done) || (done < total && row.previous_badge!==true) || !time(row.badge_unlocked_at)) return null
   return { id: 'first-verse-earned', kind: 'progression', title: 'First Verse unlocked', summary: 'Congratulations! You earned your First Verse badge.', publishedAt: row.badge_unlocked_at }
 }
 
@@ -54,7 +54,7 @@ export async function loadSystemInbox(userId) {
   await requireSession(userId)
   const [updates, program, awards, policy] = await Promise.all([
     supabase.from('app_update_notices').select('id,title,summary,version_label,published_at').eq('active', true).order('published_at', { ascending: false }).limit(25),
-    supabase.rpc('get_beta_program_status'),
+    supabase.rpc('get_first_verse_activity_status_v2'),
     supabase.from('profile_recognition_awards').select('user_id,award_code,awarded_at').eq('user_id', userId).limit(25),
     supabase.rpc('get_my_fameverse_policy_status', { p_policy_version: POLICY_VERSION }),
   ])

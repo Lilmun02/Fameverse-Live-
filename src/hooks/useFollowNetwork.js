@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { getFollowState } from '../features/follows/followState.js'
 import { followUser, loadFollowNetwork, unfollowUser } from '../services/follows.js'
-import { recordFirstVerseMission } from '../services/firstVerse.js'
 
 export function useFollowNetwork({ userId, setToast }) {
   const [network, setNetwork] = useState({ incoming: [], outgoing: [], profiles: [] })
@@ -55,7 +54,6 @@ export function useFollowNetwork({ userId, setToast }) {
     try {
       if (viewerFollows) await unfollowUser(userId, targetId)
       else await followUser(userId, targetId)
-      recordFirstVerseMission('follow_creator',userId)
       await refresh()
     } catch {
       setToast(viewerFollows ? 'Could not unfollow' : 'Could not follow')

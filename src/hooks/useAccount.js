@@ -3,7 +3,6 @@ import { loadAccountRole } from '../services/accountRoles.js'
 import { uploadProfileAvatar } from '../services/profileAvatars.js'
 import { supabase } from '../services/supabase.js'
 import { cleanUsername } from '../utils/profile.js'
-import { recordFirstVerseMission } from '../services/firstVerse.js'
 
 const PROFILE_FIELDS = 'id, username, display_name, bio, avatar_url, created_at, updated_at'
 
@@ -145,7 +144,6 @@ export function useAccount({ setToast, onBeforeSignOut }) {
       return false
     }
 
-    recordFirstVerseMission('complete_profile',session.user.id)
     setProfile({ ...data, account_role: profile?.account_role || null })
     setProfileDraft({
       display_name: data.display_name || '',
