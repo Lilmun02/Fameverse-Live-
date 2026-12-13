@@ -24,7 +24,7 @@ describe('Owner Command Center pages and controls',()=>{
     for(const label of ['Overview','User Management','Live Operations','Moderation',
       'Gifts & Coins','Finance & Payouts','Owner Funding','Reports & Analytics',
       'Policy & Compliance','System Controls','Audit Logs','Badge Requests','Support & Cases']){
-      expect(page).toContain(label)
+      expect(read('src/components/web/ownerSections.js')).toContain(label)
     }
     expect(routes.rewrites).toContainEqual({source:'/owner/:section',destination:'/api/owner/page'})
     expect(store).toContain("window.location.pathname.startsWith('/owner/')")

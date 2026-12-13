@@ -1,0 +1,15 @@
+export const OWNER_SECTIONS = [
+  ['overview','Overview','⌂','Platform status, people, live rooms and finance'],
+  ['users','User Management','♙','Find accounts and prepare safety decisions'],
+  ['live','Live Operations','◉','Inspect broadcasts and host activity'],
+  ['moderation','Moderation','⚖','Warnings, suspensions, restrictions and appeals'],
+  ['gifts','Gifts & Coins','✦','Gift catalog, coin integrity and quality assurance'],
+  ['finance','Finance & Payouts','▤','Creator earnings, requests and payout review'],
+  ['funding','Owner Funding','♜','Reserve coverage and funding controls'],
+  ['reports','Reports & Analytics','▥','Rankings and community performance'],
+  ['badges','Badge Requests','◇','Creator verification reviews'],
+  ['support','Support & Cases','◌','Help messages, complaints and case review'],
+  ['policy','Policy & Compliance','☷','Agreements, notices and enforcement rights'],
+  ['system','System Controls','⚙','Release safety, maintenance and notices'],
+  ['audit','Audit Logs','☰','Action traceability and accountability'],
+]

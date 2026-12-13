@@ -18,7 +18,7 @@ Mocked unit tests cover the configured identity, another account, revoked owner 
 
 ## Test coin issuance
 
-The owner grant ledger and its service-only RPC are in 20261212_owner_test_coin_ledger.sql. The database owner must populate both principal slots with verified Auth UUIDs. The web gateway requires the same two server-configured IDs. The isolated ledger records the actor, recipient, reason, amount, command key and time. No grant calls checkout, transfers, creator earnings, the public wallet or competitive rankings. Integration with QA gift consumption is outside the issuance path.
+The owner grant ledger and its service-only RPC are in 20261212000002_owner_test_coin_ledger.sql. The database owner must populate both principal slots with verified Auth UUIDs. The web gateway requires the same two server-configured IDs. The isolated ledger records the actor, recipient, reason, amount, command key and time. No grant calls checkout, transfers, creator earnings, the public wallet or competitive rankings. Integration with QA gift consumption is outside the issuance path.
 
 The Gifts & Coins form requires confirmation and saves only the pending command UUID in session storage. After a lost response or reload, Check pending grant looks up the authenticated actor's committed issuance. An absent receipt leaves the outcome unconfirmed. Resubmitting the same grant with the same key cannot issue a second credit. The server-only activation flag is FAMEVERSE_OWNER_TEST_COINS_ENABLED=audited-v1. Deployment, principal provisioning, legacy permission review and owner acceptance remain pending.
 

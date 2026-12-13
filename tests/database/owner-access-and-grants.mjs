@@ -19,12 +19,15 @@ try {
     create schema auth;
     create table auth.users(id uuid primary key);
     create table auth.sessions(id uuid primary key,user_id uuid,not_after timestamptz);
+    create table public.profiles(id uuid primary key);
+    create table public.beta_feedback(id uuid primary key,user_id uuid,category text,current_screen text,created_at timestamptz default now());
+    create table public.creator_verification_requests(user_id uuid primary key,status text,reviewed_at timestamptz,reviewed_by uuid,public_note text,updated_at timestamptz);
     create table public.account_roles(user_id uuid primary key,role text);
     create function auth.jwt() returns jsonb language sql stable as $$select current_setting('test.jwt')::jsonb$$;
     create function auth.uid() returns uuid language sql stable as $$select (auth.jwt()->>'sub')::uuid$$;
     create function public.owner_grant_test_coins(text,integer) returns void language sql as $$select$$;
   `)
-  for (const file of ['20261212_owner_session_active','20261212_owner_test_coin_ledger']){
+  for (const file of ['20261212000001_owner_session_active','20261212000002_owner_test_coin_ledger','20261213000001_owner_cases_audit','20261213000002_owner_case_decisions']){
     await db.exec(await readFile(new URL('../../supabase/migrations/'+file+'.sql',import.meta.url),'utf8'))
   }
   for(const id of [owner,admin,other]){
@@ -70,5 +73,48 @@ try {
     await assert.rejects(rows('select * from public.owner_test_coin_grants'),/permission denied/)
     await db.exec('reset role')
   }
-  console.log('PASS: both migrations executed. Verified session freshness/revocation, both CEO actors, non-CEO denial, durable replay, payload conflict, immutable issuance, and denial of direct client and legacy grants.')
+  const intake='66666666-6666-4666-8666-666666666666'
+  await rows("insert into public.beta_feedback(id,user_id,category,current_screen) values($1,$2,'help','web_support')",[intake,other])
+  const caseId=(await rows('select id from public.owner_cases where source_feedback_id=$1',[intake]))[0].id
+  const decision=async(actor,op,target,k)=> (await rows('select public.owner_apply_control_v1($1,$2,$3,$4,$5) as receipt',
+    [actor,k,op,target,note]))[0].receipt
+  const uuid=async()=> (await rows('select gen_random_uuid() as id'))[0].id
+  await db.exec('set role service_role')
+  const reviewKey=await uuid()
+  const review=await decision(owner,'review_support',caseId,reviewKey)
+  assert.equal(review.recorded,true)
+  assert.equal((await decision(owner,'review_support',caseId,reviewKey)).auditId,review.auditId)
+  assert.equal((await decision(admin,'resolve_support',caseId,await uuid())).result,'resolved')
+  assert.equal((await rows('select status from public.owner_cases where id=$1',[caseId]))[0].status,'resolved')
+  await assert.rejects(decision(admin,'resolve_support',caseId,await uuid()),/not found/)
+  await assert.rejects(decision(other,'review_support',caseId,await uuid()),/Verified owner/)
+  assert.equal((await rows('select count(*)::int as n from public.owner_audit_events where case_id=$1',[caseId]))[0].n,2)
+  assert.equal((await rows("select count(*)::int as n from public.owner_audit_events where operation='grant_test_coins'"))[0].n,2)
+  await db.exec('reset role')
+  const badgeId=await uuid()
+  await rows("insert into public.creator_verification_requests values($1,'pending',null,null,null,null)",[badgeId])
+  await db.exec('set role service_role')
+  const badgeKey=await uuid()
+  const badge=await decision(owner,'approve_badge',badgeId,badgeKey)
+  assert.equal(badge.result,'verified')
+  assert.equal((await decision(owner,'approve_badge',badgeId,badgeKey)).auditId,badge.auditId)
+  await db.exec('reset role')
+  assert.equal((await rows('select status from public.creator_verification_requests where user_id=$1',[badgeId]))[0].status,'verified')
+  // The audit row and badge decision must be atomic even after the underlying
+  // content update has succeeded. Force the audit insertion to fail.
+  await rows("update public.creator_verification_requests set status='pending',public_note='Existing member-facing note' where user_id=$1",[badgeId])
+  await db.exec("alter table public.owner_audit_events add constraint force_audit_failure check (operation <> 'reject_badge')")
+  await assert.rejects(decision(owner,'reject_badge',badgeId,await uuid()),/force_audit_failure/)
+  const unchanged=(await rows('select status,public_note from public.creator_verification_requests where user_id=$1',[badgeId]))[0]
+  assert.deepEqual(unchanged,{status:'pending',public_note:'Existing member-facing note'})
+  await db.exec('alter table public.owner_audit_events drop constraint force_audit_failure')
+  assert.equal((await decision(admin,'reject_badge',badgeId,await uuid())).result,'rejected')
+  assert.equal((await rows('select public_note from public.creator_verification_requests where user_id=$1',[badgeId]))[0].public_note,'Existing member-facing note')
+  await assert.rejects(db.exec('truncate public.owner_audit_events'),/immutable/)
+  await db.exec('set role authenticated')
+  await assert.rejects(rows('select * from public.owner_cases'),/permission denied/)
+  await assert.rejects(rows('select * from public.owner_audit_events'),/permission denied/)
+  await assert.rejects(decision(owner,'review_support',caseId,reviewKey),/permission denied/)
+  await db.exec('reset role')
+  console.log('PASS: isolated migrations, live session checks, exclusive coin grants, support intake/review/resolution, badge decisions, shared immutable audit records, duplicate protection and direct-client denial.')
 } finally { await db.close() }

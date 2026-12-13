@@ -281,3 +281,7 @@ Every future bug report must answer these fields in this file before it is calle
 - What regression lock protects it?
 - What physical acceptance was required and who passed it?
 - How many times has the same bug been reopened?
+
+## December 13 case and receipt recovery candidate
+
+FVB-023 remains FIX_CANDIDATE for case and badge commands. The browser persists an opaque key under a digest of the actor and submitted fields before dispatch. Reloading and submitting the identical command reuses its key. The Audit Logs lookup reads committed receipts by authenticated actor and key. Missing receipts stay unconfirmed. Isolated PostgreSQL exercised intake creation, review, resolution, badge decisions, replay and rollback on audit failure. Hosted browser, concurrency and COO acceptance remain pending.

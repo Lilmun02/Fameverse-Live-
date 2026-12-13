@@ -1,3 +1,4 @@
+import { ownerRecordHistory } from '../../src/server/ownerRecordHistory.mjs'
 import { issueOwnerTestCoins, testCoinGrantsEnabled } from '../../src/server/ownerTestCoins.mjs'
 import { ownerSessionActive } from '../../src/server/ownerLiveSession.mjs'
 import { createClient } from '@supabase/supabase-js'
@@ -13,16 +14,22 @@ const OPERATIONS = new Set([
   'warn','suspend','ban','permanent_ban','unban','kick_live','end_live','mute_live',
   'restrict','restore_access','review_activity','approve_badge','reject_badge',
   'hold_payout','release_payout','review_fraud','grant_test_coins','allocate_reserve',
-  'publish_notice','staff_permission','system_maintenance','review_support',
+  'publish_notice','staff_permission','system_maintenance','review_support','resolve_support',
 ])
 const MAX_PAGE = 25
 // Phase-one commands require the protected audit schema and a separately
 // approved server-side activation. Never expose this secret to the browser.
-const AUDITED_COMMANDS = new Set(['approve_badge','reject_badge','review_support'])
+const AUDITED_COMMANDS = new Set(['approve_badge','reject_badge','review_support','resolve_support'])
 const ownerWritesActive = () =>
   process.env.FAMEVERSE_OWNER_COMMANDS_ENABLED === 'verified-v1' &&
   Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY)
 
+
+function commandServer() {
+  return createClient(SUPABASE_URL,process.env.SUPABASE_SERVICE_ROLE_KEY,{
+    auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false},
+  })
+}
 
 function reply(res, status, data) {
   res.setHeader('Cache-Control', 'private, no-store, max-age=0')
@@ -255,7 +262,7 @@ export default async function ownerConsole(req, res) {
   const token = /^Bearer ([A-Za-z0-9._~-]+)$/.exec(String(req.headers.authorization||''))?.[1]
   if (!token) return reply(res,403,{error:'Fameverse sign-in required'})
   const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {}
-  if (!['read','preview_action','execute_action','grant_status'].includes(body.action)) return reply(res,400,{error:'Unsupported action'})
+  if (!['read','preview_action','execute_action','grant_status','command_status'].includes(body.action)) return reply(res,400,{error:'Unsupported action'})
   if (body.action === 'read' && !READ_SECTIONS.has(body.section)) return reply(res,400,{error:'Unsupported section'})
   if (body.action === 'read' && ['caseId','targetId'].some(key => body[key] != null && body[key] !== '' && !validId(body[key]))) {
     return reply(res,400,{error:'Case and target filters must be valid UUIDs'})
@@ -276,11 +283,22 @@ export default async function ownerConsole(req, res) {
 
     if (!await ownerSessionActive(client, true)) return reply(res,403,{error:'Current password sign-in required'})
 
+    if (body.action === 'read' && body.history) {
+      const [status,result] = await ownerRecordHistory(commandServer,body)
+      return reply(res,status,result)
+    }
+    if (body.action === 'command_status') {
+      if (!process.env.SUPABASE_SERVICE_ROLE_KEY || !validId(body.idempotencyKey)) return reply(res,400,{error:'Invalid command lookup'})
+      const {data,error} = await commandServer().from('owner_audit_events')
+        .select('id,actor_user_id,idempotency_key,operation,target_id,outcome')
+        .eq('actor_user_id',auth.user.id).eq('idempotency_key',body.idempotencyKey).maybeSingle()
+      if (error || data?.outcome !== 'applied') return reply(res,409,{error:'No committed receipt confirmed.'})
+      return reply(res,200,{authorized:true,applied:true,recorded:true,auditId:data.id,
+        actorId:data.actor_user_id,idempotencyKey:data.idempotency_key,operation:data.operation,targetId:data.target_id})
+    }
     if (body.action === 'grant_status') {
       if (!testCoinGrantsEnabled() || !validId(body.idempotencyKey)) return reply(res,400,{error:'Grant lookup unavailable'})
-      const ledger = createClient(SUPABASE_URL,process.env.SUPABASE_SERVICE_ROLE_KEY,{
-        auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false},
-      })
+      const ledger = commandServer()
       const {data,error} = await ledger.from('owner_test_coin_grants')
         .select('id,idempotency_key,actor_user_id,recipient_user_id,amount')
         .eq('idempotency_key',body.idempotencyKey).eq('actor_user_id',auth.user.id).maybeSingle()
@@ -295,9 +313,7 @@ export default async function ownerConsole(req, res) {
     }
     if (body.action === 'execute_action') {
       if (body.operation === 'grant_test_coins' && testCoinGrantsEnabled()) {
-        const ledger = createClient(SUPABASE_URL,process.env.SUPABASE_SERVICE_ROLE_KEY,{
-          auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false},
-        })
+        const ledger = commandServer()
         const [status,result] = await issueOwnerTestCoins(ledger,gate,auth.user.id,body)
         return reply(res,status,result)
       }
@@ -314,9 +330,7 @@ export default async function ownerConsole(req, res) {
       })
       const checked = await prepareAction(client,body,auth.user.id)
       if (checked.error) return reply(res,400,{error:checked.error})
-      const server = createClient(SUPABASE_URL,process.env.SUPABASE_SERVICE_ROLE_KEY,{
-        auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false},
-      })
+      const server = commandServer()
       // This SQL RPC has no authenticated-client EXECUTE permission. The
       // protected Vercel gateway supplies the verified actor identity.
       const {data:result,error:writeError} = await server.rpc('owner_apply_control_v1',{
@@ -333,7 +347,8 @@ export default async function ownerConsole(req, res) {
       }
       return reply(res,200,{authorized:true,...result})
     }
-    const result = await fetchRead(client,body.section,body)
+    const privateStore = ['support','audit','moderation'].includes(body.section) && Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY)
+    const result = await fetchRead(privateStore ? commandServer() : client,body.section,body)
     return reply(res,200,{
       authorized:true,section:body.section,
       controls:{

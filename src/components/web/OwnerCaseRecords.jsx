@@ -35,8 +35,10 @@ export default function OwnerCaseRecord({ item, section, onNavigate, onChoose, e
         <p>{related.summary}</p><span>Updated: {timestamp(related.updated_at)}</span>
         <Link section="audit" filter="caseId" id={related.id} onNavigate={onNavigate}>Audit for this case</Link>
       </> : <span>No linked case. Case creation requires the approved isolated backend.</span>}
-      <span>Assignment, notes, attachments and responses are not available in this staged read contract.</span>
+
     </div>
+    {related?.case_type === 'support' && ['open','awaiting_member','under_review'].includes(related.status) && executable.includes('resolve_support') &&
+      <button type="button" onClick={() => onChoose('resolve_support', related.id)}>Resolve support case</button>}
     {related?.case_type === 'support' && ['open','awaiting_member'].includes(related.status) && executable.includes('review_support') &&
       <button type="button" onClick={() => onChoose('review_support', related.id)}>Review support case</button>}
   </article>

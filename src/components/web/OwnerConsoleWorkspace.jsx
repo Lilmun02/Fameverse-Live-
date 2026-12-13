@@ -1,3 +1,6 @@
+import { HistorySelector,HistoryRows } from './OwnerRecordHistory.jsx'
+import OwnerCommandRecovery from './OwnerCommandRecovery.jsx'
+import {rememberOwnerCommand,forgetOwnerCommand} from '../../services/ownerPendingCommand.js'
 import OwnerTestCoinForm from './OwnerTestCoinForm.jsx'
 import { ownerRoute } from './ownerRoute.js'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -8,21 +11,8 @@ import OwnerSystemRecord from './OwnerSystemRecord.jsx'
 import '../../styles/web/owner-workspace.css'
 
 // Each menu destination is a real URL, not an anchor that scrolls through Home.
-export const OWNER_SECTIONS = [
-  ['overview','Overview','⌂','Platform status, people, live rooms and finance'],
-  ['users','User Management','♙','Find accounts and prepare safety decisions'],
-  ['live','Live Operations','◉','Inspect broadcasts and host activity'],
-  ['moderation','Moderation','⚖','Warnings, suspensions, restrictions and appeals'],
-  ['gifts','Gifts & Coins','✦','Gift catalog, coin integrity and quality assurance'],
-  ['finance','Finance & Payouts','▤','Creator earnings, requests and payout review'],
-  ['funding','Owner Funding','♜','Reserve coverage and funding controls'],
-  ['reports','Reports & Analytics','▥','Rankings and community performance'],
-  ['badges','Badge Requests','◇','Creator verification reviews'],
-  ['support','Support & Cases','◌','Help messages, complaints and case review'],
-  ['policy','Policy & Compliance','☷','Agreements, notices and enforcement rights'],
-  ['system','System Controls','⚙','Release safety, maintenance and notices'],
-  ['audit','Audit Logs','☰','Action traceability and accountability'],
-]
+import { OWNER_SECTIONS } from './ownerSections.js'
+export { OWNER_SECTIONS } from './ownerSections.js'
 
 const ACTIONS = {
   users: [['warn','Warn member'],['suspend','Suspend account'],['ban','Ban account'],['permanent_ban','Permanent ban'],['unban','Remove ban'],['restrict','Restrict features'],['restore_access','Restore access'],['review_activity','Inspect activity']],
@@ -32,12 +22,12 @@ const ACTIONS = {
   finance: [['hold_payout','Hold payout for review'],['release_payout','Review payout release'],['review_fraud','Review chargeback or gifting']],
   funding: [['allocate_reserve','Prepare reserve allocation']],
   badges: [['approve_badge','Approve badge'],['reject_badge','Reject badge']],
-  support: [['review_support','Review support case'],['warn','Warn member']],
+  support: [['review_support','Review support case'],['resolve_support','Resolve support case'],['warn','Warn member']],
   policy: [['publish_notice','Prepare policy/update notice'],['restrict','Review policy restriction']],
   system: [['system_maintenance','Prepare maintenance notice'],['staff_permission','Review staff permissions']],
 }
-const NEEDS_ID = new Set(['warn','suspend','ban','permanent_ban','unban','restrict','restore_access','review_activity','kick_live','end_live','mute_live','review_fraud','grant_test_coins','hold_payout','release_payout','approve_badge','reject_badge','review_support','staff_permission'])
-const EXECUTABLE_ACTIONS = new Set(['approve_badge','reject_badge','review_support'])
+const NEEDS_ID = new Set(['warn','suspend','ban','permanent_ban','unban','restrict','restore_access','review_activity','kick_live','end_live','mute_live','review_fraud','grant_test_coins','hold_payout','release_payout','approve_badge','reject_badge','review_support','staff_permission','resolve_support'])
+const EXECUTABLE_ACTIONS = new Set(['approve_badge','reject_badge','review_support','resolve_support'])
 function money(v) {
   return v == null || !Number.isFinite(Number(v)) ? 'Unavailable' :
     new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(Number(v) / 100)
@@ -138,6 +128,7 @@ export default function OwnerConsoleWorkspace({ actorId, token, overview, onLock
   const info = OWNER_SECTIONS.find(([key]) => key === section)
   const [searchDraft, setSearchDraft] = useState('')
   const [query, setQuery] = useState('')
+  const [history,setHistory] = useState('')
   const [page, setPage] = useState(0)
   const [filters, setFilters] = useState(filtersFromLocation)
   const [version, setVersion] = useState(0)
@@ -157,7 +148,7 @@ export default function OwnerConsoleWorkspace({ actorId, token, overview, onLock
   const displayAllowed = observedStatus === 'current'
   useLayoutEffect(() => { if (['expired','hidden'].includes(observedStatus)) lockLease(lease); else ensureCurrent(lease) })
   const currentLabel = useMemo(() => info?.[1] || 'Overview',[info])
-  const requestKey = JSON.stringify([section,page,query,kind,windowName,version,filters.caseId,filters.targetId])
+  const requestKey = JSON.stringify([section,history,page,query,kind,windowName,version,filters.caseId,filters.targetId])
   const currentControls = data.key === requestKey && data.state === 'ready' && !data.value?.availability ? data.value?.controls : null
   const executable = currentControls?.mode === 'restricted-execution' && Array.isArray(currentControls.executable)
     ? currentControls.executable.filter(key => EXECUTABLE_ACTIONS.has(key)) : []
@@ -180,6 +171,7 @@ export default function OwnerConsoleWorkspace({ actorId, token, overview, onLock
     const syncRoute = () => {
       cancelAction()
       setSection(sectionFromLocation())
+      setHistory('')
       setFilters(filtersFromLocation())
       setPage(0)
       setSearchDraft('')
@@ -197,6 +189,7 @@ export default function OwnerConsoleWorkspace({ actorId, token, overview, onLock
     cancelAction()
     const destination = event.currentTarget.getAttribute('href') || ownerRoute(key)
     if (window.location.pathname + window.location.search !== destination) window.history.pushState({},'',destination)
+    setHistory('')
     setSection(key)
     setFilters(filtersFromLocation())
     setPage(0)
@@ -244,7 +237,7 @@ export default function OwnerConsoleWorkspace({ actorId, token, overview, onLock
       const request = {
         method:'POST',credentials:'same-origin',cache:'no-store',signal:controller.signal,
         headers:{'Content-Type':'application/json',Authorization:'Bearer ' + token},
-        body:JSON.stringify({action:'read',section,page,query,kind,window:windowName,...filters}),
+        body:JSON.stringify({action:'read',section,page,query,kind,window:windowName,...(history ? {history} : {}),...filters}),
       }
       if (!ensureCurrent(lease)) return
       fetch('/api/owner/console', request).then(async (response) => {
@@ -264,7 +257,7 @@ export default function OwnerConsoleWorkspace({ actorId, token, overview, onLock
       }).finally(() => window.clearTimeout(deadline))
     }, 80)
     return () => {active=false;window.clearTimeout(timer);window.clearTimeout(deadline);controller.abort()}
-  }, [token,section,page,query,version,kind,windowName,requestKey,lease,ensureCurrent])
+  }, [token,section,history,page,query,version,kind,windowName,requestKey,lease,ensureCurrent])
 
   const selectAction = (operation, targetId = '', targetIds = {}) => {
     if (!availableOptions.some(([key]) => key === operation)) return
@@ -291,6 +284,9 @@ export default function OwnerConsoleWorkspace({ actorId, token, overview, onLock
     setActionBusy(true)
     setActionResult(null)
     try {
+      const pending = await rememberOwnerCommand(actorId,choice,pendingCommandKey.current)
+      if (pendingAction.current !== controller || !ensureCurrent(lease)) return
+      pendingCommandKey.current = pending.key
       const request = {
         method:'POST',credentials:'same-origin',cache:'no-store',signal:controller.signal,
         headers:{'Content-Type':'application/json',Authorization:'Bearer ' + token},
@@ -317,6 +313,7 @@ export default function OwnerConsoleWorkspace({ actorId, token, overview, onLock
         setActionResult({error:'The outcome could not be confirmed. Contact the COO before retrying; the server may have applied the action.'})
         return
       }
+      void forgetOwnerCommand(pending).catch(()=>{})
       setActionResult(body)
       pendingCommandKey.current = null
       setVersion(n => n + 1)
@@ -332,6 +329,7 @@ export default function OwnerConsoleWorkspace({ actorId, token, overview, onLock
     if (shown.state === 'loading') return <div className="fv-oc-loading" role="status">Loading verified {currentLabel.toLowerCase()} data…</div>
     if (shown.state === 'error') return <Notice kind="error">{shown.error} <button type="button" onClick={() => setVersion(n => n+1)}>Retry</button></Notice>
     const v = shown.value || {}
+    if (history) return <HistoryRows data={v} page={page} setPage={setPage}/>
     if (v.availability) return <Notice kind="warning">{v.message || 'This source needs an audited backend before live access is allowed.'}</Notice>
     if (section === 'overview') {
       const o=v.overview || overview || {}
@@ -378,14 +376,14 @@ export default function OwnerConsoleWorkspace({ actorId, token, overview, onLock
         <Metric label="Platform share earned" value={money(v.summary?.platform_share_earned_cents)} />
       </div>}
       {v.warnings?.length > 0 && <Notice kind="warning">{v.warnings.join(' · ')}</Notice>}
-      {section === 'policy' && <Notice kind="warning">Active release notices are shown below. Policy acceptance history and appeal enforcement need a separate audited backend; no acceptance counts are invented.</Notice>}
+      {section === 'policy' && <Notice kind="warning">Active release notices are shown below. Select policy acceptance records to review member decisions.</Notice>}
       {section === 'gifts' && currentControls?.executable?.includes('grant_test_coins') && currentControls.mode === 'restricted-execution' ?
         <OwnerTestCoinForm actorId={actorId} token={token} recipients={currentControls.recipients} isCurrent={()=>ensureCurrent(lease)} onLock={lockWorkspace}/> : section === 'gifts' && <Notice>Gift prices and activation are read from the existing catalog. Coin grants, cash-backed gifts and payout changes require separately approved backend operations.</Notice>}
       {section === 'system' && <Notice>Live release state is read-only. Channel, label and unconverted timestamp sources use JSON strings; spaces, controls and some Unicode characters are escaped. Values over 1024 UTF-16 code units show a labeled, escaped prefix and counts. No CodeMagic, TestFlight, Supabase, Stripe or Vercel settings can be changed from this preview.</Notice>}
       {section === 'support' && <Notice>{executable.includes('review_support')
-        ? 'Eligible support cases may be reviewed only after server confirmation. Other case lifecycle changes require a separately approved backend.'
+        ? 'Each support decision records its reason in the case history.'
         : 'Protected support intake and linked cases are read-only. Case lifecycle changes require a separately approved backend.'}</Notice>}
-      {section === 'audit' && <Notice>These are durable records returned by protected audit storage.</Notice>}
+      {section === 'audit' && <OwnerCommandRecovery actorId={actorId} token={token} isCurrent={()=>ensureCurrent(lease)} onLock={lockWorkspace}/>}
       {items.length === 0 ? <Notice>No records are available to your current authorized view. This is not proof that there are no records elsewhere.</Notice> :
         <div className="fv-oc-records">{items.map((item,i)=>section === 'system' ? <OwnerSystemRecord key={i} item={item}/> : ['support','audit','moderation'].includes(section) ?
           <OwnerCaseRecord key={item.id} item={item} section={section} onNavigate={navigate} onChoose={selectAction} executable={executable}/> :
@@ -428,6 +426,7 @@ export default function OwnerConsoleWorkspace({ actorId, token, overview, onLock
         <label>Ranking type<select value={kind} onChange={(e)=>setKind(e.target.value)}><option value="creators">Creators</option><option value="supporters">Supporters</option><option value="pulse">Pulse</option></select></label>
         <label>Time window<select value={windowName} onChange={(e)=>setWindowName(e.target.value)}><option value="daily">Past 24 hours</option><option value="weekly">Past 7 days</option><option value="all_time">All-time (pending)</option></select></label>
       </div>}
+      <HistorySelector section={filters.caseId || filters.targetId ? null : section} value={history} onChange={value=>{cancelAction();setActionOpen(false);setHistory(value);setPage(0)}}/>
       <div className="fv-oc-section-content">{renderContent()}</div>
       {(filters.caseId || filters.targetId) && <Notice>Filtered by {filters.caseId ? 'case ' + filters.caseId : 'target ' + filters.targetId}. <a href={ownerRoute(section)} onClick={event=>navigate(event,section)}>Clear filter</a></Notice>}
       {availableOptions.length>0&&!actionOpen&&<div className="fv-oc-toolbar">
