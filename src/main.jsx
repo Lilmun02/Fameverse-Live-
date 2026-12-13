@@ -50,6 +50,7 @@ import './styles/live/cohost.css'
 import './styles/live/host-live-v2.css'
 import './styles/live/host-live-v2-cohost.css'
 import './styles/live/host-live-v2-video-lock.css'
+import './styles/live/compact-html-layout.css'
 
 async function bootFameverse() {
   const canMount = await prepareFameverseBeforeMount()

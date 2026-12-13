@@ -1,3 +1,4 @@
+import { CompactGiftIcon, CompactRoseIcon } from './CompactLiveControls.jsx'
 import { useEffect, useRef } from 'react'
 import { visibleChat } from '../../services/live/giftChatText.js'
 
@@ -20,6 +21,8 @@ export default function LiveChat({
   setCommentText,
   submitComment,
   onGiftClick = null,
+  onRoseClick = null,
+  compactLayout = false,
   onOpenIdentity = null,
 }) {
   const chatScrollRef = useRef(null)
@@ -103,7 +106,11 @@ export default function LiveChat({
         </div>
       )}
 
-      <form
+      {compactLayout?<form className="fv-compact-composer" onSubmit={submitComment} onPointerDown={stopLiveTap}>
+        <div className="fv-compact-entry"><input value={commentText} onChange={event=>setCommentText(event.target.value)} enterKeyHint="send" maxLength={160} placeholder="Type…" aria-label="Add comment"/>{commentText.trim()&&<button type="submit" className="fv-compact-inline-send" aria-label="Send comment">↑</button>}</div>
+        {onRoseClick&&<button type="button" className="fv-compact-quick" aria-label="Open Rose gift" onClick={onRoseClick}><CompactRoseIcon/></button>}
+        {onGiftClick&&<button type="button" className="fv-compact-quick" aria-label="Open gifts" onClick={onGiftClick}><CompactGiftIcon/></button>}
+      </form>:<form
         className="fam-comment-composer fv-live-composer"
         onSubmit={submitComment}
         onPointerDown={stopLiveTap}
@@ -139,7 +146,7 @@ export default function LiveChat({
         >
           ↑
         </button>
-      </form>
+      </form>}
     </>
   )
 }

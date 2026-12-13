@@ -1,3 +1,4 @@
+import { CompactViewerIcon, LiveSupporters, RankTrigger } from './CompactLiveControls.jsx'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import LiveGiftTray from '../gifts/LiveGiftTray.jsx'
 import Fameboard from '../discover/Fameboard.jsx'
@@ -32,6 +33,7 @@ export default function ViewerLiveScreen({ room, onClose, followNetwork, shareRo
   const particleTimersRef = useRef(new Set())
   const [needsPlay, setNeedsPlay] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
+  const [preferredGiftId,setPreferredGiftId]=useState(null)
   const [board,setBoard]=useState(false)
   const [viewerSheetOpen, setViewerSheetOpen] = useState(false)
   const [cohostCameraOn, setCohostCameraOn] = useState(true)
@@ -133,11 +135,12 @@ export default function ViewerLiveScreen({ room, onClose, followNetwork, shareRo
     setToast?.(next ? 'Camera on' : 'Camera off')
     setMenuOpen(false)
   }
-  const openGiftTray = () => { setMenuOpen(false); setGiftTrayOpen(true) }
+  const openGiftTray = () => { setPreferredGiftId(null); setMenuOpen(false); setGiftTrayOpen(true) }
+  const openRoseTray = () => { setPreferredGiftId('rose'); setMenuOpen(false); setGiftTrayOpen(true) }
   const cohostMenuLabel = cohost.status === 'requested' ? 'Request sent' : cohost.status === 'connecting' ? 'Joining co-host…' : cohost.status === 'declined' ? 'Request declined' : 'Request co-host'
 
   return (
-    <section className={`fv-viewer-live ${cohostStream ? 'has-cohost' : ''}`} aria-label={`Watching ${hostLabel} live`}>
+    <section className={`fv-viewer-live fv-compact-html ${cohostStream ? 'has-cohost' : ''}`} aria-label={`Watching ${hostLabel} live`}>
       <div className="fv-viewer-live-stage" onPointerDown={onTap}>
         <video ref={videoRef} autoPlay playsInline className="fv-viewer-live-video" />
         <CohostVideoTile stream={cohostStream} label={cohost.activeCohost?.displayName || 'Co-host'} local={isSelfCohost} />
@@ -147,7 +150,6 @@ export default function ViewerLiveScreen({ room, onClose, followNetwork, shareRo
         {needsPlay && !ended && <button type="button" className="fv-viewer-live-play" onPointerDown={stopLiveTap} onClick={playVideo}>Tap to play Live</button>}
         <div ref={particleLayerRef} className="fv-viewer-live-particles" aria-hidden="true" />
         <header className="fv-viewer-live-header" onPointerDown={stopLiveTap}>
-          <button type="button" className="fv-viewer-live-back" onClick={onClose} aria-label="Back to Discover">‹</button>
           <div className="fv-viewer-live-creator">
             <button type="button" className="fv-viewer-identity-button" onPointerDown={stopLiveTap} onClick={openHostProfile} aria-label={`Open ${hostName} profile`}>
               {hostAvatar ? <img className="fv-viewer-live-avatar" src={hostAvatar} alt="" /> : <span className="fv-viewer-live-avatar fv-viewer-live-avatar-fallback">{hostInitial}</span>}
@@ -157,11 +159,14 @@ export default function ViewerLiveScreen({ room, onClose, followNetwork, shareRo
               <button type="button" className={`fv-viewer-follow ${isFollowing ? 'is-following' : ''}`} onPointerDown={stopLiveTap} onClick={toggleFollow} disabled={followNetwork?.busyTargetId === room?.host_user_id}>{isFollowing ? '✓ Following' : '+ Follow'}</button>
             </div>
           </div>
+          <LiveSupporters roomId={room?.id} viewers={relay.viewerRoster} onOpen={()=>setViewerSheetOpen(true)}/>
           <div className="fv-viewer-live-stats" aria-label={`${relay.viewerCount} viewers and ${serverTotal} Fame Taps`}>
-            <button type="button" className="fv-viewer-count-button" onClick={() => setViewerSheetOpen(true)} aria-label={`Open ${relay.viewerCount} live viewers`}><b aria-hidden="true">👥</b>{formatStat(relay.viewerCount)}</button><i aria-hidden="true" /><span className="is-fame"><b aria-hidden="true">F</b>{formatStat(serverTotal)}</span>
+            <button type="button" className="fv-viewer-count-button" onClick={() => setViewerSheetOpen(true)} aria-label={`Open ${relay.viewerCount} live viewers`}><CompactViewerIcon/>{formatStat(relay.viewerCount)}</button><i aria-hidden="true" /><span className="is-fame"><b aria-hidden="true">F</b>{formatStat(serverTotal)}</span>
           </div>
+          <button type="button" className="fv-viewer-live-back" onClick={onClose} aria-label="Back to Discover">×</button>
+          <RankTrigger onClick={()=>setBoard(true)}/>
         </header>
-        {!ended && <div className="fv-viewer-live-chat-layer" onPointerDown={stopLiveTap}><LiveChat liveMessages={liveMessages} commentText={commentText} setCommentText={setCommentText} submitComment={submitComment} onGiftClick={openGiftTray} onOpenIdentity={profileSheet.open} /></div>}
+        {!ended && <div className="fv-viewer-live-chat-layer" onPointerDown={stopLiveTap}><LiveChat liveMessages={liveMessages} commentText={commentText} setCommentText={setCommentText} submitComment={submitComment} onGiftClick={openGiftTray} onRoseClick={openRoseTray} compactLayout onOpenIdentity={profileSheet.open} /></div>}
         {!ended && <div className="fv-viewer-live-more" onPointerDown={stopLiveTap}>
           {menuOpen && <div className="fv-viewer-live-menu" role="menu" aria-label="Live options">
             <button type="button" role="menuitem" onClick={()=>{setBoard(true);setMenuOpen(false)}}><b>Ranks</b></button>
@@ -178,7 +183,7 @@ export default function ViewerLiveScreen({ room, onClose, followNetwork, shareRo
       <LiveViewerSheet open={viewerSheetOpen} onClose={() => setViewerSheetOpen(false)} roomId={room?.id || null} viewers={relay.viewerRoster} onOpenIdentity={openViewerProfile} />
       <LiveProfileSheet sheet={profileSheet} currentUserId={currentUserId} followNetwork={followNetwork} />
       {board&&<Fameboard load={readFameboard} onClose={()=>setBoard(false)}/>}
-      <LiveGiftTray open={giftTrayOpen} onClose={() => setGiftTrayOpen(false)} coins={coins} sendGift={sendGift} addTestCoins={addTestCoins} />
+      <LiveGiftTray preferredGiftId={preferredGiftId} open={giftTrayOpen} onClose={() => setGiftTrayOpen(false)} coins={coins} sendGift={sendGift} addTestCoins={addTestCoins} />
     </section>
   )
 }

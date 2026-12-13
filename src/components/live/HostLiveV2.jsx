@@ -1,7 +1,7 @@
+import { CompactGiftIcon, CompactRoseIcon, LiveSupporters, RankTrigger } from './CompactLiveControls.jsx'
 import { useEffect, useRef, useState } from 'react'
 import Fameboard from '../discover/Fameboard.jsx'
 import {readFameboard} from '../../services/discovery/fameboard.js'
-import { gifts as giftCatalog } from '../../config/gifts.js'
 import { useLiveProfileSheet } from '../../hooks/useLiveProfileSheet.js'
 import LiveGiftTray from '../gifts/LiveGiftTray.jsx'
 import CohostSheet from './CohostSheet.jsx'
@@ -13,8 +13,6 @@ import LiveViewerSheet from './LiveViewerSheet.jsx'
 import PreLiveSetupPanel from './PreLiveSetupPanel.jsx'
 import { visibleChat } from '../../services/live/giftChatText.js'
 
-const ROSE_GIFT = giftCatalog.find((gift) => gift.id === 'rose')
-
 function compactCount(value) {
   const count = Math.max(0, Number(value) || 0)
   if (count < 1000) return String(count)
@@ -24,15 +22,6 @@ function compactCount(value) {
 
 function initialFor(value) {
   return String(value || 'F').trim().charAt(0).toUpperCase() || 'F'
-}
-
-function PurpleRoseIcon() {
-  return (
-    <svg viewBox="0 0 32 32" aria-hidden="true">
-      <path d="M16 4c5 0 8 2.9 8 6.3 0 4.5-4.7 7.3-8 9.6-3.3-2.3-8-5.1-8-9.6C8 6.9 11 4 16 4Z" />
-      <path d="M16 19.5v8.2M16 23c-3.7-.4-6.2-2-7.6-4.7M16 24.6c3-.2 5.5-1.4 7.3-3.7" />
-    </svg>
-  )
 }
 
 function ViewerIcon() {
@@ -83,6 +72,7 @@ export default function HostLiveV2({ roomId,
   followNetwork,
 }) {
   const [fMenuOpen, setFMenuOpen] = useState(false)
+  const [preferredGiftId,setPreferredGiftId]=useState(null)
   const [board,setBoard]=useState(false)
   const [viewerSheetOpen, setViewerSheetOpen] = useState(false)
   const chatRef = useRef(null)
@@ -117,12 +107,11 @@ export default function HostLiveV2({ roomId,
     )
   }
 
-  const quickRose = () => {
-    if (ROSE_GIFT) void sendGift(ROSE_GIFT, 1)
-  }
+  const openRoseTray = () => { setPreferredGiftId('rose'); setGiftTrayOpen(true) }
+  const openGiftTray = () => { setPreferredGiftId(null); setGiftTrayOpen(true) }
 
   return (
-    <section className={`fv2-host-live ${cohostStream ? 'has-cohost' : ''}`} aria-label="Fameverse Live host room">
+    <section className={`fv2-host-live fv-compact-html ${cohostStream ? 'has-cohost' : ''}`} aria-label="Fameverse Live host room">
       <div className="fv2-stage" aria-hidden={cameraOff ? 'true' : 'false'}>
         {mediaStream && !cameraOff ? (
           <>
@@ -145,21 +134,22 @@ export default function HostLiveV2({ roomId,
           <span className="fv2-identity-copy">
             <span className="fv2-name-row">
               <strong>{displayName}</strong>
-              <span className="fv2-verified" aria-label="Verified">✓</span>
               <span className="fv2-live-badge">LIVE</span>
             </span>
             <small>{liveSetup.active?.title || 'Live session'}</small>
           </span>
         </div>
 
+        <LiveSupporters roomId={roomId} viewers={cohost?.viewers||[]} onOpen={()=>setViewerSheetOpen(true)}/>
         <div className="fv2-top-actions">
           <button type="button" className="fv2-stats" onClick={() => setViewerSheetOpen(true)} aria-label={`${tapCount} Fame taps and ${viewerCount} viewers`}>
             <span className="fv2-famtaps"><b>F</b>{compactCount(tapCount)}</span>
             <span className="fv2-stat-divider" />
             <span className="fv2-viewers"><ViewerIcon />{compactCount(viewerCount)}</span>
           </button>
-          <button type="button" className="fv2-end" disabled={isStartingLive} onClick={startLive}>End</button>
+          <button type="button" className="fv2-end" aria-label="End Live" disabled={isStartingLive} onClick={startLive}>×</button>
         </div>
+        <RankTrigger onClick={()=>setBoard(true)}/>
       </header>
 
       {liveMessages.length > 0 && (
@@ -194,6 +184,7 @@ export default function HostLiveV2({ roomId,
       {fMenuOpen && (
         <div className="fv2-f-menu" role="menu" aria-label="F menu">
           <button type="button" onClick={()=>{setBoard(true);setFMenuOpen(false)}}>Ranks</button>
+          <button type="button" onClick={shareRoom}>Share Live</button>
           <button type="button" onClick={flipCamera}>Flip camera</button>
           <button type="button" onClick={toggleMic}>{micMuted ? 'Unmute mic' : 'Mute mic'}</button>
           <button type="button" onClick={toggleCamera}>{cameraOff ? 'Turn camera on' : 'Turn camera off'}</button>
@@ -204,11 +195,10 @@ export default function HostLiveV2({ roomId,
       <form className="fv2-composer" onSubmit={submitComment}>
         <div className="fv2-comment-entry">
           <input value={commentText} onChange={(event) => setCommentText(event.target.value)} maxLength={160} enterKeyHint="send" placeholder="Say something..." aria-label="Add comment" />
-          <span className="fv2-smile" aria-hidden="true">☺</span>
+          {commentText.trim()&&<button className="fv-compact-inline-send" type="submit" aria-label="Send comment">↑</button>}
         </div>
-        <button type="button" className="fv2-control fv2-rose" aria-label="Send Rose" onClick={quickRose}><PurpleRoseIcon /></button>
-        <button type="button" className="fv2-control" aria-label="Open gifts" onClick={() => setGiftTrayOpen(true)}>🎁</button>
-        <button type="button" className="fv2-control fv2-share" aria-label="Share Live" onClick={shareRoom}>➤</button>
+        <button type="button" className="fv2-control fv2-rose" aria-label="Open Rose gift" onClick={openRoseTray}><CompactRoseIcon/></button>
+        <button type="button" className="fv2-control" aria-label="Open gifts" onClick={openGiftTray}><CompactGiftIcon/></button>
         <button type="button" className={`fv2-f-button ${fMenuOpen ? 'is-open' : ''}`} aria-label="Open F menu" aria-expanded={fMenuOpen} onClick={() => setFMenuOpen((open) => !open)}>F</button>
       </form>
 
@@ -229,7 +219,7 @@ export default function HostLiveV2({ roomId,
         onDecline={cohost?.declineRequest}
         onEndCohost={cohost?.endCohost}
       />}
-      <LiveGiftTray open={giftTrayOpen} onClose={() => setGiftTrayOpen(false)} coins={coins} sendGift={sendGift} addTestCoins={addTestCoins} />
+      <LiveGiftTray preferredGiftId={preferredGiftId} open={giftTrayOpen} onClose={() => setGiftTrayOpen(false)} coins={coins} sendGift={sendGift} addTestCoins={addTestCoins} />
     </section>
   )
 }

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { gifts, MAX_BETA_GIFT_QUANTITY } from '../../config/gifts.js'
 import GiftVisual, { primeGiftPosters } from './GiftVisual.jsx'
 
@@ -13,6 +13,7 @@ primeGiftPosters(gifts)
 
 export default function LiveGiftTray({
   open,
+  preferredGiftId = null,
   onClose,
   coins,
   sendGift,
@@ -27,6 +28,12 @@ export default function LiveGiftTray({
   const visibleGifts = useMemo(() => (
     category === 'all' ? gifts : gifts.filter((gift) => gift.category === category)
   ), [category])
+
+  useEffect(()=>{
+    if(open&&preferredGiftId&&gifts.some(gift=>gift.id===preferredGiftId)){
+      setSelectedGiftId(preferredGiftId);setCategory('all');setCustomOpen(false);setCustomQuantity(1)
+    }
+  },[open,preferredGiftId])
 
   if (!open || !selectedGift) return null
 
