@@ -18,7 +18,13 @@ import { loadAccountRole, isPrivilegedIdentityRole } from '../../services/accoun
 
 const EMPTY_GIFTER_STATS = Object.freeze({ totalCoinsSent: 0, giftCount: 0, level: 1 })
 
-export default function ProfileScreen({
+// Account-bound state must unmount before a different account can render.
+// In particular, never carry the previous account's owner role or wallet UI.
+export default function ProfileScreen(props) {
+  return <AccountProfileScreen key={props.session?.user?.id || 'signed-out'} {...props} />
+}
+
+function AccountProfileScreen({
   profileMode, onOpenProfile,
   setProfileMode,
   policyPage,
@@ -50,7 +56,7 @@ export default function ProfileScreen({
   useEffect(() => { window.scrollTo(0, 0) }, [settingsDetail])
   useEffect(() => {
     let active = true
-    loadGifterStats(profile?.id)
+    loadGifterStats(session?.user?.id)
       .then((stats) => {
         if (active) setGifterStats(stats)
       })
@@ -58,7 +64,7 @@ export default function ProfileScreen({
         if (active) setGifterStats(EMPTY_GIFTER_STATS)
       })
     return () => { active = false }
-  }, [profile?.id])
+  }, [session?.user?.id])
 
   const [isOwner, setIsOwner] = useState(false)
   useEffect(() => {
@@ -124,7 +130,7 @@ export default function ProfileScreen({
     )
   }
 
-  if (profileMode !== 'settings') return null
+  if (profileMode !== 'settings' || !session?.user?.id) return null
   if (policyPage) return <LegalPage page={legalPages[policyPage]} onBack={() => setPolicyPage(null)} />
   if (settingsDetail==='policyReview')return <PolicyReview key={session.user.id} userId={session.user.id} onBack={()=>setSettingsDetail(null)}/>
   if (settingsDetail==='notifications') return <NotificationSettings onBack={()=>setSettingsDetail(null)} onOpenInbox={()=>setTab('inbox')}/>

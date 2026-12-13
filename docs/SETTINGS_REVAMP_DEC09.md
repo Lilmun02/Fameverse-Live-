@@ -1,2 +1,10 @@
 # Settings revamp phase 1 — owner request Dec 9
 This isolated candidate reorganizes Settings, removes Live Preferences from Settings only, and wires read-only self-scoped creator earnings, coin purchase and gift transaction histories to existing tables. Existing Stripe onboarding and withdrawal restrictions are unchanged. Existing Live Preferences component and save logic remain intact. Old navigation-specific browser test superseded by owner removal; live setup draft behavior must be verified independently before production. Policy documents, First Verse server rules, verification, privacy enforcement, badge visibility and Inbox categories require independent implementation. Do not publish incomplete work as finished.
+
+## Owner-approved wallet and Admin integration requirements (Dec 12)
+- Ordinary gift tray: one total spendable coin balance on the existing balance side; Recharge on the left, with eligible external checkout subject to platform/store rules. No separate currency or funding balances in the tray.
+- Settings wallet: one total, Purchased coins and Earnings; no manual Exchange button. CEO-issued promotional coins contribute only to the total. The backend retains funding provenance and an auditable history. Never mislabel promotional grants as purchases or earnings.
+- Earned spending must atomically consume eligible withdrawable value; no double spend, no new revenue or cashable earnings from promotional gifts. Preserve existing approved revenue split. Exact spending order, conversion and rounding require a reviewed accounting contract before migration.
+- Admin: audited grants to approved beta testers, real application effects and durable receipts; keep private CEO test gifts separate. No financial or production activation without explicit approval.
+- Dot owns native live and gift presentation/Gift Studio; Settings work must not alter live layout or gift assets.
+- Acceptance remains OPEN until actual app and backend changes are proven on physical devices; current read-only histories do not implement the new economy.
