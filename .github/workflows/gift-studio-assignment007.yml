@@ -1,7 +1,7 @@
 name: Assignment 007 Gift Studio integration
 on:
   push:
-    branches: [feature/owner-gift-studio-assignment007]
+    branches: [feature/owner-gift-studio-assignment007, feature/gift-studio-hold-qa-dec13]
 permissions:
   contents: read
 jobs:
@@ -23,7 +23,7 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends ffmpeg
       - name: Run server workflows, permission matrix, and generated media tests
-        run: node --test tests/sql/gift-studio*.test.mjs tests/media/gift-studio-probe.test.mjs scripts/check-gift-send-policy.mjs
+        run: node --test tests/sql/gift-studio*.test.mjs tests/media/gift-studio*.test.mjs scripts/check-gift-send-policy.mjs
       - run: npx playwright install --with-deps chromium
       - name: Exercise the embedded admin screen with the isolated server
         run: GIFT_STUDIO_SCREENSHOT=/tmp/gift-studio-owner-qa.png node scripts/check-gift-studio-owner-integration.mjs

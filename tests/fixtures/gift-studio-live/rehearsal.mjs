@@ -13,7 +13,7 @@ export const second = '00000000-0000-4000-8000-000000000002'
 export const unrelated = '00000000-0000-4000-8000-000000000003'
 const mime = {video:'video/mp4',thumbnail:'image/png',audio:'audio/wav'}
 
-export async function openRehearsal() {
+export async function openRehearsal({duration=1}={}) {
   const {PGlite} = await import(process.env.PGLITE_MODULE ? pathToFileURL(process.env.PGLITE_MODULE).href : '@electric-sql/pglite')
   const db = new PGlite()
   const dir = await mkdtemp(join(tmpdir(),'gift-studio-'))
@@ -47,7 +47,7 @@ export async function openRehearsal() {
     }
     const files = {video:'sample.mp4',thumbnail:'sample.png',audio:'sample.wav'}
     const ffmpeg = args => execFileSync('ffmpeg',['-v','error','-nostdin',...args],{timeout:10_000})
-    ffmpeg(['-f','lavfi','-i','color=red:s=64x96:r=25:d=1','-f','lavfi','-i','sine=frequency=220:duration=1',
+    ffmpeg(['-f','lavfi','-i','color=red:s=64x96:r=25:d='+duration,'-f','lavfi','-i','sine=frequency=220:duration='+duration,
       '-vf','setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709','-movflags','+write_colr','-c:v','libx264','-threads','1','-pix_fmt','yuv420p','-colorspace','bt709','-color_trc','bt709',
       '-color_primaries','bt709','-c:a','aac','-shortest',join(dir,files.video)])
     ffmpeg(['-f','lavfi','-i','color=blue:s=64x96','-frames:v','1','-threads','1',join(dir,files.thumbnail)])

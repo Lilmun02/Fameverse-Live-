@@ -135,16 +135,24 @@ export default function GiftStudio({ gateway }) {
 
   function openPreview() {
     const plan = getGiftPlaybackPlan(withRevision(draft))
-    if (!plan || (draft.durationMode === 'trim' && draft.durationMs === null) || plan.videoRate !== 1 || plan.holdMs !== 0 || plan.loopVideo || plan.audioRate !== 1) {
-      setError('Complete the required fields and choose Source duration or Trim before previewing.')
+    const hold = draft.durationMode === 'freeze'
+    if (hold && dirty) {
+      setError('Save this draft before previewing the held frame.')
+      return
+    }
+    if (!plan || (draft.durationMode === 'trim' && draft.durationMs === null) ||
+        (hold && plan.holdMs <= 0) || plan.videoRate !== 1 || plan.loopVideo || plan.audioRate !== 1) {
+      setError('Complete the required fields and choose Source duration, Trim, or Hold last frame before previewing.')
       return
     }
     setPreview(null)
     run('Opening private preview', async () => {
       const media = await Promise.allSettled(['thumbnail', 'video', 'audio'].map(async kind => {
         const objectKey = draft[kind]?.objectKey
-        if (!objectKey) return [kind, null]
-        const response = await gateway.preview({ giftId: draft.id, objectKey, kind })
+        if (!objectKey || (hold && kind === 'audio')) return [kind, null]
+        const response = await gateway.preview({ giftId: draft.id, objectKey, kind,
+          ...(hold && kind === 'video' ? {normalizedHold:true,expectedRevision:draft.revision} : {}),
+        })
         const url = new URL(response?.url)
         if (url.protocol !== 'blob:' || url.username || url.password) throw new Error()
         return [kind, url.href]
@@ -154,16 +162,16 @@ export default function GiftStudio({ gateway }) {
         for (const [, url] of resolved) if (url) gateway.releasePreview?.(url)
         throw new Error()
       }
-      return { ...Object.fromEntries(resolved), plan }
+      return { ...Object.fromEntries(resolved), plan:hold ? { ...plan, embeddedAudio:plan.audioSource !== 'none' } : plan }
     }, setPreview)
   }
 
   function requestPublish() {
     const draftIssues = validateGiftDraft(withRevision(draft))
     const plan = getGiftPlaybackPlan(withRevision(draft))
-    if (Object.keys(draftIssues).length || !plan || (draft.durationMode === 'trim' && draft.durationMs === null) || plan.videoRate !== 1 || plan.holdMs !== 0 ||
+    if (Object.keys(draftIssues).length || !plan || (draft.durationMode === 'trim' && draft.durationMs === null) || plan.videoRate !== 1 || (draft.durationMode === 'freeze' && plan.holdMs <= 0) ||
         plan.loopVideo || plan.audioRate !== 1) {
-      setError('Fix the publish requirements below. Only Source duration and Trim are supported.')
+      setError('Fix the publish requirements below. Only Source duration, Trim, and Hold last frame are supported.')
       return
     }
     setConfirmation({

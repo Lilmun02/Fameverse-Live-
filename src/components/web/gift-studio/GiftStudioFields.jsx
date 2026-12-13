@@ -21,11 +21,12 @@ export function GiftStudioFields({ draft, edit }) {
       onChange={event => edit({ availableUntil: utcTimestamp(event.target.value) })} /></label>
     <label>Playback duration <select aria-label="Playback duration" value={draft.durationMode}
       onChange={event => edit({ durationMode: event.target.value, durationMs: null })}>
-      {!['native', 'trim'].includes(draft.durationMode) && <option disabled value={draft.durationMode}>Unsupported saved mode</option>}
+      {!['native', 'trim', 'freeze'].includes(draft.durationMode) && <option disabled value={draft.durationMode}>Unsupported saved mode</option>}
       <option value="native">Source duration</option>
       <option value="trim">Trim</option>
+      <option value="freeze">Hold last frame</option>
     </select></label>
-    {draft.durationMode === 'trim' && <label>Trim to (milliseconds) <input type="number" min="1" step="1" value={draft.durationMs ?? ''}
+    {['trim', 'freeze'].includes(draft.durationMode) && <label>{draft.durationMode === 'freeze' ? 'Hold until (milliseconds)' : 'Trim to (milliseconds)'} <input type="number" min="1" step="1" value={draft.durationMs ?? ''}
       onChange={event => edit({ durationMs: numeric(event.target.value) })} /></label>}
   </div>
 }

@@ -58,6 +58,23 @@ export function createStudioActions({ mode, canManage, records, assets }) {
     if (!row) throw error(404, 'Draft not found.')
     return row
   }
+  async function prepareRender(actor, row) {
+    const value = await canonical(actor, row)
+    if (Object.keys(validateGiftDraft(value)).length) throw error(400, 'Resolve the draft validation issues first.')
+    const plan = getGiftPlaybackPlan(value)
+    if (value.video.mimeType !== 'video/mp4' || value.video.playbackCompatible !== true ||
+        !['native','trim','freeze'].includes(value.durationMode) ||
+        (value.durationMode === 'freeze' && !(plan.holdMs > 0)) || plan.durationMs > durationCap) {
+      throw error(400, 'QA publication needs a BT.709 H.264 MP4 and a supported duration of at most 30 seconds.')
+    }
+    const render = value.audio || plan.durationMs !== value.video.durationMs
+      ? await assets.render(actor, value, plan) : value.video
+    if (!render?.playbackCompatible || Math.abs(render.durationMs - plan.durationMs) > 80 ||
+        render.audioTracks !== (plan.audioSource === 'none' ? 0 : 1)) {
+      throw error(400, 'The normalized animation could not be verified.')
+    }
+    return render
+  }
   return async (actor, operation, input = {}) => {
     if (!actor || await canManage(actor) !== true) throw error(403, 'Gift Studio access denied.')
     if (operation === 'list') return records.list(actor)
@@ -72,11 +89,19 @@ export function createStudioActions({ mode, canManage, records, assets }) {
       return assets.put(actor, mediaKind(input.kind), input.file)
     }
     if (operation === 'preview') {
-      await requireGift(actor, id)
+      const row = await requireGift(actor, id)
       const kind = mediaKind(input.kind)
       const key = assetKey(input.objectKey, kind)
-      const metadata = await assets.lookup(actor, key, kind)
-      const bytes = metadata && await assets.read(actor, key, kind)
+      if (input.normalizedHold === true &&
+          (kind !== 'video' || row.durationMode !== 'freeze' || row.video?.objectKey !== key)) {
+        throw error(400, 'A saved hold-last-frame draft is required.')
+      }
+      if (input.normalizedHold === true && row.revision !== revision(input.expectedRevision)) {
+        throw error(409, 'This draft changed. Reload it before previewing.')
+      }
+      const metadata = input.normalizedHold === true ? await prepareRender(actor, row) : await assets.lookup(actor, key, kind)
+      if (await canManage(actor) !== true) throw error(403, 'Gift Studio access denied.')
+      const bytes = metadata && await assets.read(actor, metadata.objectKey, kind)
       if (!bytes || !metadata) throw error(404, 'Private media is unavailable.')
       return {bytes, mimeType:metadata.mimeType}
     }
@@ -89,19 +114,7 @@ export function createStudioActions({ mode, canManage, records, assets }) {
       const row = await requireGift(actor, id)
       const expectedRevision = revision(input.expectedRevision)
       if (row.revision !== expectedRevision) throw error(409, 'This draft changed. Reload it before publishing.')
-      const value = await canonical(actor, row)
-      if (Object.keys(validateGiftDraft(value)).length) throw error(400, 'Resolve the draft validation issues first.')
-      const plan = getGiftPlaybackPlan(value)
-      if (value.video.mimeType !== 'video/mp4' || value.video.playbackCompatible !== true ||
-          !['native','trim'].includes(value.durationMode) || plan.durationMs > durationCap) {
-        throw error(400, 'QA publication needs a BT.709 H.264 MP4 and a source or trimmed duration of at most 30 seconds.')
-      }
-      const render = value.audio || plan.durationMs !== value.video.durationMs
-        ? await assets.render(actor, value, plan) : value.video
-      if (!render?.playbackCompatible || Math.abs(render.durationMs - plan.durationMs) > 80 ||
-          render.audioTracks !== (plan.audioSource === 'none' ? 0 : 1)) {
-        throw error(400, 'The normalized animation could not be verified.')
-      }
+      const render = await prepareRender(actor, row)
       return records.change({actor, giftId:id, expectedRevision, operation:'stage_qa', confirmed:true, render})
     }
     throw error(400, 'Unsupported Gift Studio operation.')

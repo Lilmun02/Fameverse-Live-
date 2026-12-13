@@ -4,7 +4,7 @@ import { chromium } from '@playwright/test'
 import { createServer } from 'vite'
 import { openRehearsal, unrelated } from '../tests/fixtures/gift-studio-live/rehearsal.mjs'
 
-const rehearsal = await openRehearsal()
+const rehearsal = await openRehearsal({duration:5})
 const server = await createServer({server:{host:'127.0.0.1',port:0}})
 let browser
 try {
@@ -50,15 +50,16 @@ try {
     await label(name).setInputFiles(await rehearsal.sample(kind))
     await visible('Uploaded privately. Save the draft to keep this media attached.')
   }
-  await page.getByRole('combobox',{name:'Playback duration',exact:true}).selectOption('trim')
-  await label('Trim to (milliseconds)').fill('600')
+  await page.getByRole('combobox',{name:'Playback duration',exact:true}).selectOption('freeze')
+  await label('Hold until (milliseconds)').fill('6000')
   await label('Enabled').check()
   await button('Save draft').click()
   await visible('Draft saved.')
   await button('Private preview').click()
   await page.getByRole('region',{name:'Private gift preview'}).waitFor()
   assert.match(await page.locator('.gift-studio video').getAttribute('src'),/^blob:/)
-  assert.match(await page.locator('.gift-studio audio').getAttribute('src'),/^blob:/)
+  assert.equal(await page.locator('.gift-studio audio').count(),0)
+  await page.waitForFunction(() => Math.abs(document.querySelector('.gift-studio video').duration - 6) < 0.08)
   await button('Play preview').click()
   try {
     await page.waitForFunction(() => document.querySelector('.gift-studio video').currentTime > 0.1)
@@ -97,7 +98,7 @@ try {
   await button('Revision history').click()
   await button('Unlock secure access').waitFor()
   assert.equal(await button('New gift').count(),0)
-  console.log('PASS: existing /owner/gifts, real isolated uploads and SQL, private playback, stage, history, duplication, archive, restore, revocation')
+  console.log('PASS: existing /owner/gifts, real isolated uploads and SQL, 5-to-6-second private hold, stage, history, duplication, archive, restore, revocation')
 } finally {
   await browser?.close()
   await server.close()
