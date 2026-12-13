@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../../services/supabase.js'
 import { policyDocuments } from '../../config/nativePolicyDocuments.js'
+import { POLICY_VERSION as version } from '../../services/systemInbox.js'
 
 // Native parity: FameversePolicyScreen ("Safety & legal") + consent status, Build 48.
-const version = '2026-10'
 const rows = [
   ['Terms of Use', 'Rules for using Fameverse', '§'],
   ['Privacy Notice', 'How beta information is used', '◐'],
@@ -19,7 +19,7 @@ function statusLabel(record) {
   return 'Awaiting your signature.'
 }
 
-export default function PolicyReview({ userId, onBack }) {
+export default function PolicyReview({ userId, onBack, onDecisionVerified }) {
   const [record, setRecord] = useState(null)
   const [busy, setBusy] = useState(false)
   const [agree, setAgree] = useState(false)
@@ -27,11 +27,19 @@ export default function PolicyReview({ userId, onBack }) {
   const [retry, setRetry] = useState(0)
   const [doc, setDoc] = useState(null)
 
+  async function requireAccount() {
+    const { data, error } = await supabase.auth.getUser()
+    if (error || !userId || data?.user?.id !== userId) throw Error('Policy account mismatch')
+  }
+
   async function read() {
+    await requireAccount()
     const { data, error: rpcError } = await supabase.rpc('get_my_fameverse_policy_status', { p_policy_version: version })
     if (rpcError) throw rpcError
-    const row = data?.[0]
-    if (row && (row.user_id !== userId || row.policy_version !== version)) throw Error('Policy account mismatch')
+    await requireAccount()
+    if (!Array.isArray(data) || data.length > 1) throw Error('Invalid policy response')
+    const row = data[0]
+    if (row && (row.user_id !== userId || row.policy_version !== version || !['unsigned','accepted','declined'].includes(row.decision))) throw Error('Policy account mismatch')
     return row || { decision: 'not-started' }
   }
 
@@ -48,8 +56,7 @@ export default function PolicyReview({ userId, onBack }) {
     if (busy || !record || (decision === 'accepted' && (!agree || record.requires_support))) return
     setBusy(true); setError('')
     try {
-      const { data: auth, error: authError } = await supabase.auth.getUser()
-      if (authError || auth?.user?.id !== userId) throw Error('session')
+      await requireAccount()
       const { error: saveError } = await supabase.from('policy_acceptances').upsert(
         { user_id: userId, policy_version: version, decision },
         { onConflict: 'user_id,policy_version', ignoreDuplicates: decision === 'unsigned' },
@@ -58,6 +65,8 @@ export default function PolicyReview({ userId, onBack }) {
       const verified = await read()
       if (verified.decision !== decision) throw Error('unconfirmed')
       setRecord(verified); setAgree(false)
+      // Only refresh the Inbox after the backend has confirmed the decision.
+      onDecisionVerified?.()
     } catch {
       setRecord(null); setError('Decision not confirmed. Check your account status before retrying.')
     } finally { setBusy(false) }

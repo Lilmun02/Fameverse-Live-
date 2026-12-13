@@ -333,3 +333,24 @@ test('Wallet displays reconciled totals and real earnings without exposing fundi
   await expect(page.getByRole('button',{name:/Exchange/})).toHaveCount(0)
   await expect(page.getByText(/promotional/i)).toHaveCount(0)
 })
+
+
+test('Confirmed policy signature removes the Inbox notice without reloading',async({page})=>{
+  const unsigned={user_id:self,policy_version:'2026-10',decision:'unsigned',requires_support:false,can_use_restricted:true}
+  const nav=await signIn(page,{policy:[unsigned]})
+  let decision='unsigned',writes=0
+  await page.route(url=>url.pathname.endsWith('/rpc/get_my_fameverse_policy_status'),route=>route.fulfill({json:[{...unsigned,decision}]}))
+  await page.route(url=>url.pathname.endsWith('/rest/v1/policy_acceptances'),route=>{
+    expect(route.request().postDataJSON()).toMatchObject({user_id:self,policy_version:'2026-10',decision:'accepted'})
+    writes++;decision='accepted'
+    return route.fulfill({status:201,body:''})
+  })
+  await nav.getByRole('button',{name:'Inbox',exact:true}).click()
+  await page.getByTestId('inbox-policy').getByRole('button',{name:'Review agreement'}).click()
+  await page.getByLabel('I have read and agree to these policies').check()
+  await page.getByRole('button',{name:'Accept policy',exact:true}).click()
+  await expect(page.getByText(/Signed — thank you/)).toBeVisible()
+  expect(writes).toBe(1)
+  await nav.getByRole('button',{name:'Inbox',exact:true}).click()
+  await expect(page.getByTestId('inbox-policy')).toHaveCount(0)
+})

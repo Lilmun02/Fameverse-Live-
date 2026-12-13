@@ -134,7 +134,7 @@ function AccountProfileScreen({
 
   if (profileMode !== 'settings' || !session?.user?.id) return null
   if (policyPage) return <LegalPage page={legalPages[policyPage]} onBack={() => setPolicyPage(null)} />
-  if (settingsDetail==='policyReview')return <PolicyReview key={session.user.id} userId={session.user.id} onBack={()=>setSettingsDetail(null)}/>
+  if (settingsDetail==='policyReview')return <PolicyReview key={session.user.id} userId={session.user.id} onBack={()=>setSettingsDetail(null)} onDecisionVerified={inbox?.refresh}/>
   if (settingsDetail==='notifications') return <NotificationSettings onBack={()=>setSettingsDetail(null)} onOpenInbox={()=>setTab('inbox')}/>
   if (settingsDetail==='livePreferences') return <LivePreferences key={session.user.id} userId={session.user.id} onSaved={liveSetup?.applySaved} onBack={()=>setSettingsDetail(null)}/>
   if (settingsDetail==='wallet') return <WalletOverview key={session.user.id} userId={session.user.id} onBack={()=>setSettingsDetail(null)} onNavigate={setSettingsDetail}/>
