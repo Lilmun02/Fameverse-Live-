@@ -281,3 +281,21 @@ test('Browser alerts enabled after sign-in start polling without reloading and r
   await expect(page.getByText('New maintenance notice',{exact:true})).toBeVisible()
   expect(polls).toBe(before)
 })
+
+test('Inbox hides previously loaded private notices if a refreshed policy record mismatches the session',async({page})=>{
+  const nav=await signIn(page,{program:[{enrolled:true,member_status:'earned',completed_required:5,required_total:5,badge_unlocked:true,badge_unlocked_at:'2026-12-04T09:00:00Z'}]})
+  await nav.getByRole('button',{name:'Inbox',exact:true}).click()
+  await expect(page.getByText('First Verse unlocked',{exact:true})).toBeVisible()
+  const match=url=>url.hostname.endsWith('.supabase.co')&&url.pathname==='/rest/v1/rpc/get_my_fameverse_policy_status'
+  const wrong=route=>route.fulfill({json:[{user_id:'00000000-0000-4000-8000-000000000009',policy_version:'2026-10',decision:'accepted'}]})
+  await page.route(match,wrong)
+  await page.getByRole('button',{name:'Refresh inbox'}).click()
+  await expect(page.getByRole('alert')).toContainText('temporarily unavailable')
+  await expect(page.getByText('First Verse unlocked',{exact:true})).toHaveCount(0)
+  await expect(page.getByTestId('inbox-policy')).toHaveCount(0)
+  await expect(page.getByRole('button',{name:'Mark all read'})).toHaveCount(0)
+  await page.unroute(match,wrong)
+  await page.getByRole('button',{name:'Retry',exact:true}).click()
+  await expect(page.getByText('First Verse unlocked',{exact:true})).toBeVisible()
+  await expect(page.getByRole('alert')).toHaveCount(0)
+})

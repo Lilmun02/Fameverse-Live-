@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { loadAlertedIds, loadReadIds, loadSystemInbox, saveAlertedIds, saveReadIds } from '../services/systemInbox.js'
 
 const ALERT_POLL_MS = 5 * 60 * 1000
@@ -33,11 +33,13 @@ export function useSystemInbox(userId) {
       alertNew(userId, result.notices, firstLoad)
       setState({ status: 'ready', ...result })
     } catch {
-      if (run === generation.current) setState((s) => ({ ...s, status: 'error' }))
+      if (run === generation.current) setState({ status: 'error', notices: [], policy: null })
     }
   }, [userId])
 
-  useEffect(() => {
+  // Clear account-scoped state before painting a new session, and invalidate
+  // in-flight requests on cleanup even if the next account is signed out.
+  useLayoutEffect(() => {
     generation.current++
     loadedFor.current = null
     setReadIds(userId ? loadReadIds(userId) : new Set())
@@ -50,7 +52,7 @@ export function useSystemInbox(userId) {
     const timer = window.setInterval(() => {
       if (browserAlertPermission() === 'granted') void refresh()
     }, ALERT_POLL_MS)
-    return () => { document.removeEventListener('visibilitychange', onVisible); window.clearInterval(timer) }
+    return () => { generation.current++; document.removeEventListener('visibilitychange', onVisible); window.clearInterval(timer) }
   }, [userId, refresh])
 
   const markRead = useCallback((ids) => {
