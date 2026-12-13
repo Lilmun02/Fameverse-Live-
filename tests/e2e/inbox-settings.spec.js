@@ -361,3 +361,19 @@ test('Confirmed policy signature removes the Inbox notice without reloading',asy
   await nav.getByRole('button',{name:'Inbox',exact:true}).click()
   await expect(page.getByTestId('inbox-policy')).toHaveCount(0)
 })
+
+
+test('Settings index keeps one grouped accessible route per item and no horizontal overflow',async({page})=>{
+  const nav=await signIn(page)
+  await nav.getByRole('button',{name:'Profile',exact:true}).click()
+  await page.getByRole('button',{name:'Settings',exact:true}).click()
+  const index=page.locator('.fv-settings-index')
+  await expect(index.getByRole('heading',{name:'Settings',exact:true})).toBeVisible()
+  await expect(index.locator('.fv-settings-group')).toHaveCount(6)
+  await expect(index.getByRole('button',{name:'Recharge',exact:true})).toHaveCount(1)
+  await expect(index.getByRole('button',{name:'Gift purchase history',exact:true})).toHaveCount(1)
+  await expect(index.getByRole('button',{name:/Live preferences/})).toHaveCount(0)
+  expect(await index.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true)
+  await index.getByRole('button',{name:'Back to Profile'}).click()
+  await expect(page.getByRole('button',{name:'Settings',exact:true})).toBeVisible()
+})
