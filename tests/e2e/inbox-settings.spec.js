@@ -250,8 +250,8 @@ test('Browser alerts enabled after sign-in start polling without reloading and r
       static permission='default'
       static requestPermission(){this.permission='granted';return Promise.resolve('granted')}
     }
-    const original=window.setInterval.bind(window)
-    window.setInterval=(callback,delay,...args)=>{
+    const original=globalThis.setInterval.bind(globalThis)
+    globalThis.setInterval=(callback,delay,...args)=>{
       if(delay===300000)globalThis.__inboxPoll=()=>callback(...args)
       return original(callback,delay,...args)
     }
@@ -273,7 +273,7 @@ test('Browser alerts enabled after sign-in start polling without reloading and r
   await expect(page.getByText('Status: On for this browser')).toBeVisible()
   await page.evaluate(()=>globalThis.__inboxPoll())
   await expect.poll(()=>polls).toBeGreaterThan(0)
-  await page.evaluate(()=>{globalThis.Notification.permission='denied';window.dispatchEvent(new Event('focus'))})
+  await page.evaluate(()=>{globalThis.Notification.permission='denied';globalThis.dispatchEvent(new Event('focus'))})
   await expect(page.getByText('Status: Blocked in this browser')).toBeVisible()
   const before=polls
   await page.evaluate(()=>globalThis.__inboxPoll())
