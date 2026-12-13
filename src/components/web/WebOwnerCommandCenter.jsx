@@ -279,6 +279,10 @@ export default function WebOwnerCommandCenter({ account, authGeneration }) {
         unlockPermit.current = { key: sessionKey, generation: renderedGeneration }
         setAttempt(n => n + 1)
       }}>{current.state === 'locked' ? 'Unlock secure access' : 'Retry secure access'}</button>}
+      {current.state !== 'checking' && current.state !== 'network' && <p>
+        If your password verification has expired, <a href="/?continue=admin">re-enter your Fameverse password</a> to start a fresh secure session.
+      </p>}
+      {current.state !== 'checking' && <p><a href="/">Return to Fameverse</a></p>}
     </div>}
   </section>
 }

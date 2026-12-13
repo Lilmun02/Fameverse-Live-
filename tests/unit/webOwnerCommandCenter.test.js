@@ -45,6 +45,13 @@ describe('Exact owner account + one-IP security', () => {
     expect(api).not.toContain('verifyOtp')
     expect(api).not.toContain('SERVICE_ROLE')
   })
+  it('offers the existing password continuation and public home from a locked dashboard', () => {
+    expect(page).toContain('href="/?continue=admin"')
+    expect(page).toContain('re-enter your Fameverse password')
+    expect(page).toContain('href="/">Return to Fameverse')
+    expect(page).toContain("current.state !== 'checking' && current.state !== 'network'")
+    expect(page).toContain('const LOCK_INTERVAL = 5 * 60 * 1000')
+  })
   it('automatically opens a read-only overview after owner login, without extra verification', () => {
     expect(routes.rewrites).toContainEqual({source:'/owner',destination:'/api/owner/page'})
     expect(page).toContain("fetch('/api/owner/control'")
