@@ -49,8 +49,9 @@ the [Storage API](https://supabase.com/docs/guides/storage/schema/design), verif
 that the current version is the one downloaded, and calculate byte count and
 SHA-256 before it submits the receipt. Metadata is only read. Re-uploaded,
 expired, deleted or mismatched objects do not earn a receipt. A proof observed
-before cleanup is retained. The worker and mission award wiring are not included
-in this commit. Stage a real Storage object before approving the evidence flow.
+before cleanup is retained. The staged status function requires this receipt for Story completion. The
+worker is not active or configured. Stage a real Storage object before approving
+the evidence flow.
 
 ## First Verse Android/iPhone acceptance (not run)
 

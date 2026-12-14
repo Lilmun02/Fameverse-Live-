@@ -21,7 +21,7 @@ test('trusted First Verse evidence intake keeps receipts immutable without chang
     create table public.beta_program_members(user_id uuid primary key,status text,joined_at timestamptz,badge_unlocked_at timestamptz);
     create table public.policy_acceptances(user_id uuid,policy_version text,decision text);
     create table public.account_roles(user_id uuid,role text);
-    create table public.creator_stories(creator_user_id uuid,created_at timestamptz,expires_at timestamptz,deleted_at timestamptz);
+    create table public.creator_stories(id uuid primary key,creator_user_id uuid,created_at timestamptz,expires_at timestamptz,deleted_at timestamptz);
   `)
   await db.query('insert into auth.users values ($1),($2)',[one,two])
   await db.exec(baseline)
@@ -88,5 +88,22 @@ test('trusted First Verse evidence intake keeps receipts immutable without chang
     assert.equal(badge_unlocked,false)
     await db.exec('reset role')
   }
+
+  // Four deliberately non-consecutive fixture days precede the real RPC call.
+  await db.query(`insert into fv_first_verse_private.open_days(user_id,day_utc,opened_at)
+    select $1,(statement_timestamp() at time zone 'UTC')::date-offset_days,statement_timestamp()-offset_days*interval '1 day'
+    from unnest(array[1,3,6,9]) q(offset_days)`, [two])
+  const completed = async () =>
+    (await db.query('select completed_missions from public.get_first_verse_activity_status_v2()')).rows[0].completed_missions
+  await db.exec("set role authenticated; set time zone 'Pacific/Honolulu'")
+  assert.equal((await completed()).includes('open_5_days'),false)
+  await db.exec('select public.record_daily_open(); select public.record_daily_open()')
+  await db.exec("set time zone 'Pacific/Kiritimati'; select public.record_daily_open()")
+  assert.equal((await completed()).includes('open_5_days'),true)
+  await db.exec('reset role')
+  const {total,utc_matches}=(await db.query(`select count(*)::int as total,
+    count(*) filter(where day_utc=(statement_timestamp() at time zone 'UTC')::date)::int as utc_matches
+    from fv_first_verse_private.open_days where user_id=$1`,[two])).rows[0]
+  assert.deepEqual({total,utc_matches},{total:5,utc_matches:1})
 
 })

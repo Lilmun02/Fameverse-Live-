@@ -1,17 +1,6 @@
 -- Isolated First Verse candidate. Requires the V2 private schema and the
 -- existing Creator Stories V1 schema. No badge or client-facing API changes.
 begin;
-create table fv_first_verse_private.story_retention_receipts (
-  story_id uuid primary key references public.creator_stories(id) on delete cascade,
-  actor uuid not null,
-  object_id uuid not null,
-  object_version text not null,
-  media_sha256 text not null,
-  verified_at timestamptz not null
-);
-alter table fv_first_verse_private.story_retention_receipts enable row level security;
-revoke all on fv_first_verse_private.story_retention_receipts from public,anon,authenticated,service_role;
-
 -- Only a trusted verifier may submit this receipt after a complete successful
 -- Storage API download against the current version, before Story cleanup.
 -- The worker derives size and hash from bytes, never app-supplied metadata.
@@ -26,7 +15,7 @@ begin
     or p_bytes is null or p_bytes not between 1 and 52428800
     or p_sha256 is null or p_sha256 !~ '^[0-9a-f]{64}$' then return false; end if;
   insert into fv_first_verse_private.story_retention_receipts
-    select s.id,s.creator_user_id,o.id,o.version,p_sha256,verified_at
+    select s.id,s.creator_user_id,s.created_at,o.id,o.version,p_sha256,verified_at
     from public.creator_stories s
     join storage.objects o on o.id=p_object and o.bucket_id='fameverse-stories' and o.name=s.media_path
     where s.id=p_story and s.deleted_at is null and s.expires_at>verified_at
