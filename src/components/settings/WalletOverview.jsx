@@ -1,3 +1,4 @@
+import SettingsPage from './SettingsPage.jsx'
 import {useEffect,useState} from 'react'
 import {loadWalletOverview} from '../../services/economy/walletOverview.js'
 
@@ -20,26 +21,20 @@ export default function WalletOverview({userId,onBack,onNavigate}) {
   },[userId,refresh])
   const current=result?.userId===userId?result:null
   const wallet=current?.value
-  return <section className="panel full-panel account-panel settings-home">
-    <header><button type="button" className="account-back" onClick={onBack}>← Settings</button><h2>Wallet</h2></header>
-    <div className="settings-section">
-      <div className="settings-info-card">
-        <b>Total coin balance</b>
-        <h2 data-testid="wallet-total">{wallet?coins(wallet.total):current?.error?'Unavailable':'Loading…'}</h2>
-        <button type="button" className="settings-row" onClick={()=>onNavigate('coinStore')}><span><b>Recharge</b><small>Buy Fame Coins</small></span><i>›</i></button>
-      </div>
-      <div className="settings-info-card">
-        <b>Purchased coins</b>
-        <h2 data-testid="wallet-purchased">{wallet?coins(wallet.purchased):current?.error?'Unavailable':'Loading…'}</h2>
-        {wallet?.purchased===null&&<p>Purchased coin balance is temporarily unavailable.</p>}
-      </div>
-      <div className="settings-info-card">
-        <b>Earnings</b>
-        <h2 data-testid="wallet-earnings">{wallet?money(wallet.earnings):current?.error?'Unavailable':'Loading…'}</h2>
-        <p>Available creator earnings. Not included in your spendable coins.</p>
-      </div>
-      {current?.error&&<p role="alert">Wallet information could not load.</p>}
-      <button type="button" className="account-back" onClick={()=>setRefresh(n=>n+1)}>Refresh wallet</button>
+  const value=(key,format)=>wallet?format(wallet[key]):current?.error?'Unavailable':'Loading…'
+  return <SettingsPage title="Wallet" onBack={onBack} className="fv-wallet-page">
+    <section className="fv-wallet-balance" aria-label="Coin balance">
+      <span>Total coin balance</span>
+      <strong data-testid="wallet-total">{value('total',coins)}</strong>
+      <button type="button" className="fv-settings-primary" onClick={()=>onNavigate('coinStore')}>Recharge</button>
+    </section>
+    <div className="fv-settings-data-group">
+      <div><span>Purchased coins</span><strong data-testid="wallet-purchased">{value('purchased',coins)}</strong></div>
+      <div><span>Earnings</span><strong data-testid="wallet-earnings">{value('earnings',money)}</strong></div>
     </div>
-  </section>
+    {wallet?.purchased===null&&<p className="fv-settings-note">Purchased coin balance is temporarily unavailable.</p>}
+    <p className="fv-settings-note">Available creator earnings are not yet included in spendable coins.</p>
+    {current?.error&&<p role="alert">Wallet information could not load.</p>}
+    <button type="button" className="fv-settings-secondary" onClick={()=>setRefresh(n=>n+1)}>Refresh wallet</button>
+  </SettingsPage>
 }

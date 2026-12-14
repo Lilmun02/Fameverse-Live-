@@ -1,3 +1,4 @@
+import SettingsPage from './SettingsPage.jsx'
 import { useEffect, useState } from 'react'
 import { supabase } from '../../services/supabase.js'
 
@@ -60,22 +61,20 @@ export default function WalletHistory({userId,type,onBack}){
   },[userId,type,direction,retry,purchaseFilter])
   const current=result?.key===requestKey?result:null
   const visibleRows=current?.rows||[]
-  return <section className="panel full-panel account-panel">
-    <button type="button" className="account-back" onClick={onBack}>← Settings</button>
-    <h2>{titles[type]}</h2>
-    {type==='giftTransactions'&&<div className="settings-list" aria-label="Gift direction">
-      <button type="button" className="settings-row" aria-pressed={direction==='received'} onClick={()=>changeDirection('received')}>Gift received</button>
-      <button type="button" className="settings-row" aria-pressed={direction==='sent'} onClick={()=>changeDirection('sent')}>Gifted to</button>
+  return <SettingsPage title={titles[type]} onBack={onBack} className="fv-history-page">
+    {type==='giftTransactions'&&<div className="fv-history-filter" aria-label="Gift direction">
+      <button type="button" className="fv-history-tab" aria-pressed={direction==='received'} onClick={()=>changeDirection('received')}>Gift received</button>
+      <button type="button" className="fv-history-tab" aria-pressed={direction==='sent'} onClick={()=>changeDirection('sent')}>Gifted to</button>
     </div>}
-    {type==='giftPurchases'&&<div className="settings-list" aria-label="Purchase history filter">
-      {[['completed','Completed'],['other','Other orders']].map(([key,label])=><button key={key} type="button" className="settings-row" aria-pressed={purchaseFilter===key} onClick={()=>setPurchaseFilter(key)}>{label}</button>)}
+    {type==='giftPurchases'&&<div className="fv-history-filter" aria-label="Purchase history filter">
+      {[['completed','Completed'],['other','Other orders']].map(([key,label])=><button key={key} type="button" className="fv-history-tab" aria-pressed={purchaseFilter===key} onClick={()=>setPurchaseFilter(key)}>{label}</button>)}
     </div>}
-    <p>{type==='giftEarnings'?'Your creator earnings activity. Available earnings are shown in Wallet.':type==='giftPurchases'?(purchaseFilter==='completed'?'Your latest completed purchases.':'Checkout attempts and other order statuses. These are not completed purchases.'):'Your latest 50 gift transactions.'}</p>
-    {!current?<p role="status">Loading history…</p>:current.error?<p role="alert">History could not load. <button type="button" onClick={()=>setRetry(n=>n+1)}>Retry</button></p>:!visibleRows.length?<p>No records yet.</p>:<div className="settings-section">
-      {visibleRows.map(row=><article className="settings-info-card" key={row.id}>
+    <p className="fv-settings-note">{type==='giftEarnings'?'Your creator earnings activity. Available earnings are shown in Wallet.':type==='giftPurchases'?(purchaseFilter==='completed'?'Your latest completed purchases.':'Checkout attempts and other order statuses. These are not completed purchases.'):'Your latest 50 gift transactions.'}</p>
+    {!current?<p role="status">Loading history…</p>:current.error?<p role="alert">History could not load. <button type="button" onClick={()=>setRetry(n=>n+1)}>Retry</button></p>:!visibleRows.length?<p>No records yet.</p>:<div className="fv-history-list">
+      {visibleRows.map(row=><article className="fv-history-row" key={row.id}>
         {type==='giftEarnings'?<><b>{money(row.amount_cents)}</b><p>{earningsLabels[row.source_type]||'Earnings adjustment'} · {stateLabels[row.state]||'Status unavailable'}</p></>:type==='giftPurchases'?<><b>{coins(row.coins)} Fame Coins · {money(row.amount_cents,row.currency)}</b><p>{orderLabels[row.status]||'Status unavailable'}</p></>:<><b>{row.gift_id} × {row.quantity}</b><p>{direction==='received'?'From':'To'}: {current.names[direction==='received'?row.sender_user_id:row.recipient_user_id]||'Name unavailable'}</p><p>{coins(row.coins_spent)} coins</p></>}
         <small>{date(row.created_at)}</small>
       </article>)}
     </div>}
-  </section>
+  </SettingsPage>
 }

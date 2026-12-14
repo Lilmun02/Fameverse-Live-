@@ -1,3 +1,4 @@
+import SettingsPage from './SettingsPage.jsx'
 import { useEffect, useLayoutEffect, useState } from 'react'
 import AdminWithdrawals from './AdminWithdrawals.jsx'
 import './settings-pilot.css'
@@ -53,10 +54,9 @@ export default function SettingsHome({ session, isOwner = false, openProfileMode
   const walletDetail = balance === null ? 'Loading balance…' : balance < 0 ? 'Balance unavailable' : balance.toLocaleString('en-US')+' coins'
   const fvLabel = !firstVerse ? 'View requirements' : !firstVerse.enrolled ? (isOwner ? 'View requirements' : 'Not enrolled') : firstVerse.badgeUnlocked ? 'First Verse unlocked' : firstVerse.completedRequired+' of '+firstVerse.requiredTotal+' complete'
 
-  if(showWithdrawals&&isOwner)return <section className="panel full-panel account-panel settings-home">
-    <header><button className="account-back" onClick={()=>setShowWithdrawals(false)}>← Settings</button><h2>Withdrawals</h2></header>
+  if(showWithdrawals&&isOwner)return <SettingsPage title="Withdrawals" onBack={()=>setShowWithdrawals(false)} className="fv-withdrawals-page">
     <AdminWithdrawals key={userId} userId={userId}/>
-  </section>
+  </SettingsPage>
 
   return <section className="fv-settings-index" aria-label="Settings">
     <header className="fv-settings-top">

@@ -407,3 +407,26 @@ test('Owner earnings and withdrawal history remain available when bank service f
   await expect(page.getByText('$999.99',{exact:true})).toHaveCount(0)
   await expect(page.getByRole('button',{name:/^Withdraw /})).toBeDisabled()
 })
+
+test('Settings details use the same scroll owner, compact header and back route',async({page})=>{
+  const nav=await signIn(page)
+  await nav.getByRole('button',{name:'Profile',exact:true}).click()
+  await page.getByRole('button',{name:'Settings',exact:true}).click()
+  for(const route of [
+    {button:/^Wallet /,title:'Wallet'},
+    {button:/Gift purchase history/,title:'Gift purchase history'},
+    {button:/Gift earnings/,title:'Gift earnings'},
+    {button:/Gift transaction history/,title:'Gift transaction history'},
+    {button:/Account & security/,title:'Account details'},
+    {button:/^Privacy$/,title:'Privacy'},
+    {button:/^Notifications$/,title:'Notifications'},
+    {button:/Gifter level/,title:'Gift badges'},
+  ]){
+    await page.locator('.fv-settings-index').getByRole('button',{name:route.button}).click()
+    const detail=page.locator('main.fv-settings-scroll > .fv-settings-page')
+    await expect(detail.getByRole('heading',{name:route.title,exact:true})).toBeVisible()
+    expect(await detail.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&!el.matches('.panel,.account-panel'))).toBe(true)
+    await detail.getByRole('button',{name:'← Settings',exact:true}).click()
+    await expect(page.locator('.fv-settings-index')).toBeVisible()
+  }
+})
