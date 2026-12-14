@@ -1,0 +1,28 @@
+name: Settings same-source mobile visual evidence
+on:
+  push:
+    branches: [qa/settings-visual-proof-dec14]
+permissions:
+  contents: read
+jobs:
+  settings-photos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify app source is unchanged from d6884b7
+        run: |
+          git fetch --no-tags origin d6884b718ef2092e1955683e0bb7a76e26400f8c
+          git diff --exit-code d6884b718ef2092e1955683e0bb7a76e26400f8c HEAD -- src public index.html package.json
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: Capture real Settings route with synthetic account in Chromium
+        run: npx playwright test tests/e2e/inbox-settings.spec.js --grep 'Settings index keeps one grouped'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: settings-d6884b7-mobile-qa
+          path: test-results/settings-index-*.png
+          if-no-files-found: error
