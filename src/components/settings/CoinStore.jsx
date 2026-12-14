@@ -81,28 +81,6 @@ export default function CoinStore({ userId, onBack, backLabel='Back to Settings'
     }
   }
 
-  return () => document.removeEventListener('visibilitychange', onVisible)
-  }, [userId])
-
-  async function buy(pack) {
-    if (busyPack) return
-    if (!store?.enabled) { setNotice('Recharge is currently unavailable.'); return }
-    setBusyPack(pack.id); setNotice('')
-    // Open the tab inside the tap gesture so iPhone Safari does not block it.
-    const tab = window.open('', '_blank')
-    try {
-      const url = await createStripeCheckout(pack.id)
-      awaitingReturn.current = true
-      setNotice('Complete your payment in the checkout tab. Coins are added after payment confirmation.')
-      if (tab) { tab.opener = null; tab.location.href = url } else window.location.assign(url)
-    } catch {
-      tab?.close()
-      awaitingReturn.current = false
-      setBusyPack('')
-      setNotice('Checkout could not open. Check your purchase history before trying again.')
-    }
-  }
-
   return (
     <section className="fv-legal-screen fv-coin-store">
       <header className="fv-legal-bar"><button type="button" onClick={onBack} aria-label={backLabel}>‹</button><h2>Buy Fame Coins</h2><button type="button" className="fv-coin-refresh" disabled={Boolean(busyPack)} onClick={() => { setNotice(''); void load() }} aria-label="Refresh store">↻</button></header>
