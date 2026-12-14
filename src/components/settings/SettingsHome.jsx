@@ -83,6 +83,7 @@ export default function SettingsHome({ session, isOwner = false, openProfileMode
       <Row icon="badge" title="First Verse" detail={fvLabel} testId="settings-first-verse" onClick={()=>setSettingsDetail('firstVerse')}>
         {firstVerse?.enrolled&&<span className="fv-fv-bar" aria-label={Math.round(firstVerse.progress*100)+'% complete'}><span style={{width:Math.round(firstVerse.progress*100)+'%'}}/></span>}
       </Row>
+      <Row icon="shield" title="Creator verification" onClick={()=>setSettingsDetail('creatorVerification')}/>
     </Group>
     <Group title="Badges">
       <Row icon="badge" title="Gifter level" onClick={()=>setSettingsDetail('giftBadges')}/>

@@ -16,6 +16,7 @@ import CoinStore from '../settings/CoinStore.jsx'
 import WalletHistory from '../settings/WalletHistory.jsx'
 import WalletOverview from '../settings/WalletOverview.jsx'
 import FirstVerse from '../settings/FirstVerse.jsx'
+import CreatorVerification from '../settings/CreatorVerification.jsx'
 import { loadAccountRole, isPrivilegedIdentityRole } from '../../services/accountRoles.js'
 
 const EMPTY_GIFTER_STATS = Object.freeze({ totalCoinsSent: 0, giftCount: 0, level: 1 })
@@ -143,6 +144,7 @@ function AccountProfileScreen({
   if (settingsDetail==='coinStore') return <CoinStore key={session.user.id} userId={session.user.id} backLabel={returnToWallet?'Back to Wallet':'Back to Settings'} onBack={()=>{setSettingsDetail(returnToWallet?'wallet':null);setReturnToWallet(false)}}/>
   if (['giftEarnings','giftPurchases','giftTransactions'].includes(settingsDetail)) return <WalletHistory key={session.user.id+settingsDetail} userId={session.user.id} type={settingsDetail} onBack={()=>setSettingsDetail(null)}/> 
   if (settingsDetail==='firstVerse') return <FirstVerse userId={session.user.id} isOwner={isOwner} onBack={()=>setSettingsDetail(null)} onReviewPolicy={()=>setSettingsDetail('policyReview')}/>
+  if (settingsDetail==='creatorVerification') return <CreatorVerification key={session.user.id} userId={session.user.id} onBack={()=>setSettingsDetail(null)} onFirstVerse={()=>setSettingsDetail('firstVerse')}/>
   if (settingsDetail==='giftBadges') return <GiftBadgesSettings gifterStats={gifterStats} onBack={()=>setSettingsDetail(null)}/>
   if (settingsDetail) return <SettingsDetail type={settingsDetail} email={session.user.email} recovery={recovery} onBack={() => setSettingsDetail(null)} />
 

@@ -430,3 +430,19 @@ test('Settings details use the same scroll owner, compact header and back route'
     await expect(page.locator('.fv-settings-index')).toBeVisible()
   }
 })
+
+
+test('Creator verification uses server thresholds and does not bypass First Verse',async({page})=>{
+  const nav=await signIn(page)
+  await page.route(url=>url.pathname.endsWith('/rpc/get_creator_verification_progress'),route=>route.fulfill({json:[{verification_status:'unverified',follower_count:100,follower_requirement:100,eligible_received_coins:500000,received_coins_requirement:500000,eligible:true}]}))
+  await page.route(url=>url.pathname.endsWith('/rpc/get_creator_verification_gate_v2'),route=>route.fulfill({json:true}))
+  await page.route(url=>url.pathname.endsWith('/rpc/get_first_verse_activity_status_v2'),route=>route.fulfill({json:[{mission_version:2,enrolled:true,member_status:'active',completed_required:1,required_total:5,completed_missions:['open_5_days'],badge_unlocked:false}]}))
+  await nav.getByRole('button',{name:'Profile',exact:true}).click()
+  await page.getByRole('button',{name:'Settings',exact:true}).click()
+  await page.getByRole('button',{name:'Creator verification',exact:true}).click()
+  await expect(page.getByTestId('creator-verification-status')).toHaveText('Not verified')
+  await expect(page.getByText('100 / 100',{exact:true})).toBeVisible()
+  await expect(page.getByRole('button',{name:'Request verification',exact:true})).toBeDisabled()
+  await page.getByRole('button',{name:'View First Verse',exact:true}).click()
+  await expect(page.getByRole('heading',{name:'First Verse',exact:true})).toBeVisible()
+})
