@@ -2,7 +2,7 @@ import {supabase} from './supabase.js'
 
 export const FIRST_VERSE_MISSIONS=Object.freeze([
   {key:'host_10_comment',title:'Go live',detail:'Go live for 10 minutes and receive at least one comment.',required:true},
-  {key:'watch_5_likes_10',title:'Support a live',detail:'Watch a live for 5 minutes and give 10 likes.',required:true},
+  {key:'watch_5_likes_10',title:'Support a live',detail:'Watch a live for 5 minutes. Giving 10 likes is optional.',required:true},
   {key:'story_12h',title:'Share a story',detail:'Post a story and keep it available for 12 hours.',required:true},
   {key:'cohost_10_or_host_30',title:'Spend time live',detail:'Co-host for 10 minutes or go live for 30 minutes.',required:true},
   {key:'open_5_days',title:'Come back to Fameverse',detail:'Open Fameverse on 5 different days.',required:true},

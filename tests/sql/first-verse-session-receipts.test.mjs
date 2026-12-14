@@ -16,7 +16,7 @@ test('trusted First Verse evidence intake keeps receipts immutable without chang
     create role anon; create role authenticated; create role service_role;
     create schema auth;
     create table auth.users(id uuid primary key);
-    create function auth.uid() returns uuid language sql as $$ select null::uuid $$;
+    create function auth.uid() returns uuid language sql as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
     create table public.daily_open_streaks(user_id uuid primary key,last_day date,run int,best int);
     create table public.beta_program_members(user_id uuid primary key,status text,joined_at timestamptz,badge_unlocked_at timestamptz);
     create table public.policy_acceptances(user_id uuid,policy_version text,decision text);
@@ -75,4 +75,18 @@ test('trusted First Verse evidence intake keeps receipts immutable without chang
   await assert.rejects(call(),{code:'42501'})
   await db.exec('reset role')
   assert.equal((await db.query('select count(*)::int as n from public.beta_program_members')).rows[0].n,0)
+  await db.query("insert into public.beta_program_members values ($1,'active','2026-01-01',null)",[two])
+  await db.query("insert into public.policy_acceptances values ($1,'2026-10','accepted')",[two])
+  await db.query("select set_config('request.jwt.claim.sub',$1,false)",[two])
+  for (const [seconds,expected] of [[299,false],[300,true]]) {
+    await db.exec('set role service_role')
+    await call(receipt({event:'no-likes:'+seconds,interval:'no-likes:'+seconds,actor:two,role:'watch',comments:[],
+      start:'2026-01-02T00:00:00Z',end:new Date(Date.UTC(2026,0,2,0,0,seconds)).toISOString()}))
+    await db.exec('reset role; set role authenticated')
+    const {completed_missions,badge_unlocked}=(await db.query('select * from public.get_first_verse_activity_status_v2()')).rows[0]
+    assert.equal(completed_missions.includes('watch_5_likes_10'),expected)
+    assert.equal(badge_unlocked,false)
+    await db.exec('reset role')
+  }
+
 })

@@ -18,8 +18,7 @@ pass unverified client IDs, durations or counts as evidence.
 
 Reference: https://getstream.io/video/docs/api/webhooks/events/
 
-This package has no production webhook or migration. The exact likes and
-separate signing-clock rules, Story media persistence, live reconciliation,
+This package has no production webhook or migration. The separate signing-clock rules, Story media persistence, live reconciliation,
 and native HTML/device parity remain separate acceptance gates. No new
 payout behavior is included.
 
@@ -61,7 +60,8 @@ backend candidate, account role and resulting displayed progress.
 - Host 9m59s with a real other-user comment: no credit. Host 10m with a
   qualifying comment: credit once. Self-comments and duplicate events do not qualify.
 - Watch 4m59s: no credit. At 5m, test zero and ten eligible likes according to
-  the owner-confirmed rule. Repeat after reconnect; verify the signed duration,
+  the owner-confirmed rule: five minutes alone qualifies; likes are optional.
+  Repeat after reconnect; verify the signed duration,
   not a local timer, and test the actual viewing transport.
 - Post real Story media, remove one before twelve hours and let another persist.
   Missing or replaced media must not count. Confirm the qualifying Story once.
@@ -71,3 +71,6 @@ backend candidate, account role and resulting displayed progress.
   day. Verify the progress belongs to the right account after sign-out/switch.
 - Try incomplete, fully verified and previously earned accounts. Check that only
   verified qualifying progress can add a badge, and that existing awards persist.
+
+Owner confirmed that five verified watch minutes qualify without likes. Likes
+may still be recorded where verified. The V2 wire key remains unchanged.
