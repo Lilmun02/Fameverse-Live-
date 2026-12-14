@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../lib/data/fameverse_backend.dart';
-import '../lib/features/live/fv_owner_broadcast_overlay.dart';
+import 'package:fameverse_live/data/fameverse_backend.dart';
+import 'package:fameverse_live/features/live/fv_owner_broadcast_overlay.dart';
 
 void main() {
   for (final host in [false, true]) {
