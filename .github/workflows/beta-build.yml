@@ -7,6 +7,7 @@ on:
       - feature/**
       - fix/**
       - hardening/**
+      - integration/first-verse-187-settings-qa-dec14
       - release/**
   pull_request:
     branches:
