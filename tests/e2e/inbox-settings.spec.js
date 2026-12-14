@@ -368,7 +368,7 @@ test('Confirmed policy signature removes the Inbox notice without reloading',asy
 
 
 test('Settings index keeps one grouped accessible route per item and no horizontal overflow',async({page})=>{
-  const nav=await signIn(page)
+  const nav=await signIn(page,{draft:{title:'',goal:'',wishlist_gift_ids:[],updated_at:'2026-12-13T00:00:00Z'}})
   await nav.getByRole('button',{name:'Profile',exact:true}).click()
   await page.getByRole('button',{name:'Settings',exact:true}).click()
   const index=page.locator('.fv-settings-index')
