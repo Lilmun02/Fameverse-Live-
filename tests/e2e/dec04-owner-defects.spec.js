@@ -80,7 +80,7 @@ test('First Verse shows five activity requirements and never records old browse 
   await expect(page.getByTestId('first-verse-progress-text')).toHaveText('2/5 requirements')
   await expect(page.locator('.fv-fv-mission')).toHaveCount(5)
   await expect(page.getByText('Go live for 10 minutes and receive at least one comment.')).toBeVisible()
-  await expect(page.getByText('Watch a live for 5 minutes and give 10 likes.')).toBeVisible()
+  await expect(page.getByText('Watch a live for 5 minutes. Giving 10 likes is optional.')).toBeVisible()
   expect(calls.filter(c=>c.p_mission_key)).toHaveLength(0)
 })
 
