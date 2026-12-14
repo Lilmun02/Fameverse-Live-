@@ -354,24 +354,22 @@ class FvOwnerBroadcastOverlay extends StatelessWidget {
         children: [
           GestureDetector(
             onTap: onProfile,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                NativeProfileAvatar(
-                  profile: room.host,
-                  radius: compact ? 11 : 13.5,
-                ),
-                const SizedBox(width: 4),
-                ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: nameWidth),
-                  child: Text(
-                    room.host.displayName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: nameStyle,
-                  ),
-                ),
-              ],
+            child: NativeProfileAvatar(
+              profile: room.host,
+              radius: compact ? 11 : 13.5,
+            ),
+          ),
+          const SizedBox(width: 4),
+          GestureDetector(
+            onTap: onProfile,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: nameWidth),
+              child: Text(
+                room.host.displayName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: nameStyle,
+              ),
             ),
           ),
           if (!isHost) ...[
