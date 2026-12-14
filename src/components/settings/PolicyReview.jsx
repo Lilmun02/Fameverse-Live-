@@ -43,7 +43,10 @@ export default function PolicyReview({ userId, onBack, onDecisionVerified }) {
     return row || { decision: 'not-started' }
   }
 
-  useEffect(() => { window.scrollTo(0, 0) }, [doc])
+  useEffect(() => {
+    const scroll=document.querySelector('main.fv-settings-scroll')
+    if(scroll)scroll.scrollTop=0
+  },[doc])
 
   useEffect(() => {
     let active = true

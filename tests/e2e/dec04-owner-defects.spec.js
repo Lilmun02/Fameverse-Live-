@@ -16,7 +16,7 @@ async function signIn(page,{policy=[{user_id:self,policy_version:'2026-10',decis
     if(name==='profiles')data=url.searchParams.get('id')?.includes(self)?{id:self,display_name:'Reader'}:[]
     if(name==='app_update_notices')data=[{id:'n1',title:'Version 2 is here',summary:'Faster loading.',version_label:'v2.0',published_at:'2026-12-03T10:00:00Z'},{id:'n2',title:'Older update',summary:'Earlier notes.',published_at:'2026-11-01T10:00:00Z'}]
     if(name==='get_first_verse_activity_status_v2')data=program
-    if(name==='beta_coin_wallets')data={balance:1004}
+    if(name==='beta_coin_wallets')data={user_id:self,balance:1004}
     if(name==='record_beta_test_mission'){calls.push(req.postDataJSON());data=null}
     if(name==='stripe-checkout-session'){const body=req.postDataJSON();calls.push(body);data=body.action==='config'?stripe:{error:'not in test'}}
     if(name==='get_my_fameverse_policy_status')data=policy
@@ -82,4 +82,19 @@ test('First Verse shows five activity requirements and never records old browse 
   await expect(page.getByText('Go live for 10 minutes and receive at least one comment.')).toBeVisible()
   await expect(page.getByText('Watch a live for 5 minutes and give 10 likes.')).toBeVisible()
   expect(calls.filter(c=>c.p_mission_key)).toHaveLength(0)
+})
+
+
+test('Recharge opened from Wallet returns to Wallet instead of losing navigation context',async({page})=>{
+  const nav=await signIn(page,{stripe:{checkout_enabled:false,environment:'test',packs:[]}})
+  await nav.getByRole('button',{name:'Profile',exact:true}).click()
+  await page.getByRole('button',{name:'Settings',exact:true}).click()
+  await page.getByRole('button',{name:/^Wallet /}).click()
+  await page.getByRole('button',{name:'Recharge',exact:true}).click()
+  await page.getByRole('button',{name:'Back to Wallet',exact:true}).click()
+  await expect(page.getByRole('heading',{name:'Wallet',exact:true})).toBeVisible()
+  await page.getByRole('button',{name:'← Settings',exact:true}).click()
+  await page.getByTestId('settings-coin-store').click()
+  await page.getByRole('button',{name:'Back to Settings',exact:true}).click()
+  await expect(page.locator('.fv-settings-index')).toBeVisible()
 })

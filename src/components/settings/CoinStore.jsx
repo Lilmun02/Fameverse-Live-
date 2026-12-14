@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { loadBetaWalletBalance } from '../../services/giftWallet.js'
+import { loadSettingsBalance, requireSettingsAccount } from '../../services/economy/settingsBalance.js'
 import { createStripeCheckout, formatPackPrice, loadStripeStoreConfig } from '../../services/economy/coinStore.js'
 
 // Native parity: FameCoinStoreScreen ("Buy Fame Coins"), Stripe Checkout path.
-export default function CoinStore({ userId, onBack }) {
+export default function CoinStore({ userId, onBack, backLabel='Back to Settings' }) {
   const [balance, setBalance] = useState(null)
   const [store, setStore] = useState(null)
   const [loadError, setLoadError] = useState('')
@@ -11,39 +11,77 @@ export default function CoinStore({ userId, onBack }) {
   const [notice, setNotice] = useState('')
   const awaitingReturn = useRef(false)
   const balanceRef = useRef(null)
+  const generation=useRef(0)
+  const mounted=useRef(false)
+  const checkoutBusy=useRef(false)
 
   const load = useCallback(async () => {
-    setLoadError('')
-    setBalance(null)
-    balanceRef.current = null
+    const seq=++generation.current
+    const active=()=>mounted.current&&generation.current===seq
+    setLoadError('');setBalance(null);setStore(null);balanceRef.current=null
     try {
-      const value = await loadBetaWalletBalance(userId)
-      balanceRef.current = value
-      setBalance(value)
-    } catch { setLoadError('Fameverse could not load the coin store right now.') }
-    try { setStore(await loadStripeStoreConfig()) } catch { setStore({ packs: [], enabled: false, failed: true }) }
-  }, [userId])
+      const value=await loadSettingsBalance(userId)
+      if(active()){balanceRef.current=value;setBalance(value)}
+    } catch {if(active())setLoadError('Coin balance could not load.')}
+    try {
+      await requireSettingsAccount(userId)
+      const config=await loadStripeStoreConfig()
+      await requireSettingsAccount(userId)
+      if(active())setStore(config)
+    } catch {if(active())setStore({packs:[],enabled:false,failed:true})}
+  },[userId])
 
-  useEffect(() => { void load() }, [load])
+  useEffect(()=>{
+    mounted.current=true
+    void load()
+    return ()=>{mounted.current=false;generation.current++;awaitingReturn.current=false;checkoutBusy.current=false}
+  },[load])
 
-  useEffect(() => {
-    const onVisible = async () => {
-      if (document.visibilityState !== 'visible' || !awaitingReturn.current) return
-      awaitingReturn.current = false
-      const before = balanceRef.current
-      try {
-        const next = await loadBetaWalletBalance(userId)
-        balanceRef.current = next
-        setBalance(next)
-        setNotice(before !== null && next > before
+  useEffect(()=>{
+    const onVisible=async()=>{
+      if(document.visibilityState!=='visible'||!awaitingReturn.current)return
+      awaitingReturn.current=false
+      const seq=++generation.current
+      const before=balanceRef.current
+      try{
+        const next=await loadSettingsBalance(userId)
+        if(!mounted.current||generation.current!==seq)return
+        balanceRef.current=next;setBalance(next)
+        setNotice(before!==null&&next>before
           ? `Your coin balance is now ${next.toLocaleString()}. Check purchase history for payment status.`
           : 'Check purchase history for your payment status, or refresh your coin balance.')
-      } catch {
-        setNotice('Your balance could not refresh. Try again in a moment.')
-      } finally { setBusyPack('') }
+      }catch{if(mounted.current&&generation.current===seq)setNotice('Your balance could not refresh. Try again in a moment.')}
+      finally{if(mounted.current){checkoutBusy.current=false;setBusyPack('')}}
     }
-    document.addEventListener('visibilitychange', onVisible)
-    return () => document.removeEventListener('visibilitychange', onVisible)
+    document.addEventListener('visibilitychange',onVisible)
+    return()=>document.removeEventListener('visibilitychange',onVisible)
+  },[userId])
+
+  async function buy(pack){
+    if(checkoutBusy.current||!mounted.current)return
+    if(!store?.enabled||!store.packs.some(p=>p.id===pack.id)){setNotice('Recharge is currently unavailable.');return}
+    checkoutBusy.current=true;setBusyPack(pack.id);setNotice('')
+    const tab=window.open('','_blank')
+    if(tab)tab.opener=null
+    try{
+      await requireSettingsAccount(userId)
+      if(!mounted.current)throw Error('Checkout closed')
+      const url=await createStripeCheckout(pack.id)
+      await requireSettingsAccount(userId)
+      if(!mounted.current)throw Error('Checkout closed')
+      const target=new URL(url)
+      if(target.protocol!=='https:'||target.hostname!=='checkout.stripe.com'||target.username||target.password||target.port)throw Error('Invalid checkout link')
+      awaitingReturn.current=true
+      setNotice('Complete your payment in the checkout tab. Coins are added after payment confirmation.')
+      if(tab)tab.location.href=target.href
+      else window.location.assign(target.href)
+    }catch{
+      tab?.close();awaitingReturn.current=false;checkoutBusy.current=false
+      if(mounted.current){setBusyPack('');setNotice('Checkout could not open. Check your purchase history before trying again.')}
+    }
+  }
+
+  return () => document.removeEventListener('visibilitychange', onVisible)
   }, [userId])
 
   async function buy(pack) {
@@ -67,10 +105,10 @@ export default function CoinStore({ userId, onBack }) {
 
   return (
     <section className="fv-legal-screen fv-coin-store">
-      <header className="fv-legal-bar"><button type="button" onClick={onBack} aria-label="Back to Settings">‹</button><h2>Buy Fame Coins</h2><button type="button" className="fv-coin-refresh" onClick={() => { setNotice(''); void load() }} aria-label="Refresh store">↻</button></header>
+      <header className="fv-legal-bar"><button type="button" onClick={onBack} aria-label={backLabel}>‹</button><h2>Buy Fame Coins</h2><button type="button" className="fv-coin-refresh" disabled={Boolean(busyPack)} onClick={() => { setNotice(''); void load() }} aria-label="Refresh store">↻</button></header>
       <div className="fv-coin-hero">
         <span>Your Fame Coins</span>
-        <strong data-testid="coin-store-balance">{balance === null ? '…' : balance.toLocaleString()}</strong>
+        <strong data-testid="coin-store-balance">{balance === null ? (loadError?'Unavailable':'…') : balance.toLocaleString()}</strong>
         <div><em>SECURE STORE</em><small>Verified checkout</small></div>
       </div>
       {loadError && <p className="fv-coin-notice" role="alert">{loadError}</p>}

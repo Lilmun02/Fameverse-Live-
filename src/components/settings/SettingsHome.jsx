@@ -2,7 +2,7 @@ import SettingsPage from './SettingsPage.jsx'
 import { useEffect, useLayoutEffect, useState } from 'react'
 import AdminWithdrawals from './AdminWithdrawals.jsx'
 import './settings-pilot.css'
-import { loadBetaWalletBalance } from '../../services/giftWallet.js'
+import { loadSettingsBalance } from '../../services/economy/settingsBalance.js'
 import { loadFirstVerseStatus } from '../../services/firstVerse.js'
 
 const paths = {
@@ -47,7 +47,7 @@ export default function SettingsHome({ session, isOwner = false, openProfileMode
   }, [showWithdrawals])
   useEffect(() => {
     let active = true
-    loadBetaWalletBalance(userId).then(v => { if (active) setBalance(Number.isSafeInteger(v)&&v>=0?v:-1) }).catch(() => { if (active) setBalance(-1) })
+    loadSettingsBalance(userId).then(v => { if (active) setBalance(Number.isSafeInteger(v)&&v>=0?v:-1) }).catch(() => { if (active) setBalance(-1) })
     loadFirstVerseStatus(userId).then(v => { if (active) setFirstVerse(v) }).catch(() => { if (active) setFirstVerse(null) })
     return () => { active = false }
   }, [userId])
