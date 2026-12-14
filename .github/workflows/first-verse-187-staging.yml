@@ -29,3 +29,12 @@ jobs:
           grep -E 'accept_closed_interval.*does not exist' "$log"
       - name: Run isolated verified receipt acceptance and regressions
         run: node --test tests/sql/first-verse-session-receipts.test.mjs
+      - name: Verify missing Story evidence on the original candidate
+        run: |
+          log="$(mktemp)"
+          if STORY_BASELINE=1 node --test tests/sql/first-verse-story-retention.test.mjs > "$log" 2>&1; then
+            cat "$log"; exit 1
+          fi
+          grep -E 'record_story_retention.*does not exist' "$log"
+      - name: Verify private Story retention evidence
+        run: node --test tests/sql/first-verse-story-retention.test.mjs

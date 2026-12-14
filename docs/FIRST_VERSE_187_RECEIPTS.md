@@ -39,3 +39,35 @@ events with idempotent processing, verify the association against authoritative
 Fameverse broadcast/role records, then persist accepted same-room engagement
 and run all mission gates. Do not feed account roles or watch claims from
 a phone or browser into the adapter. No badge rules changed.
+
+## Private Story retention proof
+
+The original Story table records publication and expiry, not whether the actual
+file was present. The new isolated receipt writer requires the existing Story
+owner, live availability after twelve hours, and unchanged Storage metadata for
+the exact object/version. The trusted worker must read the actual object through
+the [Storage API](https://supabase.com/docs/guides/storage/schema/design), verify
+that the current version is the one downloaded, and calculate byte count and
+SHA-256 before it submits the receipt. Metadata is only read. Re-uploaded,
+expired, deleted or mismatched objects do not earn a receipt. A proof observed
+before cleanup is retained. The worker and mission award wiring are not included
+in this commit. Stage a real Storage object before approving the evidence flow.
+
+## First Verse Android/iPhone acceptance (not run)
+
+Use separate QA accounts and rooms on both platforms; record the build SHA,
+backend candidate, account role and resulting displayed progress.
+
+- Host 9m59s with a real other-user comment: no credit. Host 10m with a
+  qualifying comment: credit once. Self-comments and duplicate events do not qualify.
+- Watch 4m59s: no credit. At 5m, test zero and ten eligible likes according to
+  the owner-confirmed rule. Repeat after reconnect; verify the signed duration,
+  not a local timer, and test the actual viewing transport.
+- Post real Story media, remove one before twelve hours and let another persist.
+  Missing or replaced media must not count. Confirm the qualifying Story once.
+- Co-host 9m59s versus 10m; separately host 29m59s versus 30m. Verify that an
+  inactive seat, backstage time, and connection gaps do not add credit.
+- Open on five distinct UTC days; same-day resumes on both devices stay a single
+  day. Verify the progress belongs to the right account after sign-out/switch.
+- Try incomplete, fully verified and previously earned accounts. Check that only
+  verified qualifying progress can add a badge, and that existing awards persist.
