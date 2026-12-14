@@ -1,0 +1,37 @@
+name: Native #187 First Verse staged app-open
+on:
+  push:
+    branches: [repair/native-first-verse-187-app-open-qa-dec14]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: native/flutter_v1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Confirm staged scope and automatic deployment off
+        run: |
+          git diff --check 9f26043ecc8ab8397914c865d317c2a1298e7b52 HEAD
+          node -e "if (require('../../vercel.json').git.deploymentEnabled['repair/native-first-verse-187-app-open-qa-dec14'] !== false) process.exit(1)"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+      - name: Preserve native and gift contracts
+        run: |
+          dart run tool/check_native_contract.dart
+          dart tool/check_gift_studio_published_catalog.dart
+      - name: Dart formatting
+        run: |
+          dart format lib test tool
+          git diff --exit-code
+      - run: flutter analyze
+      - run: flutter test test/fv_daily_open_staging_test.dart --reporter expanded
+      - run: flutter test --reporter expanded
