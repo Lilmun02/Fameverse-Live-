@@ -5,6 +5,18 @@ create schema if not exists fv_first_verse_private;
 revoke all on schema fv_first_verse_private from public, anon, authenticated;
 grant usage on schema fv_first_verse_private to service_role;
 
+create table fv_first_verse_private.story_retention_receipts (
+  story_id uuid primary key references public.creator_stories(id) on delete cascade,
+  actor uuid not null references auth.users(id) on delete cascade,
+  published_at timestamptz not null,
+  object_id uuid not null,
+  object_version text not null,
+  media_sha256 text not null,
+  verified_at timestamptz not null
+);
+alter table fv_first_verse_private.story_retention_receipts enable row level security;
+revoke all on fv_first_verse_private.story_retention_receipts from public,anon,authenticated,service_role;
+
 create table fv_first_verse_private.open_days (
   user_id uuid not null references auth.users(id) on delete cascade,
   day_utc date not null,
@@ -67,8 +79,10 @@ begin
   end if;
   since_at:=membership.joined_at;
   if exists(select 1 from fv_first_verse_private.verified_sessions s where s.user_id=actor and s.role='host' and s.started_at>=since_at and s.ended_at<=statement_timestamp() and s.connected_seconds>=600 and s.received_comments>=1) then done:=array_append(done,'host_10_comment'); end if;
-  if exists(select 1 from fv_first_verse_private.verified_sessions s where s.user_id=actor and s.role='watch' and s.started_at>=since_at and s.ended_at<=statement_timestamp() and s.connected_seconds>=300 and s.eligible_likes>=10) then done:=array_append(done,'watch_5_likes_10'); end if;
-  if exists(select 1 from public.creator_stories s where s.creator_user_id=actor and s.created_at>=since_at and s.created_at+interval '12 hours'<=least(s.expires_at,coalesce(s.deleted_at,'infinity'::timestamptz),statement_timestamp())) then done:=array_append(done,'story_12h'); end if;
+  -- The wire key is retained for existing clients; likes are optional.
+  if exists(select 1 from fv_first_verse_private.verified_sessions s where s.user_id=actor and s.role='watch' and s.started_at>=since_at and s.ended_at<=statement_timestamp() and s.connected_seconds>=300) then done:=array_append(done,'watch_5_likes_10'); end if;
+  if exists(select 1 from fv_first_verse_private.story_retention_receipts s
+    where s.actor=membership.user_id and s.published_at>=since_at) then done:=array_append(done,'story_12h'); end if;
   if exists(select 1 from fv_first_verse_private.verified_sessions s where s.user_id=actor and s.started_at>=since_at and s.ended_at<=statement_timestamp() and ((s.role='cohost' and s.connected_seconds>=600) or (s.role='host' and s.connected_seconds>=1800))) then done:=array_append(done,'cohost_10_or_host_30'); end if;
   if (select count(*) from fv_first_verse_private.open_days d where d.user_id=actor and d.opened_at>=since_at)>=5 then done:=array_append(done,'open_5_days'); end if;
   award_at:=membership.badge_unlocked_at;
