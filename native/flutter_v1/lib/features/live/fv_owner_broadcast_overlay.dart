@@ -8,6 +8,8 @@ import '../shell/fv_approved_design.dart';
 import 'native_live_components.dart';
 import 'stream_live_shared.dart';
 
+part 'fv_broadcast_stat_chip.dart';
+
 /// Shared native broadcast overlay. The owner-saved HTML determines placement;
 /// the two screens retain their own transport, permissions and action handlers.
 class FvOwnerBroadcastOverlay extends StatelessWidget {
@@ -128,10 +130,18 @@ class FvOwnerBroadcastOverlay extends StatelessWidget {
             children: [
               place(
                 'host',
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.topLeft,
-                  child: _hostBubble(),
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.topLeft,
+                      child: _hostBubble(),
+                    ),
+                    const SizedBox(height: 4),
+                    _rankTrigger(),
+                  ],
                 ),
                 width: w * .49,
               ),
@@ -164,42 +174,52 @@ class FvOwnerBroadcastOverlay extends StatelessWidget {
                   ),
                   width: w * .17,
                 ),
-              place(
-                'taps',
-                _chip(
-                  icon: Icons.local_fire_department_rounded,
-                  label: 'F $fameTaps',
-                  onTap: onTaps,
-                ),
-                width: w * .32,
-                top: math.max(47.0, h * _position('taps').y / 100),
-              ),
-              place(
-                'viewers',
-                call == null
-                    ? _chip(
-                        icon: Icons.visibility_rounded,
-                        label: '—',
-                        onTap: onViewers,
-                      )
-                    : PartialCallStateBuilder<int>(
-                        call: call!,
-                        selector: (state) => state.callParticipants
-                            .where((p) => p.userId != room.hostUserId)
-                            .map((p) => p.userId)
-                            .toSet()
-                            .length,
-                        builder: (context, count) => _chip(
+              Positioned(
+                left: w * _position('viewers').x / 100,
+                right: w * (100 - _position('close').x) / 100,
+                top: h * _position('viewers').y / 100,
+                child: FittedBox(
+                  alignment: Alignment.centerRight,
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    key: const Key('live-horizontal-stats'),
+                    children: [
+                      if (call == null)
+                        _FvBroadcastStatChip(
+                          key: const Key('live-viewer-stat'),
                           icon: Icons.visibility_rounded,
-                          label: '$count',
+                          label: '—',
                           onTap: onViewers,
+                        )
+                      else
+                        PartialCallStateBuilder<int>(
+                          call: call!,
+                          selector: (state) => state.callParticipants
+                              .where((p) => p.userId != room.hostUserId)
+                              .map((p) => p.userId)
+                              .toSet()
+                              .length,
+                          builder: (context, count) => _FvBroadcastStatChip(
+                            key: const Key('live-viewer-stat'),
+                            icon: Icons.visibility_rounded,
+                            label: '$count',
+                            onTap: onViewers,
+                          ),
                         ),
+                      const SizedBox(width: 3),
+                      _FvBroadcastStatChip(
+                        key: const Key('live-fametaps-stat'),
+                        icon: Icons.local_fire_department_rounded,
+                        label: 'F $fameTaps',
+                        onTap: onTaps,
                       ),
-                width: w * .22,
+                    ],
+                  ),
+                ),
               ),
               place(
                 'close',
-                _circle(
+                _fvBroadcastCircle(
                   key: Key(isHost ? 'native-end-live' : 'viewer-leave-live'),
                   icon: Icons.close_rounded,
                   size: actionSize * _position('close').scale,
@@ -260,7 +280,7 @@ class FvOwnerBroadcastOverlay extends StatelessWidget {
               if (showGiftActions) ...[
                 place(
                   'rose',
-                  _circle(
+                  _fvBroadcastCircle(
                     key: const Key('broadcast-rose-button'),
                     rose: true,
                     size: actionSize,
@@ -273,7 +293,7 @@ class FvOwnerBroadcastOverlay extends StatelessWidget {
                 ),
                 place(
                   'gift',
-                  _circle(
+                  _fvBroadcastCircle(
                     key: Key(
                       isHost ? 'owner-host-gift-button' : 'viewer-gift-button',
                     ),
@@ -289,7 +309,7 @@ class FvOwnerBroadcastOverlay extends StatelessWidget {
               ],
               place(
                 'menu',
-                _circle(
+                _fvBroadcastCircle(
                   key: Key(
                     isHost ? 'host-f-menu-button' : 'viewer-f-menu-button',
                   ),
@@ -310,6 +330,7 @@ class FvOwnerBroadcastOverlay extends StatelessWidget {
 
   Widget _hostBubble() {
     return Container(
+      key: const Key('live-host-identity-bubble'),
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
         color: _glass,
@@ -326,49 +347,17 @@ class FvOwnerBroadcastOverlay extends StatelessWidget {
           const SizedBox(width: 8),
           SizedBox(
             width: 104,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                GestureDetector(
-                  onTap: onProfile,
-                  child: Text(
-                    room.host.displayName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
+            child: GestureDetector(
+              onTap: onProfile,
+              child: Text(
+                room.host.displayName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
                 ),
-                GestureDetector(
-                  key: Key(
-                    isHost
-                        ? 'host-live-rankings-left'
-                        : 'viewer-live-rankings-button',
-                  ),
-                  onTap: onRankings,
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.emoji_events_rounded,
-                        color: Color(0xFFEAB64A),
-                        size: 12,
-                      ),
-                      SizedBox(width: 3),
-                      Flexible(
-                        child: Text(
-                          'Rankings',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 10),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
           if (!isHost)
@@ -394,35 +383,32 @@ class FvOwnerBroadcastOverlay extends StatelessWidget {
     );
   }
 
-  Widget _chip({
-    required IconData icon,
-    required String label,
-    VoidCallback? onTap,
-  }) {
-    return Align(
-      alignment: Alignment.centerLeft,
+  Widget _rankTrigger() {
+    return Semantics(
+      label: 'Open Ranks',
+      button: true,
       child: GestureDetector(
-        onTap: onTap,
+        key: Key(
+          isHost ? 'host-live-rankings-left' : 'viewer-live-rankings-button',
+        ),
+        onTap: onRankings,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
           decoration: BoxDecoration(
             color: _glass,
             borderRadius: BorderRadius.circular(999),
             border: Border.all(color: _line),
           ),
-          child: Row(
+          child: const Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 14, color: const Color(0xFFB98CFF)),
-              const SizedBox(width: 4),
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 11),
-                ),
+              Icon(
+                Icons.emoji_events_rounded,
+                color: Color(0xFFEAB64A),
+                size: 12,
               ),
+              SizedBox(width: 3),
+              Text('Ranks', style: TextStyle(fontSize: 10, height: 1.4)),
             ],
           ),
         ),
@@ -430,42 +416,4 @@ class FvOwnerBroadcastOverlay extends StatelessWidget {
     );
   }
 
-  Widget _circle({
-    required Key key,
-    required double size,
-    required Color color,
-    required String tooltip,
-    required VoidCallback? onPressed,
-    IconData? icon,
-    bool rose = false,
-  }) {
-    return SizedBox(
-      width: size,
-      height: size,
-      child: IconButton(
-        key: key,
-        tooltip: tooltip,
-        onPressed: onPressed,
-        padding: EdgeInsets.zero,
-        constraints: BoxConstraints.tightFor(width: size, height: size),
-        style: IconButton.styleFrom(
-          backgroundColor: color,
-          foregroundColor: const Color(0xFFD4A0FF),
-        ),
-        icon: rose
-            ? const Text('🌹', style: TextStyle(fontSize: 19))
-            : icon == null
-            ? const Text(
-                'F',
-                style: TextStyle(
-                  fontFamily: 'Georgia',
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
-                ),
-              )
-            : Icon(icon, size: 19),
-      ),
-    );
-  }
 }

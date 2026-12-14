@@ -1,0 +1,32 @@
+name: Native #187 Live rank parity
+on:
+  push:
+    branches: [repair/native-first-verse-187-live-rank-dec14]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: native/flutter_v1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check diff scope
+        run: git diff --check 023f26f3414058bf9dfd82d5afee08cb8200182f HEAD
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+      - name: Preserve native and gift contracts
+        run: |
+          dart run tool/check_native_contract.dart
+          dart tool/check_gift_studio_published_catalog.dart
+      - run: dart format --output=none --set-exit-if-changed lib test tool
+      - run: flutter analyze
+      - run: flutter test test/live_rank_trigger_parity_test.dart --reporter expanded
+      - run: flutter test --reporter expanded
