@@ -13,6 +13,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - name: Verify signed Stream boundary normalization
+        run: node --test tests/provider/first-verse-stream.test.mjs
       - name: Import isolated database engine
         run: |
           temp="$(mktemp -d)"

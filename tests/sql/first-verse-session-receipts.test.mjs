@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
 import {pathToFileURL} from 'node:url'
 import {test} from 'node:test'
+import {createHmac} from 'node:crypto'
+import {decodeStreamBoundary,reconcileStreamInterval} from '../../scripts/lib/first-verse-stream.mjs'
 const {PGlite} = await import(process.env.PGLITE_MODULE ? pathToFileURL(process.env.PGLITE_MODULE) : '@electric-sql/pglite')
 const one = '00000000-0000-4000-8000-000000000001'
 const two = '00000000-0000-4000-8000-000000000002'
@@ -45,6 +47,26 @@ test('trusted First Verse evidence intake keeps receipts immutable without chang
     assert.deepEqual(row,{connected_seconds:expected,eligible_likes:0})
     await db.exec("set role service_role")
   }
+  const callCid='livestream:isolated'; const callSessionId='session-isolated'
+  const startedAt='2026-01-01T02:01:00Z'; const endedAt='2026-01-01T02:06:00Z'
+  const joinedAt='2026-01-01T02:00:00Z'; const secret='synthetic-isolated-key'
+  const provider=(type,created_at)=>{
+    const body=Buffer.from(JSON.stringify({type,created_at,call_cid:callCid,session_id:callSessionId,duration_seconds:360,
+      participant:{user:{id:one},user_session_id:'connection-isolated',joined_at:joinedAt}}))
+    return decodeStreamBoundary(body,createHmac('sha256',secret).update(body).digest('hex'),secret)
+  }
+  const normalized=reconcileStreamInterval(
+    provider('call.session_participant_joined',joinedAt),
+    provider('call.session_participant_left',endedAt),
+    {callCid,callSessionId,userId:one,providerConnectionId:'connection-isolated',role:'watch',transport:'rtc',startedAt,endedAt})
+  const candidate=receipt({event:normalized.intervalId,interval:normalized.intervalId,actor:normalized.userId,
+    role:normalized.role,start:normalized.startedAt,end:normalized.endedAt,comments:[]})
+  assert.equal((await call(candidate)).rows[0].recorded,true)
+  assert.equal((await call(candidate)).rows[0].recorded,false)
+  await db.exec('reset role')
+  assert.deepEqual((await db.query('select connected_seconds,eligible_likes from fv_first_verse_private.verified_sessions where provider_session_id=$1',
+    [normalized.intervalId])).rows,[{connected_seconds:300,eligible_likes:0}])
+  await db.exec('set role service_role')
   await assert.rejects(db.query(`insert into fv_first_verse_private.verified_sessions values
     ('manual',$1,'host',now(),now(),0,0,0)`,[one]),{code:'42501'})
   await db.exec('reset role; set role authenticated')
