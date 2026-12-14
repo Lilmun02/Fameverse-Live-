@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:fameverse_live/data/fameverse_backend.dart';
 import 'package:fameverse_live/features/live/fv_owner_broadcast_overlay.dart';
+import 'package:fameverse_live/features/live/native_live_components.dart';
 
 void main() {
   for (final host in [false, true]) {
@@ -65,6 +66,12 @@ void main() {
         Key(host ? 'host-live-rankings-left' : 'viewer-live-rankings-button'),
       );
       expect(identity, findsOneWidget);
+      final avatar = find.descendant(
+        of: identity,
+        matching: find.byType(NativeProfileAvatar),
+      );
+      expect(tester.widget<NativeProfileAvatar>(avatar).radius, 11);
+      expect(tester.getSize(identity).height, lessThanOrEqualTo(31));
       expect(rank, findsOneWidget);
       expect(
         tester.getTopLeft(rank).dy,
@@ -104,6 +111,11 @@ void main() {
       await tester.tap(rank);
       expect(ranks, 1);
       expect(profile, 0);
+      await tester.tap(find.text(room.host.displayName));
+      expect(profile, 1);
+      tester.view.physicalSize = const Size(390, 844);
+      await tester.pump();
+      expect(tester.widget<NativeProfileAvatar>(avatar).radius, 13.5);
       await tester.tap(close);
       expect(closes, 1);
       expect(tester.takeException(), isNull);

@@ -137,7 +137,7 @@ class FvOwnerBroadcastOverlay extends StatelessWidget {
                     FittedBox(
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.topLeft,
-                      child: _hostBubble(),
+                      child: _hostBubble(context, compact: w <= 365),
                     ),
                     const SizedBox(height: 4),
                     _rankTrigger(),
@@ -328,10 +328,22 @@ class FvOwnerBroadcastOverlay extends StatelessWidget {
     );
   }
 
-  Widget _hostBubble() {
+  Widget _hostBubble(BuildContext context, {required bool compact}) {
+    final nameStyle = TextStyle(
+      fontSize: compact ? 11 : 12,
+      fontWeight: FontWeight.w700,
+    );
+    final widthProbe = TextPainter(
+      text: TextSpan(text: compact ? '000000' : '000000000', style: nameStyle),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    final nameWidth = widthProbe.width;
+    widthProbe.dispose();
+
     return Container(
       key: const Key('live-host-identity-bubble'),
-      padding: const EdgeInsets.all(4),
+      padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
         color: _glass,
         borderRadius: BorderRadius.circular(999),
@@ -342,25 +354,28 @@ class FvOwnerBroadcastOverlay extends StatelessWidget {
         children: [
           GestureDetector(
             onTap: onProfile,
-            child: NativeProfileAvatar(profile: room.host, radius: 17),
-          ),
-          const SizedBox(width: 8),
-          SizedBox(
-            width: 104,
-            child: GestureDetector(
-              onTap: onProfile,
-              child: Text(
-                room.host.displayName,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                NativeProfileAvatar(
+                  profile: room.host,
+                  radius: compact ? 11 : 13.5,
                 ),
-              ),
+                const SizedBox(width: 4),
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: nameWidth),
+                  child: Text(
+                    room.host.displayName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: nameStyle,
+                  ),
+                ),
+              ],
             ),
           ),
-          if (!isHost)
+          if (!isHost) ...[
+            const SizedBox(width: 4),
             TextButton(
               onPressed: onFollow,
               style: TextButton.styleFrom(
@@ -368,16 +383,17 @@ class FvOwnerBroadcastOverlay extends StatelessWidget {
                 backgroundColor: const Color(0xFFEAB64A),
                 minimumSize: Size.zero,
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 11,
-                  vertical: 5,
+                padding: EdgeInsets.symmetric(
+                  horizontal: compact ? 5 : 8,
+                  vertical: compact ? 4 : 5,
                 ),
               ),
               child: Text(
                 following ? 'Following' : 'Follow',
-                style: const TextStyle(fontSize: 12),
+                style: TextStyle(fontSize: compact ? 10 : 11),
               ),
             ),
+          ],
         ],
       ),
     );
