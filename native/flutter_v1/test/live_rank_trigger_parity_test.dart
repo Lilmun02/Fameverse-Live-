@@ -89,10 +89,7 @@ void main() {
         tester.getRect(rank).overlaps(tester.getRect(viewerStat)),
         isFalse,
       );
-      expect(
-        tester.getRect(rank).overlaps(tester.getRect(tapsStat)),
-        isFalse,
-      );
+      expect(tester.getRect(rank).overlaps(tester.getRect(tapsStat)), isFalse);
       expect(tester.getCenter(viewerStat).dy, tester.getCenter(tapsStat).dy);
       expect(
         tester.getTopRight(viewerStat).dx,
