@@ -4,7 +4,7 @@ test.use({serviceWorkers:'block'})
 const self='00000000-0000-4000-8000-000000000001'
 
 // Test-only network: every Supabase call is answered locally; nothing reaches production.
-async function signIn(page,{policy=[{user_id:self,policy_version:'2026-10',decision:'accepted'}],program=[],draft=null,onDraft,stripe,calls=[]}={}){
+async function signIn(page,{policy=[{user_id:self,policy_version:'2026-10',decision:'accepted'}],program=[],draft=null,onDraft,stripe,liveRoom,onLiveRoom,calls=[]}={}){
   const user={id:self,aud:'authenticated',role:'authenticated',email:'reader@example.test',app_metadata:{},user_metadata:{}}
   const jwt=[{alg:'HS256',typ:'JWT'},{sub:self,role:'authenticated',exp:Math.floor(Date.now()/1000)+3600},'local-test'].map(x=>Buffer.from(JSON.stringify(x)).toString('base64url')).join('.')
   let stored=draft
@@ -20,6 +20,7 @@ async function signIn(page,{policy=[{user_id:self,policy_version:'2026-10',decis
     if(name==='record_beta_test_mission'){calls.push(req.postDataJSON());data=null}
     if(name==='stripe-checkout-session'){const body=req.postDataJSON();calls.push(body);data=body.action==='config'?stripe:{error:'not in test'}}
     if(name==='get_my_fameverse_policy_status')data=policy
+    if(name==='live_rooms'&&req.method()==='POST'&&liveRoom){onLiveRoom?.();data=liveRoom}
     if(name==='creator_live_drafts'){
       if(req.method()==='POST'){const body=req.postDataJSON();onDraft?.(body);stored={title:body.title,goal:body.goal,wishlist_gift_ids:body.wishlist_gift_ids,updated_at:body.updated_at};data=stored}
       else data=stored
@@ -97,4 +98,40 @@ test('Recharge opened from Wallet returns to Wallet instead of losing navigation
   await page.getByTestId('settings-coin-store').click()
   await page.getByRole('button',{name:'Back to Settings',exact:true}).click()
   await expect(page.locator('.fv-settings-index')).toBeVisible()
+})
+
+test('host F menu shares and copies the exact live room URL', async ({page,baseURL})=>{
+  const roomId='00000000-0000-4000-8000-000000000136'
+  const title='Private share fixture'
+  const room={id:roomId,host_user_id:self,title,status:'live',heartbeat_at:new Date().toISOString(),wishlist_gift_ids:[]}
+  let published=false
+  await page.routeWebSocket('wss://*.supabase.co/**',()=>{})
+  await page.addInitScript(()=>{
+    const {document,navigator}=globalThis
+    Object.defineProperty(navigator.mediaDevices,'getUserMedia',{configurable:true,value:async()=>{
+      const canvas=document.createElement('canvas')
+      canvas.width=160
+      canvas.height=90
+      canvas.getContext('2d').fillRect(0,0,160,90)
+      return canvas.captureStream(5)
+    }})
+    Object.defineProperty(navigator,'share',{configurable:true,value:async data=>{globalThis.__qaShare=data}})
+    Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async url=>{globalThis.__qaClipboard=url}}})
+  })
+  const nav=await signIn(page,{liveRoom:room,onLiveRoom:()=>{published=true}})
+  await nav.getByRole('button',{name:'Live',exact:true}).click()
+  await page.getByPlaceholder('What is this live about?').fill(title)
+  await page.getByRole('button',{name:'Go Live',exact:true}).click()
+  await expect.poll(()=>published).toBe(true)
+  await expect(page.getByText("You're Live on Fameverse",{exact:true})).toBeVisible()
+  const host=page.getByRole('region',{name:'Fameverse Live host room'})
+  await host.getByRole('button',{name:'Open F menu'}).click()
+  const share=host.getByRole('button',{name:'Share Live',exact:true})
+  await share.click()
+  const exact=new URL('/?live='+roomId,baseURL).toString()
+  await expect.poll(()=>page.evaluate(()=>globalThis.__qaShare?.url)).toBe(exact)
+  expect(await page.evaluate(()=>globalThis.__qaShare?.title)).toBe(title)
+  await page.evaluate(()=>Object.defineProperty(globalThis.navigator,'share',{configurable:true,value:undefined}))
+  await share.click()
+  await expect.poll(()=>page.evaluate(()=>globalThis.__qaClipboard)).toBe(exact)
 })

@@ -52,7 +52,8 @@
   ],
   "git": {
     "deploymentEnabled": {
-      "integration/first-verse-187-settings-qa-dec14": false
+      "integration/first-verse-187-settings-qa-dec14": false,
+      "fix/pwa-host-share-room-dec15": false
     }
   }
 }
