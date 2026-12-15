@@ -184,7 +184,7 @@ export default function HostLiveV2({ roomId,
       {fMenuOpen && (
         <div className="fv2-f-menu" role="menu" aria-label="F menu">
           <button type="button" onClick={()=>{setBoard(true);setFMenuOpen(false)}}>Ranks</button>
-          <button type="button" onClick={() => void shareRoom()}>Share Live</button>
+          <button type="button" disabled={!roomId} onClick={() => void shareRoom()}>Share Live</button>
           <button type="button" onClick={flipCamera}>Flip camera</button>
           <button type="button" onClick={toggleMic}>{micMuted ? 'Unmute mic' : 'Mute mic'}</button>
           <button type="button" onClick={toggleCamera}>{cameraOff ? 'Turn camera on' : 'Turn camera off'}</button>

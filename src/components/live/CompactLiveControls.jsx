@@ -21,7 +21,7 @@ export function LiveSupporters({roomId,viewers,onOpen}){
     const timer=globalThis.setInterval(load,15000)
     return ()=>{active=false;globalThis.clearInterval(timer)}
   },[roomId,ids])
-  const rows=result?.roomId===roomId&&result.ids===ids?result.rows:[]
+  const rows=result&&result.roomId===roomId&&result.ids===ids?result.rows:[]
   if(!rows.length)return null
   return <button type="button" className="fv-compact-supporters" aria-label="Top connected supporters by gift count, open viewers" onClick={onOpen}>{rows.map(row=>row.avatarUrl?<img key={row.userId} src={row.avatarUrl} alt=""/>:<span key={row.userId}>{row.displayName.charAt(0).toUpperCase()}</span>)}</button>
 }
