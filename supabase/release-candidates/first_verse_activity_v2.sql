@@ -37,7 +37,7 @@ create table fv_first_verse_private.verified_sessions (
 );
 alter table fv_first_verse_private.open_days enable row level security;
 alter table fv_first_verse_private.verified_sessions enable row level security;
-revoke all on all tables in schema fv_first_verse_private from public, anon, authenticated;
+revoke all on all tables in schema fv_first_verse_private from public, anon, authenticated, service_role;
 -- Evidence writer must authenticate provider events, dedupe comment/tap event IDs,
 -- and attest actual connected intervals. No browser/mobile client writes.
 grant select,insert on fv_first_verse_private.verified_sessions to service_role;

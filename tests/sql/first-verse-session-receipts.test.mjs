@@ -13,7 +13,8 @@ test('trusted First Verse evidence intake keeps receipts immutable without chang
   const db = await PGlite.create()
   t.after(()=>db.close())
   await db.exec(`
-    create role anon; create role authenticated; create role service_role;
+    create role anon; create role authenticated; create role service_role bypassrls;
+    alter default privileges grant all on tables to service_role;
     create schema auth;
     create table auth.users(id uuid primary key);
     create function auth.uid() returns uuid language sql as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
@@ -69,6 +70,17 @@ test('trusted First Verse evidence intake keeps receipts immutable without chang
   await db.exec('set role service_role')
   await assert.rejects(db.query(`insert into fv_first_verse_private.verified_sessions values
     ('manual',$1,'host',now(),now(),0,0,0)`,[one]),{code:'42501'})
+  // Model hosted service-role defaults and BYPASSRLS: ACLs, not RLS, must deny writes.
+  for (const statement of [
+    `update fv_first_verse_private.verified_sessions set connected_seconds=0`,
+    `delete from fv_first_verse_private.verified_sessions`,
+    `truncate fv_first_verse_private.verified_sessions`,
+    `insert into fv_first_verse_private.open_days(user_id,day_utc) values ('${one}',current_date)`,
+    `update fv_first_verse_private.open_days set day_utc=current_date`,
+    `delete from fv_first_verse_private.open_days`,
+    `truncate fv_first_verse_private.open_days`,
+  ]) await assert.rejects(db.query(statement),{code:'42501'})
+  assert.ok((await db.query('select count(*)::int as n from fv_first_verse_private.verified_sessions')).rows[0].n > 0)
   await db.exec('reset role; set role authenticated')
   await assert.rejects(call(),{code:'42501'})
   await db.exec('reset role; set role anon')

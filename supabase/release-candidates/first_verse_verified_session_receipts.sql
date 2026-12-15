@@ -22,7 +22,10 @@ alter table fv_first_verse_private.closed_interval_receipts enable row level sec
 alter table fv_first_verse_private.claimed_engagement enable row level security;
 revoke all on fv_first_verse_private.closed_interval_receipts,
   fv_first_verse_private.claimed_engagement from public,anon,authenticated,service_role;
-revoke insert on fv_first_verse_private.verified_sessions from service_role;
+-- Service roles may inherit broad default table grants in hosted databases.
+-- Deny every direct mutation, including UPDATE, DELETE and TRUNCATE.
+revoke all on fv_first_verse_private.verified_sessions from service_role;
+grant select on fv_first_verse_private.verified_sessions to service_role;
 
 -- Call only from a trusted provider reconciler, after verifying both boundaries,
 -- broadcast state, the app-owned role and eligible engagement ledger entries.

@@ -1,7 +1,7 @@
 name: First Verse #187 isolated verified evidence
 on:
   push:
-    branches: [feature/first-verse-187-evidence-dec14, integration/first-verse-187-settings-qa-dec14]
+    branches: [feature/first-verse-187-evidence-dec14, integration/first-verse-187-settings-qa-dec14, hardening/first-verse-187-receipt-privileges-dec14]
 permissions:
   contents: read
 jobs:
