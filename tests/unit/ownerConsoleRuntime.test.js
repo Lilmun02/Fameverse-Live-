@@ -160,6 +160,18 @@ describe('Owner Command Center protected operations',()=>{
     expect(r.code).toBe(400)
     expect(mocks.rpc).not.toHaveBeenCalled()
   })
+  it.each(['approve_payout','hold_payout','reject_payout'])('routes %s to audited review',async operation=>{
+    vi.stubEnv('FAMEVERSE_OWNER_COMMANDS_ENABLED','verified-v1')
+    vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY','test-only-internal-key')
+    const targetId='22222222-2222-4222-8222-222222222222',idempotencyKey='77777777-7777-4777-8777-777777777777'
+    mocks.rpc.mockResolvedValueOnce({data:{applied:true,recorded:true,idempotencyKey,
+      auditId:'99999999-9999-4999-8999-999999999999',operation,targetId},error:null})
+    const r=response()
+    await ownerConsole(request({action:'execute_action',operation,targetId,idempotencyKey,
+      confirmed:true,reason:'Documented verification and bank review.'}),r)
+    expect(r.code).toBe(200)
+    expect(mocks.rpc).toHaveBeenCalledWith('owner_review_creator_payout_v2',expect.objectContaining({p_operation:operation}))
+  })
   it('accepts an active action only when server RPC confirms both application and audit',async()=>{
     vi.stubEnv('FAMEVERSE_OWNER_COMMANDS_ENABLED','verified-v1')
     vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY','test-only-internal-key')
