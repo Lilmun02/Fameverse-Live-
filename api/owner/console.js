@@ -11,7 +11,9 @@ const SUPABASE_URL = 'https://lwasmvzsagowgmiqssph.supabase.co'
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_Zukw53JQ0R_rMuxxC1eeRg_28_QavNC'
 const READ_SECTIONS = new Set(['overview','users','live','moderation','gifts','finance','funding','reports','policy','system','audit','support','badges'])
 const RANKING_REVIEWS = new Set(['exclude_gift_entry','restore_gift_entry','exclude_tap_entry','restore_tap_entry'])
+const PAYOUT_REVIEWS = new Set(['hold_payout','approve_payout','reject_payout'])
 const OPERATIONS = new Set([
+  ...PAYOUT_REVIEWS,
   ...RANKING_REVIEWS,
   'warn','suspend','ban','permanent_ban','unban','kick_live','end_live','mute_live',
   'restrict','restore_access','review_activity','approve_badge','reject_badge',
@@ -21,7 +23,7 @@ const OPERATIONS = new Set([
 const MAX_PAGE = 25
 // Phase-one commands require the protected audit schema and a separately
 // approved server-side activation. Never expose this secret to the browser.
-const AUDITED_COMMANDS = new Set([...RANKING_REVIEWS,'approve_badge','reject_badge','review_support','resolve_support'])
+const AUDITED_COMMANDS = new Set([...PAYOUT_REVIEWS,...RANKING_REVIEWS,'approve_badge','reject_badge','review_support','resolve_support'])
 const ownerWritesActive = () =>
   process.env.FAMEVERSE_OWNER_COMMANDS_ENABLED === 'verified-v1' &&
   Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY)
@@ -336,7 +338,9 @@ export default async function ownerConsole(req, res) {
       const server = commandServer()
       // This SQL RPC has no authenticated-client EXECUTE permission. The
       // protected Vercel gateway supplies the verified actor identity.
-      const {data:result,error:writeError} = await server.rpc(RANKING_REVIEWS.has(body.operation) ? 'owner_apply_ranking_review_v1' : 'owner_apply_control_v1',{
+      const command = PAYOUT_REVIEWS.has(body.operation) ? 'owner_review_creator_payout_v2' :
+        RANKING_REVIEWS.has(body.operation) ? 'owner_apply_ranking_review_v1' : 'owner_apply_control_v1'
+      const {data:result,error:writeError} = await server.rpc(command,{
         p_actor_user_id:auth.user.id,
         p_idempotency_key:body.idempotencyKey,
         p_operation:body.operation,

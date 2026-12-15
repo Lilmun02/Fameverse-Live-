@@ -19,7 +19,7 @@ const ACTIONS = {
   live: [['kick_live','Kick from live'],['end_live','End broadcast'],['mute_live','Mute participant'],['restrict','Restrict live access']],
   moderation: [['warn','Warn'],['suspend','Suspend'],['ban','Ban'],['permanent_ban','Permanent ban'],['unban','Unban'],['restrict','Restrict'],['restore_access','Remove restriction'],['review_fraud','Fraud review']],
   gifts: [['review_fraud','Review suspicious gift activity'],['grant_test_coins','Prepare QA coin grant']],
-  finance: [['hold_payout','Hold payout for review'],['release_payout','Review payout release'],['review_fraud','Review chargeback or gifting']],
+  finance: [['hold_payout','Hold payout for review'],['approve_payout','Approve withdrawal'],['reject_payout','Reject withdrawal'],['review_fraud','Review chargeback or gifting']],
   funding: [['allocate_reserve','Prepare reserve allocation']],
   badges: [['approve_badge','Approve badge'],['reject_badge','Reject badge']],
   reports: [['exclude_gift_entry','Disqualify gift event'],['restore_gift_entry','Restore gift event'],['exclude_tap_entry','Disqualify FameTap batch'],['restore_tap_entry','Restore FameTap batch']],
@@ -27,8 +27,8 @@ const ACTIONS = {
   policy: [['publish_notice','Prepare policy/update notice'],['restrict','Review policy restriction']],
   system: [['system_maintenance','Prepare maintenance notice'],['staff_permission','Review staff permissions']],
 }
-const NEEDS_ID = new Set([...ACTIONS.reports.map(([key])=>key),'warn','suspend','ban','permanent_ban','unban','restrict','restore_access','review_activity','kick_live','end_live','mute_live','review_fraud','grant_test_coins','hold_payout','release_payout','approve_badge','reject_badge','review_support','staff_permission','resolve_support'])
-const EXECUTABLE_ACTIONS = new Set([...ACTIONS.reports.map(([key])=>key),'approve_badge','reject_badge','review_support','resolve_support'])
+const NEEDS_ID = new Set([...ACTIONS.reports.map(([key])=>key),'warn','suspend','ban','permanent_ban','unban','restrict','restore_access','review_activity','kick_live','end_live','mute_live','review_fraud','grant_test_coins','hold_payout','approve_payout','reject_payout','approve_badge','reject_badge','review_support','staff_permission','resolve_support'])
+const EXECUTABLE_ACTIONS = new Set(['hold_payout','approve_payout','reject_payout',...ACTIONS.reports.map(([key])=>key),'approve_badge','reject_badge','review_support','resolve_support'])
 function money(v) {
   return v == null || !Number.isFinite(Number(v)) ? 'Unavailable' :
     new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(Number(v) / 100)
@@ -55,7 +55,7 @@ function Row({ item, section, onChoose, executable }) {
   const actions = ['gifts','policy','reports'].includes(section) ? [] : (ACTIONS[section] || []).filter(([key]) => executable.includes(key))
   const targetFor = (operation) => section === 'live'
     ? (operation === 'end_live' ? item.id : item.host_user_id || '')
-    : section === 'finance' ? (['hold_payout','release_payout'].includes(operation)
+    : section === 'finance' ? (['hold_payout','approve_payout','reject_payout'].includes(operation)
       ? item.payout_id || item.id : item.user_id || item.creator_user_id || '')
     : section === 'badges' ? item.user_id : id
   const targetIds = Object.fromEntries(actions.map(([operation]) => [operation,targetFor(operation)]))
@@ -367,7 +367,7 @@ export default function OwnerConsoleWorkspace({ actorId, token, overview, onLock
     if (section === 'system' && !Array.isArray(v.items)) return <Notice kind="warning">Release state records unavailable.</Notice>
     const items=Array.isArray(v.items) ? v.items : []
     return <>
-      {section === 'finance' && <Notice kind="warning">Creator payouts remain paused. This panel can view pending requests; payout actions require a separately approved backend.</Notice>}
+      {section === 'finance' && <Notice kind="warning">Review standard creator requests here. Approval records a decision. Settlement requires a verified Stripe bank payout.</Notice>}
       {section === 'badges' && <Notice kind="warning">This is the existing creator verification queue. Imported badge requests and screenshot evidence require a separate case intake before approval is possible.</Notice>}
       {section === 'moderation' && <Notice>High-impact actions require case evidence, human review, notice and an appeal route. A refund or chargeback alone is not proof of fraud.</Notice>}
       {section === 'finance' && <div className="fv-oc-metrics">
