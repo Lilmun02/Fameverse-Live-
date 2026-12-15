@@ -83,5 +83,10 @@
     "api/owner/page.js": {
       "includeFiles": "dist/index.html"
     }
+  },
+  "git": {
+    "deploymentEnabled": {
+      "feature/handoff-admin-payout-review-dec14": false
+    }
   }
 }
