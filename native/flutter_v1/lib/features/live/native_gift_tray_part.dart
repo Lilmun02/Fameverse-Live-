@@ -26,50 +26,29 @@ class NativeGiftTray extends StatefulWidget {
 
 class _NativeGiftTrayState extends State<NativeGiftTray> {
   static const _categories = <(String, String)>[
-    ('trending', 'Trending'),
-    ('support', 'Support'),
-    ('fun', 'Fun'),
-    ('luxury', 'Luxury'),
-    ('fameverse', 'Fameverse'),
+    ('bronze', 'Bronze'),
+    ('silver', 'Silver'),
+    ('gold', 'Gold'),
+    ('platinum', 'Platinum'),
   ];
 
-  static const _trendingIds = <String>{
-    'rose',
-    'heart',
-    'fire',
-    'star',
-    'planet',
-    'galaxy',
-    'welcome-to-fameverse',
-    'fame-burst',
-  };
-
-  String _category = 'trending';
+  String _category = 'bronze';
   String _selectedId = 'rose';
   bool _sending = false;
   bool _refilling = false;
   late int _coins;
 
   bool _matchesCategory(FvGiftDefinition gift, String category) {
+    final cost = gift.cost;
     switch (category) {
-      case 'trending':
-        return _trendingIds.contains(gift.id);
-      case 'support':
-        return gift.cost <= 10;
-      case 'fun':
-        return const <String>{
-          'reactions',
-          'snacks',
-          'flowers',
-          'celebrate',
-          'creator',
-          'sports',
-          'animals',
-        }.contains(gift.category);
-      case 'luxury':
-        return gift.cost >= 40 && gift.cost < 1000;
-      case 'fameverse':
-        return gift.category == 'fameverse';
+      case 'bronze':
+        return cost >= 1 && cost < 100;
+      case 'silver':
+        return cost >= 100 && cost < 1000;
+      case 'gold':
+        return cost >= 1000 && cost < 10000;
+      case 'platinum':
+        return cost >= 10000;
       default:
         return false;
     }
@@ -80,7 +59,9 @@ class _NativeGiftTrayState extends State<NativeGiftTray> {
 
   FvGiftDefinition get _selected {
     final selected = fvGiftById(_selectedId);
-    if (selected != null) return selected;
+    if (selected != null && _matchesCategory(selected, _category)) {
+      return selected;
+    }
     final visible = _visible;
     return visible.isNotEmpty ? visible.first : fvGiftCatalog.first;
   }
@@ -101,7 +82,7 @@ class _NativeGiftTrayState extends State<NativeGiftTray> {
 
   Future<void> _send(int quantity) async {
     final send = widget.onSend;
-    if (_sending || send == null) return;
+    if (_sending || send == null || _visible.isEmpty) return;
     final gift = _selected;
     setState(() => _sending = true);
     final sent = await send(gift, quantity);
@@ -125,7 +106,7 @@ class _NativeGiftTrayState extends State<NativeGiftTray> {
   }
 
   Future<void> _customAmount() async {
-    if (widget.onSend == null) return;
+    if (widget.onSend == null || _visible.isEmpty) return;
     var quantity = 1;
     final accepted = await showModalBottomSheet<int>(
       context: context,
@@ -380,31 +361,34 @@ class _NativeGiftTrayState extends State<NativeGiftTray> {
                 },
               ),
             ),
-            Row(
-              children: [
-                NativeGiftTrayVisual(gift: _selected, size: 38),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    _selected.label,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.w900),
-                  ),
-                ),
-                if (widget.onSend != null)
-                  TextButton(
-                    onPressed: _sending ? null : _customAmount,
-                    child: const Text('Custom'),
-                  ),
-                if (widget.onSend != null)
-                  FilledButton(
-                    onPressed: _sending ? null : () => _send(1),
+            if (_visible.isEmpty)
+              const Text('No gifts available in this category.')
+            else
+              Row(
+                children: [
+                  NativeGiftTrayVisual(gift: _selected, size: 38),
+                  const SizedBox(width: 8),
+                  Expanded(
                     child: Text(
-                      _sending ? 'Sending…' : 'Send · 🪙 ${_selected.cost}',
+                      _selected.label,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.w900),
                     ),
                   ),
-              ],
-            ),
+                  if (widget.onSend != null)
+                    TextButton(
+                      onPressed: _sending ? null : _customAmount,
+                      child: const Text('Custom'),
+                    ),
+                  if (widget.onSend != null)
+                    FilledButton(
+                      onPressed: _sending ? null : () => _send(1),
+                      child: Text(
+                        _sending ? 'Sending…' : 'Send · 🪙 ${_selected.cost}',
+                      ),
+                    ),
+                ],
+              ),
             const SizedBox(height: 6),
             if (widget.onSend == null)
               const Text('Browse gifts while hosting.')
