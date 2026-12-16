@@ -1,0 +1,15 @@
+name: Gift tray acceptance fixtures (no deployment)
+on:
+  push:
+    branches: [qa/gift-tray-acceptance-dec16]
+permissions:
+  contents: read
+jobs:
+  fixtures:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --test tests/gift-qa/tray-contract.test.mjs
