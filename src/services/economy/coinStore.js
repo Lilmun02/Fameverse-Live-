@@ -1,18 +1,26 @@
 import { supabase } from '../supabase.js'
+import { nonnegativeInteger } from './walletSummary.js'
 
 // Native parity: FameCoinStoreScreen Stripe path (Build 48). Uses the existing
 // authorized `stripe-checkout-session` function unchanged. Coins are credited
 // only by the signed server webhook, never by this client.
 export function normalizeStripePacks(raw) {
-  const list = Array.isArray(raw) ? raw : []
-  return list.map((row) => ({
-    id: String(row?.id || ''),
-    label: String(row?.label || ''),
-    coins: Math.trunc(Number(row?.coins) || 0),
-    priceCents: Math.trunc(Number(row?.price_cents) || 0),
-    currency: String(row?.currency || 'USD').toUpperCase(),
-  })).filter((pack) => pack.id && pack.coins > 0 && pack.priceCents > 0)
-    .map((pack) => ({ ...pack, label: pack.label || `${pack.coins.toLocaleString()} Fame Coins` }))
+  if (!Array.isArray(raw)) throw Error('Invalid coin pack catalog')
+  const seen = new Set()
+  return raw.map(row => {
+    const id = row?.id
+    const coins = nonnegativeInteger(row?.coins)
+    const priceCents = nonnegativeInteger(row?.price_cents)
+    const currency = typeof row?.currency === 'string' ? row.currency.toUpperCase() : ''
+    if (typeof id !== 'string' || !id.trim() || id !== id.trim() || seen.has(id) ||
+        coins === null || coins === 0 || priceCents === null || priceCents === 0 ||
+        currency !== 'USD') {
+      throw Error('Invalid coin pack catalog')
+    }
+    seen.add(id)
+    const label = typeof row.label === 'string' && row.label.trim() ? row.label : `${coins.toLocaleString()} Fame Coins`
+    return { id, label, coins, priceCents, currency }
+  })
 }
 
 export function formatPackPrice(pack) {
@@ -39,6 +47,7 @@ export async function createStripeCheckout(packId) {
   const url = String(data.checkout_url || '')
   let parsed = null
   try { parsed = new URL(url) } catch { parsed = null }
-  if (!parsed || parsed.protocol !== 'https:') throw Error('invalid-stripe-checkout-url')
+  if (!parsed || parsed.protocol !== 'https:' || parsed.hostname !== 'checkout.stripe.com' ||
+      parsed.username || parsed.password || parsed.port) throw Error('invalid-stripe-checkout-url')
   return parsed.toString()
 }
