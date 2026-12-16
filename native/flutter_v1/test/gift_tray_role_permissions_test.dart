@@ -46,4 +46,40 @@ void main() {
     expect(find.text('Browse gifts while hosting.'), findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());
   });
+
+  testWidgets('uses four price tiers and cannot send from an empty tier', (
+    tester,
+  ) async {
+    var sends = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: NativeGiftTray(
+            coins: 100,
+            canRefill: false,
+            onSend: (gift, quantity) async {
+              sends++;
+              return false;
+            },
+            onRefill: () async => throw StateError('Refill is not allowed'),
+          ),
+        ),
+      ),
+    );
+    expect(find.text('Bronze'), findsOneWidget);
+    expect(find.text('Silver'), findsOneWidget);
+    expect(find.text('Gold'), findsOneWidget);
+    expect(find.text('Platinum'), findsOneWidget);
+    expect(find.text('Trending'), findsNothing);
+    await tester.tap(find.byKey(const Key('gift-category-platinum')));
+    await tester.pump();
+    expect(find.text('No gifts available in this category.'), findsOneWidget);
+    expect(find.textContaining('Send ·'), findsNothing);
+    expect(find.text('Custom'), findsNothing);
+    expect(sends, 0);
+    await tester.tap(find.byKey(const Key('gift-category-bronze')));
+    await tester.pump();
+    expect(find.textContaining('Send ·'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 }
