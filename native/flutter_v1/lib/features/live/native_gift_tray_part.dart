@@ -395,17 +395,13 @@ class _NativeGiftTrayState extends State<NativeGiftTray> {
             else
               Row(
                 children: [
-                  const Text(
-                    'Fame Coin balance',
-                    style: TextStyle(color: Color(0xFFAFA4B6), fontSize: 12),
-                  ),
-                  const Spacer(),
                   if (widget.onBuyCoins != null)
                     TextButton(
                       key: const Key('gift-tray-buy-coins'),
                       onPressed: _sending ? null : widget.onBuyCoins,
-                      child: const Text('Buy coins'),
+                      child: const Text('Recharge'),
                     ),
+                  const Spacer(),
                   if (widget.onExchange != null)
                     TextButton(
                       key: const Key('gift-tray-coin-exchange'),
