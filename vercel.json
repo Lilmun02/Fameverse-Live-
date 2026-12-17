@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "git": { "deploymentEnabled": { "fix/settings-coin-catalog-fixtures-dec17": false } },
   "framework": "vite",
   "buildCommand": "npm run build && if [ \"$VERCEL_ENV\" = production ]; then npm run check:release-physical; fi",
   "outputDirectory": "dist",

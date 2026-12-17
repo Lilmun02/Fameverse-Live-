@@ -18,11 +18,16 @@ describe('live chat native parity', () => {
 })
 
 describe('coin store', () => {
-  it('drops invalid packs and formats prices', () => {
-    const packs = normalizeStripePacks([{ id: 'p1', coins: 500, price_cents: 499 }, { id: '', coins: 1, price_cents: 1 }, { id: 'x', coins: 0, price_cents: 100 }])
+  const valid = { id: 'p1', coins: 500, price_cents: 499, currency: 'usd' }
+  it('formats a verified USD pack', () => {
+    const packs = normalizeStripePacks([valid])
     expect(packs).toHaveLength(1)
     expect(packs[0].label).toBe('500 Fame Coins')
     expect(formatPackPrice(packs[0])).toBe('$4.99')
+  })
+  it('rejects the entire catalog if any pack is invalid or lacks currency', () => {
+    expect(() => normalizeStripePacks([valid, { ...valid, id: 'bad', coins: 0 }])).toThrow('Invalid coin pack catalog')
+    expect(() => normalizeStripePacks([{ ...valid, currency: undefined }])).toThrow('Invalid coin pack catalog')
   })
 })
 
