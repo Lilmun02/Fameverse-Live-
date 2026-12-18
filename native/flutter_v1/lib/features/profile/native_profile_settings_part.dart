@@ -145,6 +145,15 @@ class _Build23SettingsScreenState extends State<_Build23SettingsScreen> {
     super.dispose();
   }
 
+  void _openTopic(SettingsTopic topic) {
+    showSettingsTopic(
+      context,
+      topic,
+      userId: widget.profile.id,
+      onPolicies: widget.onPolicies,
+    );
+  }
+
   void _clearSearch() {
     _controller.clear();
     setState(() => _search = '');
@@ -229,41 +238,41 @@ class _Build23SettingsScreenState extends State<_Build23SettingsScreen> {
           ),
         ),
         (
-          label: 'Account and security',
-          child: const _RowItem(
+          label: 'Account and security sign out other devices',
+          child: _RowItem(
             label: 'Account & security',
-            value: 'Coming soon · Account protection',
+            value: 'Manage signed-in devices',
             icon: Icons.lock_outline_rounded,
-            onTap: null,
+            onTap: () => _openTopic(SettingsTopic.security),
           ),
         ),
         (
           label: 'Privacy',
-          child: const _RowItem(
+          child: _RowItem(
             label: 'Privacy',
-            value: 'Coming soon · Account privacy controls',
+            value: 'App permissions and privacy policy',
             icon: Icons.shield_outlined,
-            onTap: null,
+            onTap: () => _openTopic(SettingsTopic.privacy),
           ),
         ),
       ]),
       _section('PREFERENCES', [
         (
           label: 'Notifications',
-          child: const _RowItem(
+          child: _RowItem(
             label: 'Notifications',
-            value: 'Coming soon · Alert preferences',
+            value: 'Manage alerts on this device',
             icon: Icons.notifications_none_rounded,
-            onTap: null,
+            onTap: () => openDeviceControls(context, notifications: true),
           ),
         ),
         (
-          label: 'Live preferences camera microphone co-host chat',
-          child: const _RowItem(
+          label: 'Live preferences camera microphone permissions',
+          child: _RowItem(
             label: 'Live preferences',
-            value: 'Coming soon · Hosting and chat controls',
+            value: 'Camera and microphone permissions',
             icon: Icons.tune_rounded,
-            onTap: null,
+            onTap: () => _openTopic(SettingsTopic.live),
           ),
         ),
       ]),
@@ -298,12 +307,12 @@ class _Build23SettingsScreenState extends State<_Build23SettingsScreen> {
           ),
         ),
         (
-          label: 'Help and support',
-          child: const _RowItem(
+          label: 'Help and support troubleshooting report',
+          child: _RowItem(
             label: 'Help & support',
-            value: 'Coming soon · Support center',
+            value: 'Troubleshooting and beta feedback',
             icon: Icons.help_outline_rounded,
-            onTap: null,
+            onTap: () => _openTopic(SettingsTopic.help),
           ),
         ),
         (
