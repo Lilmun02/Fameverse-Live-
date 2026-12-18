@@ -6,17 +6,12 @@ import '../lib/features/profile/settings_actions.dart';
 void main() {
   for (final topic in SettingsTopic.values) {
     testWidgets('Open and use ${topic.name}', (tester) async {
-      var policies = 0;
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
             body: Builder(
               builder: (context) => TextButton(
-                onPressed: () => showSettingsTopic(
-                  context,
-                  topic,
-                  onPolicies: () => policies++,
-                ),
+                onPressed: () => showSettingsTopic(context, topic),
                 child: const Text('Open'),
               ),
             ),
@@ -27,9 +22,9 @@ void main() {
       await tester.pumpAndSettle();
       switch (topic) {
         case SettingsTopic.privacy:
-          await tester.tap(find.text('Read privacy policy and terms'));
-          await tester.pumpAndSettle();
-          expect(policies, 1);
+          expect(find.text('Open app permissions'), findsOneWidget);
+          expect(find.textContaining('policy'), findsNothing);
+          expect(find.byIcon(Icons.policy), findsNothing);
         case SettingsTopic.live:
           expect(find.text('Open app permissions'), findsOneWidget);
         case SettingsTopic.help:
