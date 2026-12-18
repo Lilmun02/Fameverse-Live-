@@ -28,7 +28,17 @@ void main() {
     expect(source, contains("_WalletCard(userId: profile.id)"));
     expect(source, contains("onTap: widget.onCreatorStudio"));
     expect(source, contains("onTap: widget.onEdit"));
-    expect(source, contains("onTap: widget.onPolicies"));
+    final settings = File(
+      'lib/features/profile/native_profile_settings_part.dart',
+    ).readAsStringSync();
+    final account = settings.split("_section('ACCOUNT'").last
+        .split("_section('PREFERENCES'").first;
+    expect(account, contains('SettingsTopic.privacy'));
+    expect(account.toLowerCase(), isNot(contains('policy')));
+    expect('widget.onPolicies'.allMatches(settings), hasLength(1));
+    final legal = settings.split("label: 'Safety & legal'").last;
+    expect(legal, contains('Privacy Policy'));
+    expect(legal, contains('onTap: widget.onPolicies'));
     expect(source, contains("_FirstVerseSettingsCard("));
     expect(source, isNot(contains('Coming soon ·')));
     expect(source, isNot(contains('SettingsTopic.security')));
