@@ -8,6 +8,7 @@ import 'profile_recognition_badges.dart';
 import '../../data/fameverse_beta_backend.dart';
 import 'fame_coin_store_screen.dart';
 import 'fv_running_patch_title.dart';
+import 'settings_actions.dart';
 import 'settings_wallet_panels.dart';
 import 'fv_profile_activity.dart';
 import 'fv_profile_highlights.dart';
