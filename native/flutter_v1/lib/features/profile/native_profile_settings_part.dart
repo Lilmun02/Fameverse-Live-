@@ -11,6 +11,18 @@ class _WalletCard extends StatefulWidget {
 class _WalletCardState extends State<_WalletCard> {
   int? _balance;
   bool _loading = true;
+  bool _failed = false;
+
+  @override
+  void didUpdateWidget(_WalletCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.userId != widget.userId) {
+      _balance = null;
+      _load();
+    }
+  }
+
+  int _request = 0;
 
   @override
   void initState() {
@@ -19,30 +31,43 @@ class _WalletCardState extends State<_WalletCard> {
   }
 
   Future<void> _load() async {
-    if (mounted) setState(() => _loading = true);
+    final request = ++_request;
+    setState(() {
+      _loading = true;
+      _failed = false;
+    });
     try {
       final row = await Supabase.instance.client
           .from('beta_coin_wallets')
           .select('balance')
           .eq('user_id', widget.userId)
           .maybeSingle();
-      if (!mounted) return;
+      if (!mounted || request != _request) return;
+      final balance = row?['balance'];
+      if (balance is! num) throw const FormatException();
       setState(() {
-        _balance = (row?['balance'] as num?)?.toInt() ?? 0;
+        _balance = balance.toInt();
         _loading = false;
       });
     } catch (_) {
-      if (mounted) setState(() => _loading = false);
+      if (!mounted || request != _request) return;
+      setState(() {
+        _loading = false;
+        _failed = true;
+      });
     }
   }
 
   Future<void> _openStore() async {
+    final userId = widget.userId;
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
         builder: (_) => FameCoinStoreScreen(
           userId: widget.userId,
           onBalanceChanged: (balance) {
-            if (mounted) setState(() => _balance = balance);
+            if (mounted && widget.userId == userId) {
+              setState(() => _balance = balance);
+            }
           },
         ),
       ),
@@ -52,13 +77,34 @@ class _WalletCardState extends State<_WalletCard> {
 
   @override
   Widget build(BuildContext context) {
-    return _RowItem(
-      label: 'Fame Coins',
-      value: _loading && _balance == null
-          ? 'Loading coin balance…'
-          : '${_balance ?? 0} coins · Balance, purchases and gifting',
-      icon: Icons.toll_rounded,
-      onTap: _loading ? null : _openStore,
+    final balance = _balance;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(22),
+        gradient: const LinearGradient(
+          colors: [Color(0xFF452361), Color(0xFF241732)],
+        ),
+      ),
+      child: Column(
+        children: [
+          _RowItem(
+            label: 'Fame Coins',
+            value: balance == null
+                ? (_loading ? 'Loading coin balance…' : 'Balance unavailable')
+                : '$balance coins · Purchases and gifting',
+            icon: Icons.toll_rounded,
+            onTap: _loading ? null : _openStore,
+          ),
+          if (_failed)
+            TextButton.icon(
+              onPressed: _load,
+              icon: const Icon(Icons.refresh_rounded),
+              label: Text(
+                balance == null ? 'Retry balance' : 'Last known · Retry',
+              ),
+            ),
+        ],
+      ),
     );
   }
 }
@@ -155,6 +201,11 @@ class _Build23SettingsScreenState extends State<_Build23SettingsScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(18, 10, 18, 34),
           children: [
+            const Text(
+              'Settings',
+              style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 14),
             TextField(
               key: const Key('settings-search-field'),
               autocorrect: false,
@@ -192,6 +243,8 @@ class _Build23SettingsScreenState extends State<_Build23SettingsScreen> {
                       ),
                       Text(
                         profile.handle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           color: Color(0xFFAFA0BA),
                           fontSize: 12,
@@ -203,6 +256,22 @@ class _Build23SettingsScreenState extends State<_Build23SettingsScreen> {
               ],
             ),
             const SizedBox(height: 22),
+            _section('CREATOR & WALLET', [
+              (
+                label: 'Fame Coins wallet balance purchases gifts',
+                child: _WalletCard(userId: profile.id),
+              ),
+              (
+                label: 'Creator Studio My Creator Account earnings '
+                    'verification withdrawal payouts',
+                child: _RowItem(
+                  label: isOwner ? 'My Creator Account' : 'Creator Studio',
+                  value: 'Earnings, verification and payouts',
+                  icon: Icons.workspace_premium_outlined,
+                  onTap: widget.onCreatorStudio,
+                ),
+              ),
+            ]),
             _section('ACCOUNT', [
               (
                 label: 'Edit profile name username photo bio',
@@ -229,21 +298,6 @@ class _Build23SettingsScreenState extends State<_Build23SettingsScreen> {
                   value: 'Coming soon · Account privacy controls',
                   icon: Icons.shield_outlined,
                   onTap: null,
-                ),
-              ),
-            ]),
-            _section('CREATOR & WALLET', [
-              (
-                label: 'Fame Coins wallet balance purchases gifts',
-                child: _WalletCard(userId: profile.id),
-              ),
-              (
-                label: 'Creator Studio earnings verification withdrawal',
-                child: _RowItem(
-                  label: isOwner ? 'My Creator Account' : 'Creator Studio',
-                  value: 'Earnings, verification and payouts',
-                  icon: Icons.workspace_premium_outlined,
-                  onTap: widget.onCreatorStudio,
                 ),
               ),
             ]),
