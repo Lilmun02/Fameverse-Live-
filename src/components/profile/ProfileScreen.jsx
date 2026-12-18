@@ -140,7 +140,7 @@ function AccountProfileScreen({
   if (settingsDetail==='policyReview')return <PolicyReview key={session.user.id} userId={session.user.id} onBack={()=>setSettingsDetail(null)} onDecisionVerified={inbox?.refresh}/>
   if (settingsDetail==='notifications') return <NotificationSettings onBack={()=>setSettingsDetail(null)} onOpenInbox={()=>setTab('inbox')}/>
   if (settingsDetail==='livePreferences') return <LivePreferences key={session.user.id} userId={session.user.id} onSaved={liveSetup?.applySaved} onBack={()=>setSettingsDetail(null)}/>
-  if (settingsDetail==='wallet') return <WalletOverview key={session.user.id} userId={session.user.id} onBack={()=>setSettingsDetail(null)} onNavigate={next=>{setReturnToWallet(true);setSettingsDetail(next)}}/>
+  if (settingsDetail==='wallet') return <WalletOverview isOwner={isOwner} key={session.user.id} userId={session.user.id} onBack={()=>setSettingsDetail(null)} onNavigate={next=>{setReturnToWallet(true);setSettingsDetail(next)}}/>
   if (settingsDetail==='coinStore') return <CoinStore key={session.user.id} userId={session.user.id} backLabel={returnToWallet?'Back to Wallet':'Back to Settings'} onBack={()=>{setSettingsDetail(returnToWallet?'wallet':null);setReturnToWallet(false)}}/>
   if (['giftEarnings','giftPurchases','giftTransactions'].includes(settingsDetail)) return <WalletHistory key={session.user.id+settingsDetail} userId={session.user.id} type={settingsDetail} onBack={()=>setSettingsDetail(null)}/> 
   if (settingsDetail==='firstVerse') return <FirstVerse userId={session.user.id} isOwner={isOwner} onBack={()=>setSettingsDetail(null)} onReviewPolicy={()=>setSettingsDetail('policyReview')}/>

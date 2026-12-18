@@ -1,10 +1,11 @@
+import OwnerPilot from './OwnerPilot.jsx'
 import SettingsPage from './SettingsPage.jsx'
 import {useEffect,useState} from 'react'
 import {loadWalletOverview} from '../../services/economy/walletOverview.js'
 
 const coins = n => n === null ? 'Unavailable' : n.toLocaleString('en-US')
 const money = n => n === null ? 'Unavailable' : new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n/100)
-export default function WalletOverview({userId,onBack,onNavigate}) {
+export default function WalletOverview({userId,onBack,onNavigate,isOwner}) {
   const [result,setResult]=useState(null)
   const [refresh,setRefresh]=useState(0)
   useEffect(()=>{
@@ -28,6 +29,7 @@ export default function WalletOverview({userId,onBack,onNavigate}) {
       <strong data-testid="wallet-total">{value('total',coins)}</strong>
       <button type="button" className="fv-settings-primary" onClick={()=>onNavigate('coinStore')}>Recharge</button>
     </section>
+    {isOwner && <OwnerPilot key={userId} userId={userId}/>}
     <div className="fv-settings-data-group">
       <div><span>Purchased coins</span><strong data-testid="wallet-purchased">{value('purchased',coins)}</strong></div>
       <div><span>Earnings</span><strong data-testid="wallet-earnings">{value('earnings',money)}</strong></div>
