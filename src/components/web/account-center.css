@@ -31,3 +31,7 @@ html.fv-web-mode:has(.fv-account-center) {padding:0;border:0;border-radius:0;let
   .fv-account-content .fv-web-funds > h2 {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
   .fv-account-center .fv-wallet-balance:first-child > strong {font-size:32px}
 }
+.fv-account-center > header {display:flex;align-items:center;justify-content:space-between}
+.fv-account-center .fv-support-launcher {position:static;flex-direction:row;gap:6px;width:auto;min-height:44px;padding:0 12px;background:#ffffff08;border:1px solid #ffffff26;border-radius:16px;box-shadow:none}
+.fv-account-center .fv-support-launcher span {font-size:13px}
+.fv-account-center .fv-support-launcher svg {width:18px}

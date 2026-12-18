@@ -1,3 +1,4 @@
+import WebSupportMessenger from './WebSupportMessenger.jsx'
 import './account-center.css'
 import { useState } from 'react'
 import { supabase } from '../../services/supabase.js'
@@ -42,7 +43,7 @@ function AccountSettings({ account }) {
   if (account.profile && account.profile.id !== user?.id) return <p role="status">Loading account…</p>
   const name = account.profile?.display_name || account.profile?.username || 'Fameverse member'
   return <div className="fv-settings-page fv-account-center">
-    <header><h1>Settings</h1></header>
+    <header><h1>Settings</h1><WebSupportMessenger userId={user.id}/></header>
     <div className="fv-account-columns">
       <div className="fv-account-sidebar">
         <div className="fv-web-identity">

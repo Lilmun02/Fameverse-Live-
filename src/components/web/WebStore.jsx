@@ -317,7 +317,7 @@ export default function WebStore() {
           )}
         </div>
       </div>
-      <WebSupportMessenger userId={account.session?.user?.id || null} onSignIn={() => setAuthOpen(true)} />
+      {!settingsOpen && <WebSupportMessenger userId={account.session?.user?.id || null} onSignIn={() => setAuthOpen(true)} />}
       {toast && <div className="fv-web-toast" role="status">{toast}</div>}
     </main>
   )
