@@ -1,4 +1,7 @@
 import React, { useEffect, useRef, useState, useMemo } from 'react';
+import {legalPages} from './settings-legal.js';
+import {EditProfile} from './native-profile.jsx';
+import './settings-wallet.css';
 import {USWithdrawal} from './us-withdrawal.jsx';
 import {payoutAction} from './us-payout-client.mjs';
 import {createAlertPreferences} from './alert-preferences.mjs';
@@ -67,36 +70,163 @@ function NotificationSettings({client,user}){
     {error&&<p role="alert">{error}</p>}
   </section>;
 }
-function SettingsIdentity({data,user}){
+function SettingsIdentity({data,user,onEdit}){
   const [profile,setProfile]=useState(null);
   useEffect(()=>{const controller=new AbortController();data.profile(user.id,controller.signal).then(value=>{if(!controller.signal.aborted&&value?.id===user.id)setProfile(value);},()=>{});return()=>controller.abort();},[data,user.id]);
-  return profile&&<div className="fv-settings-identity"><span className="community-avatar">{profile.avatar?<img src={profile.avatar} alt=""/>:profile.name.slice(0,1).toUpperCase()}</span><div><strong>{profile.name}</strong><small>{profile.username?'@'+profile.username:''}</small></div></div>;
+  return profile&&<button type="button" onClick={onEdit} className="fv-settings-identity"><span className="community-avatar">{profile.avatar?<img src={profile.avatar} alt=""/>:profile.name.slice(0,1).toUpperCase()}</span><div><strong>{profile.name}</strong><small>{profile.username?'@'+profile.username:''}</small></div><span aria-hidden="true">✎</span></button>;
 }
-const settingsRows=[
-  {key:'account',label:'Account & security',description:'Signed-in email and sign out',icon:'lock',section:'ACCOUNT'},
-  {key:'notifications',label:'Notifications',description:'Optional system alerts',icon:'bell',section:'PREFERENCES'},
-  {key:'legal',label:'Safety & legal',description:'Terms, privacy, community and creator rules',icon:'shield',section:'SAFETY & ACCOUNT'}
+
+
+function ProfileEditor({data,user,close}){
+  const load=useMemo(()=>async signal=>{
+    const [profile,policy]=await Promise.all([data.profile(user.id,signal),data.policy(signal)]);
+    if(profile?.id!==user.id)throw Error();
+    return {profile,policy};
+  },[data,user.id]);
+  const [state,retry]=useSection(load);
+  const request=useRef(null);
+  const [error,setError]=useState(false);
+  const [busy,setBusy]=useState(false);
+  useEffect(()=>()=>request.current?.abort(),[]);
+  async function save(fields){
+    if(request.current)return;
+    const c=new AbortController();
+    request.current=c;setBusy(true);setError(false);
+    try{
+      await data.saveProfile(fields,c.signal);
+      if(!c.signal.aborted)close();
+    }catch{if(!c.signal.aborted)setError(true);}
+    finally{request.current=null;if(!c.signal.aborted)setBusy(false);}
+  }
+  return <SectionResult state={state} retry={retry}>{({profile,policy})=>
+    policy!=='accepted'?<p>Current policy acceptance is required to edit your profile.</p>:
+    <>{error&&<p role="alert">Unable to save. Check the details and try again.</p>}
+    <EditProfile profile={profile} busy={busy} onCancel={close} onSave={save}/></>
+  }</SectionResult>;
+}
+
+function Permissions({live}){
+  const [revision,refresh]=useState(0);
+  const [status,setStatus]=useState({});
+  useEffect(()=>{
+    let active=true;
+    const watches=[];
+    for(const name of ['camera','microphone']){
+      Promise.resolve().then(()=>navigator.permissions.query({name})).then(result=>{
+        if(!active)return;
+        const update=()=>setStatus(s=>({...s,[name]:result.state}));
+        update();result.addEventListener('change',update);
+        watches.push(()=>result.removeEventListener('change',update));
+      }).catch(()=>{if(active)setStatus(s=>({...s,[name]:'Check browser settings'}));});
+    }
+    return ()=>{active=false;watches.forEach(stop=>stop());};
+  },[revision]);
+  return <section>
+    <p>{live?'Check camera and microphone access before going live.':'Your browser controls access to your camera and microphone. You choose which photos to share in the photo picker.'}</p>
+    {['camera','microphone'].map(k=><p className="community-message" key={k}>{k==='camera'?'Camera':'Microphone'} · {status[k]||'Checking…'}</p>)}
+    <p>To change access, open site settings in your browser or app permissions in your phone settings. Return here and refresh.</p>
+    <button onClick={()=>{setStatus({});refresh(n=>n+1);}}>Refresh permissions</button>
+  </section>;
+}
+
+function useBalances(client,user){
+  const load=useMemo(()=>async signal=>{
+    const session=async()=>{
+      const {data,error}=await client.auth.getSession();
+      if(error||signal.aborted||data.session?.user?.id!==user.id||!data.session.access_token)throw Error();
+      return data.session.access_token;
+    };
+    const token=await session();
+    const [coins,earnings,payout]=await Promise.allSettled([
+      client.from('beta_coin_wallets').select('balance').eq('user_id',user.id).maybeSingle().abortSignal(signal),
+      client.rpc('get_creator_payout_summary').abortSignal(signal),
+      payoutAction(client,user.id,{action:'status'},signal)
+    ]);
+    if(await session()!==token)throw Error();
+    const balance=coins.value?.error?null:coins.value?.data?.balance;
+    const summary=earnings.value?.error?null:earnings.value?.data;
+    const cents=(Array.isArray(summary)?summary[0]:summary)?.withdrawable_cents;
+    return {
+      coins:Number.isSafeInteger(balance)?balance.toLocaleString('en-US')+' coins':null,
+      earnings:Number.isSafeInteger(cents)?(cents/100).toLocaleString('en-US',{style:'currency',currency:'USD'}):null,
+      pilot:payout.value?.enabled===true
+    };
+  },[client,user.id]);
+  return useSection(load);
+}
+
+const rows=[
+  ['coins','Fame Coins','Coin balance for gifting','CREATOR & WALLET','M15 5a8 8 0 1 0 0 14 M22 12a6 6 0 1 1-12 0 6 6 0 1 1 12 0'],
+  ['earnings','Earnings','Withdrawable balance','CREATOR & WALLET','M20 7H4V5l14-3v5M4 7v13h16V7m0 5h-6v4h6'],
+  ['edit','Edit profile','Name, username and bio','ACCOUNT','M4 20l5-1L21 7l-4-4L5 15zM14 6l4 4'],
+  ['privacy','Privacy','Photo, camera and microphone access','ACCOUNT','M12 3 20 6v6c0 5-8 9-8 9s-8-4-8-9V6z'],
+  ['notifications','Notifications','Optional system alerts','PREFERENCES','M5 17h14l-2-3V9a5 5 0 0 0-10 0v5z M10 20h4'],
+  ['live','Live preferences','Camera and microphone permissions','PREFERENCES','M4 6h16M4 12h16M4 18h16M8 4v4M16 10v4M10 16v4'],
+  ['legal','Safety & legal','Privacy Policy, terms and community rules','SAFETY & ACCOUNT','M12 3 20 6v6c0 5-8 9-8 9s-8-4-8-9V6z M9 11l2 2 4-4'],
+  ['help','Help & support','Troubleshooting and beta feedback','SAFETY & ACCOUNT','M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M9 9a3 3 0 1 1 4 3l-1 2 M12 17h.1'],
+  ['account','Sign out','Signed-in email and local sign-out','SAFETY & ACCOUNT','M10 4H4v16h6M9 12h12m-5-5 5 5-5 5']
 ];
-function SettingsIcon({name}){
-  return <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{name==='lock'?<><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></>:name==='bell'?<><path d="M5 17h14l-2-3V9a5 5 0 0 0-10 0v5z"/><path d="M10 20h4"/></>:name==='shield'?<path d="M12 3 20 6v6c0 5-8 9-8 9s-8-4-8-9V6z"/>:<><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="10" cy="18" r="2"/></>}</svg>;
+
+export function NativeSettings(props){
+  return <SettingsHome key={props.user.id} {...props}/>;
 }
-export function NativeSettings({ data, client, user, onBack }) {
+function SettingsHome({data,client,user,onBack}){
   const [page,setPage]=useState('');
   const [query,setQuery]=useState('');
-  const [pilot,setPilot]=useState(false);
-  useEffect(()=>{const controller=new AbortController();payoutAction(client,user.id,{action:'status'},controller.signal).then(value=>{if(!controller.signal.aborted)setPilot(value.enabled===true);},()=>{});return()=>controller.abort();},[client,user.id]);
-  const entries=pilot?[...settingsRows,{key:'payout',label:'Withdrawals',description:'Connect your bank and withdraw earnings',icon:'sliders',section:'ACCOUNT'}]:settingsRows;
+  const [state,retry]=useBalances(client,user);
+  const pilot=state.value?.pilot===true;
+  const close=()=>setPage('');
   const needle=query.trim().toLowerCase();
-  return <>
-    <button className="community-back" onClick={()=>page?setPage(''):onBack()}>‹ {page?'Settings':'Profile'}</button>
-    <h1>{entries.find(row=>row.key===page)?.label||'Settings'}</h1>
-    {page==='payout'&&pilot?<USWithdrawal client={client} user={user}/>:page==='account'?<AccountSecurity client={client} user={user}/>:page==='legal'?<SafetyLegal data={data}/>:page==='notifications'?<NotificationSettings client={client} user={user}/>:<>
-      <label className="fv-settings-search"><input aria-label="Search settings" type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search settings"/></label>
-      <SettingsIdentity data={data} user={user}/>
-      {['ACCOUNT','PREFERENCES','SAFETY & ACCOUNT'].map(section=>{
-        const rows=entries.filter(row=>row.section===section&&[row.label,row.description,section].some(value=>value.toLowerCase().includes(needle)));
-        return rows.length>0&&<section key={section} className="fv-settings-section"><h2>{section}</h2><div className="native-settings-group">{rows.map(row=><button key={row.key} onClick={()=>setPage(row.key)}><SettingsIcon name={row.icon}/><span className="fv-settings-row-text"><strong>{row.label}</strong><small>{row.description}</small></span><span aria-hidden="true">›</span></button>)}</div></section>;
-      })}
+  const visible=rows.filter(([key,label,detail,group])=>
+    [label,detail,group,key==='earnings'&&pilot?'withdrawals bank':''].some(v=>v.toLowerCase().includes(needle)));
+  const title=page==='payout'?'Withdrawals':rows.find(r=>r[0]===page)?.[1]||'Settings';
+  useEffect(()=>{window.scrollTo(0,0);},[page]);
+  const money=key=>state.loading?'Loading…':state.value?.[key]??'Unavailable';
+  return <div className="pw-settings">
+    <button className="community-back" onClick={()=>page==='payout'?(retry(),setPage('earnings')):page?close():onBack()}>‹ {page==='payout'?'Earnings':page?'Settings':'Profile'}</button>
+    <h1>{title}</h1>
+    {page==='payout'&&pilot&&<USWithdrawal client={client} user={user}/>}
+    {page==='account'&&<AccountSecurity client={client} user={user}/>}
+    {page==='notifications'&&<NotificationSettings client={client} user={user}/>}
+    {page==='edit'&&<ProfileEditor data={data} user={user} close={close}/>}
+    {['privacy','live'].includes(page)&&<Permissions live={page==='live'}/>}
+    {page==='legal'&&<>
+      <SafetyLegal data={data}/>
+      {Object.values(legalPages).map(item=><details key={item.title}>
+        <summary>{item.eyebrow}</summary><p>{item.intro}</p>
+        {item.sections.map(([name,body])=><div key={name}><h3>{name}</h3><p>{body}</p></div>)}
+      </details>)}
     </>}
-  </>;
+    {page==='help'&&<>
+      <details><summary>My balance is unavailable</summary><p>Check your connection and refresh your balance before retrying a purchase.</p>
+      <button onClick={()=>{retry();setPage('coins');}}>Check balance</button></details>
+      <details><summary>Camera or microphone issues</summary><button onClick={()=>setPage('live')}>Check permissions</button></details>
+      <details><summary>Beta feedback</summary><p>Copy this template into your beta feedback channel. Leave out passwords and banking details.</p>
+      <textarea aria-label="Feedback template" rows={5} defaultValue={'Device and browser:\nSteps:\nExpected:\nWhat happened:'} onFocus={e=>e.target.select()}/></details>
+    </>}
+    {['earnings','coins'].includes(page)&&<section className="pw-detail">
+      <p>{rows.find(r=>r[0]===page)[2]}</p><h2 role="status">{money(page)}</h2>
+      {page==='coins'&&<p>Fame Coins are separate from creator earnings.</p>}
+      {page==='earnings'&&pilot&&<button onClick={()=>setPage('payout')}>Withdrawals</button>}
+      <button disabled={state.loading} onClick={retry}>Refresh balance</button>
+    </section>}
+    {!page&&<>
+      <label className="fv-settings-search"><input type="search" aria-label="Search settings" placeholder="Search settings" value={query} onChange={e=>setQuery(e.target.value)}/></label>
+      {!needle&&<SettingsIdentity data={data} user={user} onEdit={()=>setPage('edit')}/>}
+      {!visible.length&&<p>No matching settings. <button onClick={()=>setQuery('')}>Clear search</button></p>}
+      {[...new Set(visible.map(row=>row[3]))].map(group=>
+        <section key={group} className="fv-settings-section"><h2>{group}</h2>
+          <div className="native-settings-group">
+            {visible.filter(row=>row[3]===group).map(([key,label,detail,,path])=>
+              <button key={key} className={'pw-'+key} onClick={()=>setPage(key)}>
+                <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={path}/></svg>
+                <span className="fv-settings-row-text"><strong>{label}</strong>
+                  {['coins','earnings'].includes(key)&&<b>{money(key)}</b>}
+                  <small>{key==='earnings'&&pilot?'Withdrawable balance · Withdrawals':detail}</small>
+                </span><span aria-hidden="true">›</span>
+              </button>)}
+          </div>
+        </section>)}
+    </>}
+  </div>;
 }
