@@ -41,6 +41,8 @@ self.addEventListener('activate', (event) => {
       try {
         const url = new URL(client.url)
         if (url.origin !== self.location.origin) continue
+        // A second navigation can discard the one-use recovery fragment before the form mounts.
+        if (url.pathname === "/reset-password") continue
 
         if (url.searchParams.get(MIGRATION_PARAM) !== MIGRATION_ID) {
           url.searchParams.set(MIGRATION_PARAM, MIGRATION_ID)
