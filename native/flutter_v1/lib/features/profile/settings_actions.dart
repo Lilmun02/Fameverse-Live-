@@ -41,11 +41,7 @@ Future<void> _copyReport(BuildContext context) async {
   }
 }
 
-Future<void> showSettingsTopic(
-  BuildContext context,
-  SettingsTopic topic, {
-  required VoidCallback onPolicies,
-}) async {
+Future<void> showSettingsTopic(BuildContext context, SettingsTopic topic) async {
   final title = switch (topic) {
     SettingsTopic.privacy => 'Privacy',
     SettingsTopic.live => 'Live preferences',
@@ -78,9 +74,10 @@ Future<void> showSettingsTopic(
               Text(title, style: Theme.of(sheet).textTheme.headlineSmall),
               const SizedBox(height: 16),
               if (topic == SettingsTopic.privacy) ...[
-                const Text('Review access to your photos, camera and microphone.'),
+                const Text(
+                  'Review access to your photos, camera and microphone.',
+                ),
                 permissions,
-                link('Read privacy policy and terms', Icons.policy, onPolicies),
               ],
               if (topic == SettingsTopic.live) ...[
                 const Text(
