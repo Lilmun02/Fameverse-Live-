@@ -1,9 +1,8 @@
 import 'package:app_settings/app_settings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
-enum SettingsTopic { security, privacy, live, help }
+enum SettingsTopic { privacy, live, help }
 
 void _notice(BuildContext context, String text) {
   if (!context.mounted) return;
@@ -28,41 +27,6 @@ Future<void> openDeviceControls(
   }
 }
 
-Future<void> _endOtherSessions(BuildContext context, String userId) async {
-  final confirmed = await showDialog<bool>(
-    context: context,
-    builder: (dialog) => AlertDialog(
-      title: const Text('Sign out other devices?'),
-      content: const Text(
-        'You’ll stay signed in here. Other devices may remain connected '
-        'until their current access expires.',
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(dialog, false),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.pop(dialog, true),
-          child: const Text('Sign out others'),
-        ),
-      ],
-    ),
-  );
-  if (!context.mounted || confirmed != true) return;
-  try {
-    final auth = Supabase.instance.client.auth;
-    if (auth.currentUser?.id != userId) {
-      _notice(context, 'Reopen Settings for your current account.');
-      return;
-    }
-    await auth.signOut(scope: SignOutScope.others);
-    if (context.mounted) _notice(context, 'Other sessions revoked.');
-  } catch (_) {
-    if (context.mounted) _notice(context, 'Could not revoke other sessions.');
-  }
-}
-
 Future<void> _copyReport(BuildContext context) async {
   try {
     await Clipboard.setData(
@@ -80,11 +44,9 @@ Future<void> _copyReport(BuildContext context) async {
 Future<void> showSettingsTopic(
   BuildContext context,
   SettingsTopic topic, {
-  required String userId,
   required VoidCallback onPolicies,
 }) async {
   final title = switch (topic) {
-    SettingsTopic.security => 'Account & security',
     SettingsTopic.privacy => 'Privacy',
     SettingsTopic.live => 'Live preferences',
     SettingsTopic.help => 'Help & support',
@@ -115,14 +77,6 @@ Future<void> showSettingsTopic(
             children: [
               Text(title, style: Theme.of(sheet).textTheme.headlineSmall),
               const SizedBox(height: 16),
-              if (topic == SettingsTopic.security) ...[
-                const Text('Lost a device or signed in on a shared phone?'),
-                link(
-                  'Sign out other devices',
-                  Icons.phonelink_erase_rounded,
-                  () => _endOtherSessions(context, userId),
-                ),
-              ],
               if (topic == SettingsTopic.privacy) ...[
                 const Text('Review access to your photos, camera and microphone.'),
                 permissions,
