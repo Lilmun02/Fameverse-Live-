@@ -146,11 +146,7 @@ class _Build23SettingsScreenState extends State<_Build23SettingsScreen> {
   }
 
   void _openTopic(SettingsTopic topic) {
-    showSettingsTopic(
-      context,
-      topic,
-      onPolicies: widget.onPolicies,
-    );
+    showSettingsTopic(context, topic);
   }
 
   void _clearSearch() {
@@ -237,10 +233,10 @@ class _Build23SettingsScreenState extends State<_Build23SettingsScreen> {
           ),
         ),
         (
-          label: 'Privacy',
+          label: 'Privacy app permissions photos camera microphone',
           child: _RowItem(
             label: 'Privacy',
-            value: 'App permissions and privacy policy',
+            value: 'Photo, camera and microphone access',
             icon: Icons.shield_outlined,
             onTap: () => _openTopic(SettingsTopic.privacy),
           ),
@@ -288,10 +284,11 @@ class _Build23SettingsScreenState extends State<_Build23SettingsScreen> {
       ],
       _section('SAFETY & ACCOUNT', [
         (
-          label: 'Safety and legal policy terms community guidelines',
+          label: 'Safety and legal privacy policy terms of service '
+              'community guidelines creator rules',
           child: _RowItem(
             label: 'Safety & legal',
-            value: 'Terms, privacy, community and creator rules',
+            value: 'Privacy Policy, terms and community rules',
             icon: Icons.shield_outlined,
             onTap: widget.onPolicies,
           ),
