@@ -87,11 +87,12 @@ class _WalletCardState extends State<_WalletCard> {
       ),
       child: Column(
         children: [
-          _RowItem(
-            label: 'Fame Coins',
-            value: balance == null
+          WalletPanel(
+            title: 'Fame Coins',
+            amount: balance == null
                 ? (_loading ? 'Loading coin balance…' : 'Balance unavailable')
-                : '$balance coins · Purchases and gifting',
+                : '$balance coins',
+            detail: 'Coin store · Purchases and gifting',
             icon: Icons.toll_rounded,
             onTap: _loading ? null : _openStore,
           ),
@@ -135,7 +136,19 @@ class _Build23SettingsScreen extends StatefulWidget {
 }
 
 class _Build23SettingsScreenState extends State<_Build23SettingsScreen> {
+  final _controller = TextEditingController();
   String _search = '';
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _clearSearch() {
+    _controller.clear();
+    setState(() => _search = '');
+  }
 
   bool _matches(String section, String label) {
     return _search.isEmpty ||
@@ -143,12 +156,12 @@ class _Build23SettingsScreenState extends State<_Build23SettingsScreen> {
         label.toLowerCase().contains(_search);
   }
 
-  Widget _section(String title, List<({String label, Widget child})> entries) {
+  Widget? _section(String title, List<({String label, Widget child})> entries) {
     final visible = entries
         .where((entry) => _matches(title, entry.label))
         .map((entry) => entry.child)
         .toList();
-    if (visible.isEmpty) return const SizedBox.shrink();
+    if (visible.isEmpty) return null;
     return Padding(
       padding: const EdgeInsets.only(bottom: 22),
       child: _Section(title: title, children: visible),
@@ -189,6 +202,123 @@ class _Build23SettingsScreenState extends State<_Build23SettingsScreen> {
         widget.onFirstVerse != null &&
         _matches('FIRST VERSE', 'First Verse');
 
+    final sections = <Widget?>[
+      _section('CREATOR & WALLET', [
+        (
+          label: 'Fame Coins wallet balance purchases gifts',
+          child: _WalletCard(userId: profile.id),
+        ),
+        (
+          label: 'Creator Studio My Creator Account earnings '
+              'verification withdrawal payouts',
+          child: SettingsEarnings(
+            userId: profile.id,
+            destination: isOwner ? 'My Creator Account' : 'Creator Studio',
+            onTap: widget.onCreatorStudio,
+          ),
+        ),
+      ]),
+      _section('ACCOUNT', [
+        (
+          label: 'Edit profile name username photo bio',
+          child: _RowItem(
+            label: 'Edit profile',
+            value: 'Name, photo, username and bio',
+            icon: Icons.person_outline_rounded,
+            onTap: widget.onEdit,
+          ),
+        ),
+        (
+          label: 'Account and security',
+          child: const _RowItem(
+            label: 'Account & security',
+            value: 'Coming soon · Account protection',
+            icon: Icons.lock_outline_rounded,
+            onTap: null,
+          ),
+        ),
+        (
+          label: 'Privacy',
+          child: const _RowItem(
+            label: 'Privacy',
+            value: 'Coming soon · Account privacy controls',
+            icon: Icons.shield_outlined,
+            onTap: null,
+          ),
+        ),
+      ]),
+      _section('PREFERENCES', [
+        (
+          label: 'Notifications',
+          child: const _RowItem(
+            label: 'Notifications',
+            value: 'Coming soon · Alert preferences',
+            icon: Icons.notifications_none_rounded,
+            onTap: null,
+          ),
+        ),
+        (
+          label: 'Live preferences camera microphone co-host chat',
+          child: const _RowItem(
+            label: 'Live preferences',
+            value: 'Coming soon · Hosting and chat controls',
+            icon: Icons.tune_rounded,
+            onTap: null,
+          ),
+        ),
+      ]),
+      if (showFirstVerse) ...[
+        const Padding(
+          padding: EdgeInsets.only(left: 4),
+          child: Text(
+            'FIRST VERSE',
+            style: TextStyle(
+              color: Color(0xFF8D8191),
+              fontSize: 11,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 1.15,
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        _FirstVerseSettingsCard(
+          status: widget.betaStatus,
+          onTap: widget.onFirstVerse,
+        ),
+        const SizedBox(height: 22),
+      ],
+      _section('SAFETY & ACCOUNT', [
+        (
+          label: 'Safety and legal policy terms community guidelines',
+          child: _RowItem(
+            label: 'Safety & legal',
+            value: 'Terms, privacy, community and creator rules',
+            icon: Icons.shield_outlined,
+            onTap: widget.onPolicies,
+          ),
+        ),
+        (
+          label: 'Help and support',
+          child: const _RowItem(
+            label: 'Help & support',
+            value: 'Coming soon · Support center',
+            icon: Icons.help_outline_rounded,
+            onTap: null,
+          ),
+        ),
+        (
+          label: 'Sign out',
+          child: _RowItem(
+            label: 'Sign out',
+            value: 'Sign out of this Fameverse account',
+            icon: Icons.logout_rounded,
+            danger: true,
+            onTap: _signOut,
+          ),
+        ),
+      ]),
+    ].whereType<Widget>().toList();
+
     return Scaffold(
       key: const Key('build23-settings-screen'),
       backgroundColor: const Color(0xFF100D16),
@@ -199,6 +329,7 @@ class _Build23SettingsScreenState extends State<_Build23SettingsScreen> {
       ),
       body: SafeArea(
         child: ListView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: const EdgeInsets.fromLTRB(18, 10, 18, 34),
           children: [
             const Text(
@@ -208,6 +339,7 @@ class _Build23SettingsScreenState extends State<_Build23SettingsScreen> {
             const SizedBox(height: 14),
             TextField(
               key: const Key('settings-search-field'),
+              controller: _controller,
               autocorrect: false,
               onChanged: (value) {
                 setState(() => _search = value.trim().toLowerCase());
@@ -215,6 +347,13 @@ class _Build23SettingsScreenState extends State<_Build23SettingsScreen> {
               decoration: InputDecoration(
                 hintText: 'Search settings',
                 prefixIcon: const Icon(Icons.search_rounded),
+                suffixIcon: _search.isEmpty
+                    ? null
+                    : IconButton(
+                        tooltip: 'Clear search',
+                        icon: const Icon(Icons.close_rounded),
+                        onPressed: _clearSearch,
+                      ),
                 filled: true,
                 fillColor: const Color(0xFF292331),
                 border: OutlineInputBorder(
@@ -223,154 +362,20 @@ class _Build23SettingsScreenState extends State<_Build23SettingsScreen> {
                 ),
               ),
             ),
-            const SizedBox(height: 18),
-            Row(
-              children: [
-                CircleAvatar(
-                  backgroundColor: const Color(0xFF423052),
-                  child: Text(profile.initial),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        profile.displayName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontWeight: FontWeight.w900),
-                      ),
-                      Text(
-                        profile.handle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Color(0xFFAFA0BA),
-                          fontSize: 12,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 22),
-            _section('CREATOR & WALLET', [
-              (
-                label: 'Fame Coins wallet balance purchases gifts',
-                child: _WalletCard(userId: profile.id),
+            if (_search.isEmpty) ...[
+              const SizedBox(height: 10),
+              SettingsIdentity(
+                name: profile.displayName,
+                handle: profile.handle,
+                initial: profile.initial,
+                onEdit: widget.onEdit,
               ),
-              (
-                label: 'Creator Studio My Creator Account earnings '
-                    'verification withdrawal payouts',
-                child: _RowItem(
-                  label: isOwner ? 'My Creator Account' : 'Creator Studio',
-                  value: 'Earnings, verification and payouts',
-                  icon: Icons.workspace_premium_outlined,
-                  onTap: widget.onCreatorStudio,
-                ),
-              ),
-            ]),
-            _section('ACCOUNT', [
-              (
-                label: 'Edit profile name username photo bio',
-                child: _RowItem(
-                  label: 'Edit profile',
-                  value: 'Name, photo, username and bio',
-                  icon: Icons.person_outline_rounded,
-                  onTap: widget.onEdit,
-                ),
-              ),
-              (
-                label: 'Account and security',
-                child: const _RowItem(
-                  label: 'Account & security',
-                  value: 'Coming soon · Account protection',
-                  icon: Icons.lock_outline_rounded,
-                  onTap: null,
-                ),
-              ),
-              (
-                label: 'Privacy',
-                child: const _RowItem(
-                  label: 'Privacy',
-                  value: 'Coming soon · Account privacy controls',
-                  icon: Icons.shield_outlined,
-                  onTap: null,
-                ),
-              ),
-            ]),
-            _section('PREFERENCES', [
-              (
-                label: 'Notifications',
-                child: const _RowItem(
-                  label: 'Notifications',
-                  value: 'Coming soon · Alert preferences',
-                  icon: Icons.notifications_none_rounded,
-                  onTap: null,
-                ),
-              ),
-              (
-                label: 'Live preferences camera microphone co-host chat',
-                child: const _RowItem(
-                  label: 'Live preferences',
-                  value: 'Coming soon · Hosting and chat controls',
-                  icon: Icons.tune_rounded,
-                  onTap: null,
-                ),
-              ),
-            ]),
-            if (showFirstVerse) ...[
-              const Padding(
-                padding: EdgeInsets.only(left: 4),
-                child: Text(
-                  'FIRST VERSE',
-                  style: TextStyle(
-                    color: Color(0xFF8D8191),
-                    fontSize: 11,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 1.15,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 8),
-              _FirstVerseSettingsCard(
-                status: widget.betaStatus,
-                onTap: widget.onFirstVerse,
-              ),
-              const SizedBox(height: 22),
             ],
-            _section('SAFETY & ACCOUNT', [
-              (
-                label: 'Safety and legal policy terms community guidelines',
-                child: _RowItem(
-                  label: 'Safety & legal',
-                  value: 'Terms, privacy, community and creator rules',
-                  icon: Icons.shield_outlined,
-                  onTap: widget.onPolicies,
-                ),
-              ),
-              (
-                label: 'Help and support',
-                child: const _RowItem(
-                  label: 'Help & support',
-                  value: 'Coming soon · Support center',
-                  icon: Icons.help_outline_rounded,
-                  onTap: null,
-                ),
-              ),
-              (
-                label: 'Sign out',
-                child: _RowItem(
-                  label: 'Sign out',
-                  value: 'Sign out of this Fameverse account',
-                  icon: Icons.logout_rounded,
-                  danger: true,
-                  onTap: _signOut,
-                ),
-              ),
-            ]),
+            const SizedBox(height: 16),
+            if (sections.isEmpty)
+              const Center(child: Text('No matching settings'))
+            else
+              ...sections,
           ],
         ),
       ),
