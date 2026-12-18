@@ -31,7 +31,10 @@ void main() {
     expect(source, contains("onTap: widget.onPolicies"));
     expect(source, contains("_FirstVerseSettingsCard("));
     expect(source, isNot(contains('Coming soon ·')));
-    for (final topic in ['security', 'privacy', 'live', 'help']) {
+    expect(source, isNot(contains('SettingsTopic.security')));
+    expect(source, isNot(contains('Manage signed-in devices')));
+    expect(source, contains('onTap: _signOut'));
+    for (final topic in ['privacy', 'live', 'help']) {
       expect(source, contains('_openTopic(SettingsTopic.$topic)'));
     }
     expect(source, contains('openDeviceControls(context, notifications: true)'));
