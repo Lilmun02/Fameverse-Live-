@@ -1,0 +1,33 @@
+.fv-settings-page.fv-account-center {max-width:930px;margin:auto;padding:24px 0 72px}
+.fv-account-center .fv-account-columns {display:grid;grid-template-columns:minmax(200px,30%) minmax(0,1fr);gap:clamp(20px,4vw,52px);margin-top:24px}
+.fv-account-center .fv-web-identity {display:flex;gap:12px;align-items:center;margin:0 0 22px}
+.fv-web-identity > span {display:grid;place-items:center;flex:0 0 48px;height:48px;border-radius:50%;font-weight:800;font-size:21px;background:linear-gradient(135deg,#ffc887,#ed70be 55%,#9664ff);color:#240f32}
+.fv-web-identity > div {min-width:0;overflow-wrap:anywhere}
+.fv-web-identity small {display:block;color:#c7badb;margin-top:4px}
+.fv-account-sidebar nav {display:grid;gap:6px}
+.fv-account-sidebar button {border:1px solid transparent;border-radius:12px;min-height:46px;background:transparent;font:inherit;color:#d5c6e9;font-weight:600;text-align:left;padding:10px 16px;cursor:pointer}
+.fv-account-sidebar button:hover {background:#ffffff0a}
+.fv-account-sidebar [aria-current] {color:white;background:#a66cff26;border-color:#bb80ff44}
+.fv-account-content .fv-settings-section {margin:0 0 16px}
+.fv-account-content h2 {font-size:20px;margin:0 0 16px}
+.fv-account-content .fv-settings-section :is(input,textarea,button) {font-size:16px;min-height:44px}
+.fv-account-center :focus-visible {outline:2px solid #ffcf8d;outline-offset:2px}
+.fv-account-content [hidden] {display:none}
+@media(max-width:680px){
+  .fv-account-center .fv-account-columns {grid-template-columns:minmax(0,1fr);margin-top:16px}
+  .fv-account-sidebar nav {grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;background:#ffffff08;border-radius:14px;padding:3px}
+  .fv-account-sidebar button {text-align:center;font-size:14px;padding:6px 2px}
+  .fv-account-center .fv-web-identity {margin-bottom:16px}
+}
+html.fv-web-mode:has(.fv-account-center) {padding:0;border:0;border-radius:0;letter-spacing:normal;font-size:16px;font-weight:400}
+.fv-web-shell .fv-account-center {padding-top:0}
+.fv-web-shell .fv-account-center > header {padding:0 0 8px}
+.fv-web-shell .fv-account-center h1 {margin:0 0 10px}
+.fv-web-shell .fv-account-center .fv-web-identity strong {font-size:17px}
+.fv-web-shell .fv-account-center .fv-web-identity small {font-size:14px}
+.fv-web-shell .fv-account-center .fv-settings-secondary {justify-self:start}
+.fv-account-center .fv-wallet-balance > span {font-size:14px;color:#e8d8ff}
+@media(max-width:680px) {
+  .fv-account-content .fv-web-funds > h2 {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .fv-account-center .fv-wallet-balance:first-child > strong {font-size:32px}
+}

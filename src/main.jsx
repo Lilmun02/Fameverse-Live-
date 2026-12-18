@@ -57,7 +57,7 @@ async function bootFameverse() {
   const params = new URLSearchParams(window.location.search)
   const RootComponent = params.get('badge-gallery') === '1'
     ? GifterBadgeGallery
-    : isInstalledFameverseApp() ? App : WebStore
+    : isInstalledFameverseApp() && !['/settings','/coins'].includes(window.location.pathname) ? App : WebStore
 
   ReactDOM.createRoot(document.getElementById('root')).render(
     <React.StrictMode>

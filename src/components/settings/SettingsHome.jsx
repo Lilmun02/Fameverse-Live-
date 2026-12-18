@@ -1,9 +1,11 @@
-export default function SettingsHome({ session, openProfileMode, setSettingsDetail, setPolicyPage, signOut }) {
+import WalletCard from "./WalletCard.jsx"
+export default function SettingsHome({ session, isOwner, openProfileMode, setSettingsDetail, setPolicyPage, signOut }) {
   return (
     <section className="panel full-panel account-panel settings-home">
       <button className="account-back" onClick={() => openProfileMode('view')}>← Profile</button>
       <span className="eyebrow">SETTINGS & SAFETY</span>
       <h2>Settings</h2>
+      <WalletCard key={session.user.id} userId={session.user.id} isOwner={isOwner} onRecharge={()=>window.location.assign("/coins")}/>
 
       <div className="settings-section">
         <strong className="settings-section-title">Account</strong>

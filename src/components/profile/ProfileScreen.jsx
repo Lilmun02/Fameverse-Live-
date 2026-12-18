@@ -109,6 +109,7 @@ export default function ProfileScreen({
 
   return (
     <SettingsHome
+      isOwner={profile?.id===session.user.id && profile?.account_role==="owner"}
       session={session}
       openProfileMode={openProfileMode}
       setSettingsDetail={setSettingsDetail}

@@ -1,8 +1,14 @@
+import './account-center.css'
 import { useState } from 'react'
 import { supabase } from '../../services/supabase.js'
 import WebWallet from './WebWallet.jsx'
 
 export default function WebSettingsPage({ account }) {
+  return <AccountSettings key={account.session?.user?.id} account={account} />
+}
+
+function AccountSettings({ account }) {
+  const [page, setPage] = useState('Wallet')
   const user = account.session?.user
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
@@ -33,16 +39,33 @@ export default function WebSettingsPage({ account }) {
     } finally { setBusy(false) }
   }
 
-  return <main className="fv-settings-page">
-    <header><span className="fv-web-eyebrow">ACCOUNT CENTER</span><h1>Settings</h1><p>Manage the Fameverse account you are signed in to.</p></header>
-    <WebWallet userId={user?.id} accountRole={account.profile?.account_role} />
-    <section className="fv-settings-section">
+  if (account.profile && account.profile.id !== user?.id) return <p role="status">Loading account…</p>
+  const name = account.profile?.display_name || account.profile?.username || 'Fameverse member'
+  return <div className="fv-settings-page fv-account-center">
+    <header><h1>Settings</h1></header>
+    <div className="fv-account-columns">
+      <div className="fv-account-sidebar">
+        <div className="fv-web-identity">
+          <span aria-hidden="true">{Array.from(name)[0].toUpperCase()}</span>
+          <div><strong>{name}</strong>{account.profile?.username && <small>@{account.profile.username}</small>}</div>
+        </div>
+        <nav aria-label="Settings sections">
+          {['Wallet','Profile','Security'].map(label=>
+            <button key={label} type="button" aria-current={page===label?'page':undefined}
+              onClick={()=>{setPage(label);setNotice('')}}>{label}</button>)}
+        </nav>
+      </div>
+      <div className="fv-account-content">
+      <div hidden={page!=='Wallet'}>
+    <WebWallet userId={user?.id} accountRole={account.profile?.id===user?.id ? account.profile?.account_role : null} />
+      </div>
+    <section hidden={page!=='Security'} className="fv-settings-section">
       <h2>Account identity</h2>
       <p>Signed in as <strong>{account.profile?.display_name || user?.email || 'Fameverse member'}</strong></p>
       <label>Email address<input value={user?.email || ''} readOnly aria-label="Account email address" /></label>
       <p className="fv-settings-hint">Email changes are not available here. Your accounts remain separate.</p>
     </section>
-    <section className="fv-settings-section">
+    <section hidden={page!=="Profile"} className="fv-settings-section">
       <h2>Public profile</h2>
       <form onSubmit={save}>
         <label>Display name<input required maxLength={60} value={account.profileDraft.display_name} onChange={(e) => account.setProfileDraft((d) => ({ ...d, display_name: e.target.value }))} /></label>
@@ -51,11 +74,13 @@ export default function WebSettingsPage({ account }) {
         <button type="submit" disabled={busy || account.profileBusy}>{busy || account.profileBusy ? 'Saving…' : 'Save profile'}</button>
       </form>
     </section>
-    <section className="fv-settings-section">
+    <section hidden={page!=="Security"} className="fv-settings-section">
       <h2>Security</h2>
       <p>Reset your password through the official Fameverse website.</p>
       <button type="button" onClick={sendReset} disabled={passwordBusy}>{passwordBusy ? 'Sending…' : 'Email me a password reset link'}</button>
     </section>
     {notice && <p role="status" className="fv-settings-notice">{notice}</p>}
-  </main>
+      </div>
+    </div>
+  </div>
 }
