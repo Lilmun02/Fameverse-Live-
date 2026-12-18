@@ -30,7 +30,11 @@ void main() {
     expect(source, contains("onTap: widget.onEdit"));
     expect(source, contains("onTap: widget.onPolicies"));
     expect(source, contains("_FirstVerseSettingsCard("));
-    expect(source, contains("Coming soon ·"));
+    expect(source, isNot(contains('Coming soon ·')));
+    for (final topic in ['security', 'privacy', 'live', 'help']) {
+      expect(source, contains('_openTopic(SettingsTopic.$topic)'));
+    }
+    expect(source, contains('openDeviceControls(context, notifications: true)'));
   });
 
   test('Profile pencil changes the photo; text editing stays in Settings', () {
