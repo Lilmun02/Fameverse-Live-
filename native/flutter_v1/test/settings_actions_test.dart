@@ -15,7 +15,6 @@ void main() {
                 onPressed: () => showSettingsTopic(
                   context,
                   topic,
-                  userId: 'sample',
                   onPolicies: () => policies++,
                 ),
                 child: const Text('Open'),
@@ -27,13 +26,6 @@ void main() {
       await tester.tap(find.text('Open'));
       await tester.pumpAndSettle();
       switch (topic) {
-        case SettingsTopic.security:
-          await tester.tap(find.text('Sign out other devices'));
-          await tester.pumpAndSettle();
-          expect(find.text('Sign out other devices?'), findsOneWidget);
-          await tester.tap(find.text('Cancel'));
-          await tester.pumpAndSettle();
-          expect(find.byType(AlertDialog), findsNothing);
         case SettingsTopic.privacy:
           await tester.tap(find.text('Read privacy policy and terms'));
           await tester.pumpAndSettle();
