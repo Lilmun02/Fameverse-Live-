@@ -149,7 +149,6 @@ class _Build23SettingsScreenState extends State<_Build23SettingsScreen> {
     showSettingsTopic(
       context,
       topic,
-      userId: widget.profile.id,
       onPolicies: widget.onPolicies,
     );
   }
@@ -235,15 +234,6 @@ class _Build23SettingsScreenState extends State<_Build23SettingsScreen> {
             value: 'Name, photo, username and bio',
             icon: Icons.person_outline_rounded,
             onTap: widget.onEdit,
-          ),
-        ),
-        (
-          label: 'Account and security sign out other devices',
-          child: _RowItem(
-            label: 'Account & security',
-            value: 'Manage signed-in devices',
-            icon: Icons.lock_outline_rounded,
-            onTap: () => _openTopic(SettingsTopic.security),
           ),
         ),
         (
