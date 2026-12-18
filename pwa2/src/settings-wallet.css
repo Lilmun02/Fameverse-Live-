@@ -22,3 +22,4 @@
 .pw-settings .pw-detail button,.pw-settings details button {margin-top:12px}
 .pw-settings textarea {width:100%;font:inherit}
 .pw-settings button:active {filter:brightness(1.35)}
+.pw-settings input,.pw-settings textarea {font-family:Arial,sans-serif}
