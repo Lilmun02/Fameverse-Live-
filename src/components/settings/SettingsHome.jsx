@@ -36,7 +36,7 @@ function Group({title,children}) {
   </section>
 }
 
-export default function SettingsHome({ session, isOwner = false, openProfileMode, setSettingsDetail, signOut }) {
+export default function SettingsHome({ session, displayName, username, isOwner = false, openProfileMode, setSettingsDetail, signOut }) {
   const userId = session.user.id
   const [showWithdrawals, setShowWithdrawals] = useState(false)
   const [balance, setBalance] = useState(null)
@@ -63,21 +63,29 @@ export default function SettingsHome({ session, isOwner = false, openProfileMode
       <button type="button" className="fv-settings-back" aria-label="Back to Profile" onClick={()=>openProfileMode('view')}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m15 5-7 7 7 7"/></svg></button>
       <h2>Settings</h2>
     </header>
+    <section className="fv-settings-group fv-account-summary" aria-label="Profile and wallet">
+      <button className="fv-account-link" type="button" onClick={()=>openProfileMode('edit')}>
+        <span aria-hidden="true">{Array.from(displayName || username || 'F')[0].toUpperCase()}</span>
+        <span><b>{displayName || 'My profile'}</b>{username && <small>@{username.replace(/^@/,'')}</small>}</span>
+        <strong>Edit profile</strong>
+      </button>
+      <div className="fv-wallet-shortcuts">
+        <button type="button" onClick={()=>setSettingsDetail('wallet')}>
+          <span>Wallet</span><b>{walletDetail}</b>
+        </button>
+        <button type="button" data-testid="settings-coin-store" onClick={()=>setSettingsDetail('coinStore')}>Recharge</button>
+      </div>
+    </section>
     <Group title="Account">
-      <Row icon="profile" title="Edit profile" onClick={()=>openProfileMode('edit')}/>
       <Row icon="lock" title="Account & security" onClick={()=>setSettingsDetail('account')}/>
+      <Row icon="shield" title="Privacy" onClick={()=>setSettingsDetail('privacyControls')}/>
+      <Row icon="bell" title="Notifications" onClick={()=>setSettingsDetail('notifications')}/>
     </Group>
-    <Group title="Wallet">
-      <Row icon="wallet" title="Wallet" detail={walletDetail} onClick={()=>setSettingsDetail('wallet')}/>
-      <Row icon="plus" title="Recharge" testId="settings-coin-store" onClick={()=>setSettingsDetail('coinStore')}/>
+    <Group title="Wallet activity">
       {isOwner&&<Row icon="bank" title="Withdrawals" onClick={()=>setShowWithdrawals(true)}/>}
       <Row icon="earnings" title="Gift earnings" onClick={()=>setSettingsDetail('giftEarnings')}/>
       <Row icon="receipt" title="Gift purchase history" onClick={()=>setSettingsDetail('giftPurchases')}/>
       <Row icon="transfer" title="Gift transaction history" onClick={()=>setSettingsDetail('giftTransactions')}/>
-    </Group>
-    <Group title="Privacy & security">
-      <Row icon="shield" title="Privacy" onClick={()=>setSettingsDetail('privacyControls')}/>
-      <Row icon="bell" title="Notifications" onClick={()=>setSettingsDetail('notifications')}/>
     </Group>
     <Group title="Creator Studio">
       <Row icon="badge" title="First Verse" detail={fvLabel} testId="settings-first-verse" onClick={()=>setSettingsDetail('firstVerse')}>

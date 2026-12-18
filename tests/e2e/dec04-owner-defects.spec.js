@@ -47,7 +47,7 @@ test('no floating feedback launcher; Report a problem opens the private beta rep
 
 test('Settings Fame Coins opens the real Stripe store and never fakes a purchase',async({page})=>{
   const calls=[]
-  const nav=await signIn(page,{calls,stripe:{checkout_enabled:true,environment:'test',packs:[{id:'coins_500',coins:500,price_cents:499,currency:'usd'},{id:'bad',coins:0,price_cents:99}]}})
+  const nav=await signIn(page,{calls,stripe:{checkout_enabled:true,environment:'test',packs:[{id:'coins_500',coins:500,price_cents:499,currency:'usd'}]}})
   await nav.getByRole('button',{name:'Profile',exact:true}).click()
   await page.getByRole('button',{name:'Settings',exact:true}).click()
   await page.getByTestId('settings-coin-store').click()
@@ -57,6 +57,21 @@ test('Settings Fame Coins opens the real Stripe store and never fakes a purchase
   await expect(page.locator('.fv-coin-pack')).toHaveCount(1)
   await expect(page.getByText('Test checkout')).toBeVisible()
   expect(calls.filter(c=>c.action==='create')).toHaveLength(0)
+})
+
+test('Settings Fame Coins blocks checkout when any catalog row is malformed',async({page})=>{
+  const calls=[]
+  const nav=await signIn(page,{calls,stripe:{checkout_enabled:true,environment:'test',packs:[
+    {id:'coins_500',coins:500,price_cents:499,currency:'usd'},
+    {id:'bad',coins:0,price_cents:99,currency:'usd'},
+  ]}})
+  await nav.getByRole('button',{name:'Profile',exact:true}).click()
+  await page.getByRole('button',{name:'Settings',exact:true}).click()
+  await page.getByTestId('settings-coin-store').click()
+  await expect(page.getByText('Coin packs could not load. Please refresh.',{exact:true})).toBeVisible()
+  await expect(page.getByRole('button',{name:'Buy',exact:true})).toHaveCount(0)
+  await expect(page.getByTestId('coin-store-balance')).toHaveText('1,004')
+  expect(calls.map(call=>call.action)).toEqual(['config'])
 })
 
 test('Settings Safety & legal lists the four native policies and opens a document',async({page})=>{

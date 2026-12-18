@@ -105,3 +105,27 @@
 
 .fv-settings-page h3[data-testid='creator-verification-status'] {font-size:20px;margin:7px 0 0;line-height:1.3;}
 .fv-settings-page > .fv-settings-secondary + .fv-settings-secondary,.fv-settings-page > .fv-settings-primary + .fv-settings-secondary {margin-top:10px;}
+.fv-settings-index .fv-settings-group.fv-account-summary {
+  border:1px solid #ffffff20;border-radius:22px;margin:4px 0 22px;
+  background:radial-gradient(ellipse at 100% 0%,#64408960,transparent 68%),#1b1427;
+  overflow:hidden;
+}
+.fv-account-summary .fv-account-link,.fv-account-summary .fv-wallet-shortcuts {
+  display:flex;align-items:center;gap:12px;width:100%;padding:16px;box-sizing:border-box;
+}
+.fv-account-summary button {border:0;background:none;color:white;text-align:left;cursor:pointer;min-height:44px;font:inherit}
+.fv-account-link > span:first-child {
+  background:linear-gradient(135deg,#ffc887,#ed70be 55%,#9664ff);color:#260e30;
+  border-radius:50%;display:grid;place-items:center;flex:0 0 46px;height:46px;font-size:22px;font-weight:800;
+}
+.fv-account-link span:nth-child(2),.fv-wallet-shortcuts button:first-child {flex:1;min-width:0;overflow-wrap:anywhere}
+.fv-account-link small,.fv-wallet-shortcuts span {display:block;color:#d2c2e5;font-size:13px;margin-top:3px}
+.fv-account-link strong {font-size:13px;color:#e2c4ff}
+.fv-account-summary .fv-wallet-shortcuts {padding:10px 16px 14px;border-top:1px solid #ffffff18}
+.fv-wallet-shortcuts button:first-child {padding:0}
+.fv-wallet-shortcuts b {display:block;font-size:21px;margin-top:4px}
+.fv-wallet-shortcuts button:last-child {background:#ebdcff;border-radius:30px;color:#321253;font-size:14px;font-weight:750;padding:0 16px}
+.fv-settings-index button:focus-visible {outline:2px solid #f7bb69;outline-offset:-3px}
+.fv-settings-index .fv-settings-group h3 {color:#dacbe9;font-size:14px}
+.fv-settings-index .fv-settings-item {min-height:56px}
+.fv-settings-index .fv-settings-item:hover {background:#ffffff08}

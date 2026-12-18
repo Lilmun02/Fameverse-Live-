@@ -150,6 +150,7 @@ function AccountProfileScreen({
 
   return (
     <SettingsHome
+      displayName={displayName} username={username}
       session={session}
       openProfileMode={openProfileMode}
       isOwner={isOwner}
