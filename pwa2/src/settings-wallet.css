@@ -1,0 +1,24 @@
+.pw-settings {overflow-wrap:anywhere; padding-top:4px}
+.pw-settings h1 {margin:8px 0 16px;letter-spacing:-.8px}
+.pw-settings .fv-settings-search input {width:100%;padding:14px 16px;font-size:16px;margin-bottom:16px}
+.pw-settings .fv-settings-identity {background:none;text-align:left;width:100%;padding:0; margin:2px 0 24px;justify-content:flex-start;color:white}
+.pw-settings .fv-settings-identity div {flex:1}
+.pw-settings .fv-settings-identity span:last-child {color:#d5acff;font-size:24px}
+.pw-settings .community-avatar {width:48px;height:48px;flex:none;background:#54326f}
+.pw-settings .fv-settings-section h2 {color:#b9acc3;font-size:11px;letter-spacing:1.3px;margin:0 0 8px 4px}
+.pw-settings .native-settings-group {border:1px solid #332839;border-radius:21px;overflow:hidden;background:#26212b}
+.pw-settings .native-settings-group button {padding:15px 13px;background:#17151c;color:white;border:none;border-radius:0;text-align:left}
+.pw-settings .native-settings-group .pw-coins {background:linear-gradient(112deg,#49266b,#241733)}
+.pw-settings .native-settings-group svg {background:#302039;padding:9px;width:39px;height:39px;border-radius:13px;color:#d5a4fa}
+.pw-settings .fv-settings-row-text strong {font-size:15px;color:#fcf8ff}
+.pw-settings .fv-settings-row-text b {font-size:23px;line-height:1.25;color:white}
+.pw-settings .fv-settings-row-text small {font-size:12px;line-height:1.4;color:#c9bdcf}
+.pw-settings .pw-account strong,.pw-settings .pw-account svg {color:#ff94a2}
+.pw-settings .pw-account svg {background:#351a23}
+.pw-settings details,.pw-settings .pw-detail {padding:16px;border-radius:18px;background:#1d1725;margin-bottom:12px}
+.pw-settings summary {font-weight:700;cursor:pointer}
+.pw-settings p {line-height:1.55;color:#ded4e7}
+.pw-settings .pw-detail h2 {font-size:28px}
+.pw-settings .pw-detail button,.pw-settings details button {margin-top:12px}
+.pw-settings textarea {width:100%;font:inherit}
+.pw-settings button:active {filter:brightness(1.35)}
