@@ -27,12 +27,12 @@ test('isolated mobile Live components preserve responsive header, stage and call
   const page=await context.newPage();
   const open=async view=>{await page.goto(`${origin}${fixturePath}?view=${view}`);await page.locator(view==='setup'?'.fv-live-setup':'.fv-live-header').waitFor();};
   await open('setup');
-  await page.getByRole('button',{name:'Preview camera'}).click();
-  await page.locator('.fv-camera-preview video').waitFor();
-  await page.waitForFunction(()=>{const video=document.querySelector('.fv-camera-preview video');return video&&video.readyState>=2&&video.videoWidth>0;});
+  assert.equal(await page.getByRole('button',{name:'Preview camera'}).count(),0);
+  assert.equal(await page.locator('video').count(),0);
+  await page.getByRole('button',{name:'Go Live',exact:true}).click();
+  await page.getByRole('alertdialog',{name:'Start live broadcast'}).waitFor();
+  await page.getByRole('button',{name:'Cancel'}).click();
   await page.screenshot({path:output+'/setup.png',fullPage:true});
-  const preview=await page.locator('.fv-camera-preview').boundingBox();
-  assert.ok(Math.abs(preview.width/preview.height-9/16)<0.015,'setup preview is portrait');
   assert.equal(await page.getByLabel(/Live title/).inputValue(),'A fixture live title');
   for(const width of [320,390,412]){
     await page.setViewportSize({width,height:width===320?568:width===390?844:915});
@@ -43,13 +43,13 @@ test('isolated mobile Live components preserve responsive header, stage and call
         const rect=selector=>document.querySelector(selector).getBoundingClientRect().toJSON();
         const name=document.querySelector('.fv-live-identity strong');
         const identity=document.querySelector('.fv-live-identity'),heart=document.querySelector('.fv-live-hearts');
-        return {identity:rect('.fv-live-identity'),count:rect('.fv-live-count'),exit:rect('.fv-live-exit'),
+        return {identity:rect('.fv-live-identity'),count:rect('.fv-live-count'),taps:rect('.fv-live-taps'),exit:rect('.fv-live-exit'),
           canvas:rect('.fv-live-canvas'),nameWidth:name.clientWidth,nameScroll:name.scrollWidth,
           name:rect('.fv-live-identity strong'),heart:rect('.fv-live-hearts'),heartInside:identity.contains(heart),
           scrollWidth:document.documentElement.scrollWidth,innerWidth:window.innerWidth};
       });
       assert.ok(layout.nameScroll>layout.nameWidth,'long names truncate');
-      assert.ok(layout.identity.right<=layout.count.left&&layout.count.right<=layout.exit.left,'top controls do not overlap');
+      assert.ok(layout.identity.right<=layout.count.left&&layout.count.right<=layout.taps.left&&layout.taps.right<=layout.exit.left,'top controls do not overlap');
       assert.ok(layout.heartInside&&layout.heart.y>=layout.name.bottom&&layout.heart.bottom<=layout.identity.bottom,'heart is below the name inside the bubble');
       assert.equal(await page.locator('.fv-live-count svg[aria-hidden="true"]').count(),1,'viewer count includes an icon');
       assert.equal(layout.exit.right<=width,true,'exit stays on screen');
@@ -57,6 +57,7 @@ test('isolated mobile Live components preserve responsive header, stage and call
       assert.equal(layout.scrollWidth<=layout.innerWidth,true,'no horizontal overflow');
       assert.equal(await page.getByLabel('Viewers').innerText(),'42');
       assert.match(await page.getByLabel('Hearts').innerText(),/137/);
+      assert.match(await page.getByLabel('FameTaps').innerText(),/137/);
       assert.equal(await page.locator('.fv-live-chat form button').count(),0,'no separate send control');
       assert.equal(await page.getByLabel('Comment',{exact:true}).getAttribute('enterkeyhint'),'send');
       if(view!=='cohost'){
