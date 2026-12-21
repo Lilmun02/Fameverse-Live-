@@ -9,24 +9,26 @@ import '../../src/community.css';
 
 // All values below are synthetic visual-test inputs, never production data.
 const scenario=new URLSearchParams(location.search).get('view')||'host';
-const profile={id:'host',name:'Fixture Creator With An Exceptionally Long Display Name',username:'fixturecreator',avatar:'/icon.svg'};
+const hostId='7380401f-ee3a-4d06-a2e9-5248c56c9d6c',viewerId='f947360f-38dc-4aa4-a68d-099b72522941';
+const profile={id:hostId,name:'Fixture Creator With An Exceptionally Long Display Name',username:'fixturecreator',avatar:'/icon.svg'};
 const room={id:'fixture-room',host:profile};
-const user={id:scenario==='host'?'host':'viewer'};
+const user={id:scenario==='host'?hostId:viewerId};
 window.fixtureCohost=scenario==='cohost';
 window.fixtureCameraOff=new URLSearchParams(location.search).get('camera')==='off';
-window.fixtureParticipants=[{userId:'host',name:profile.name},...(new URLSearchParams(location.search).get('missing')==='guest'?[]:[{userId:'guest',name:'Fixture Guest'}])];
+window.fixtureParticipants=[{userId:hostId,name:profile.name},...(new URLSearchParams(location.search).get('missing')==='guest'?[]:[{userId:'guest',name:'Fixture Guest'}])];
 window.fixtureExited=0;
 window.fixtureSent=[];window.fixtureFollowCalls=[];
 let commentHandler;
 window.fixtureEmitComment=payload=>commentHandler?.({payload});
 const channel={on(type,filter,callback){if(type==='broadcast'&&filter.event==='comment')commentHandler=callback;return this;},subscribe(callback){callback(new URLSearchParams(location.search).get('chat')==='connecting'?'CONNECTING':'SUBSCRIBED');return this;},send:async event=>{window.fixtureSent.push(event);return 'ok';}};
 window.fixtureGiftCalls=[];
+const originalFetch=window.fetch.bind(window);window.fetch=(url,options)=>{if(url==='/api/live-gift'){window.fixtureGiftCalls.push(JSON.parse(options.body));return Promise.resolve(Response.json([{wallet_balance:54,level:1}]));}return originalFetch(url,options);};
 const fixtureQuery=value=>({select(){return this;},eq(){return this;},order(){return this;},limit(){return this;},maybeSingle(){return this;},abortSignal:async()=>({data:value})});
 const client={channel:()=>channel,removeChannel:async()=>{},auth:{getSession:async()=>({data:{session:{user,access_token:'fixture'}}})},
-  from:table=>fixtureQuery(table==='beta_coin_wallets'?{balance:55}:table==='live_rooms'?{id:room.id,host_user_id:profile.id,status:'live'}:table==='gift_events'?[{id:'fixture-receipt',sender_user_id:'guest',recipient_user_id:'host',gift_id:'rose',quantity:1,coins_spent:1}]:[]),
+  from:table=>fixtureQuery(table==='beta_coin_wallets'?{balance:55}:table==='live_rooms'?{id:room.id,host_user_id:profile.id,status:'live'}:table==='gift_events'?[{id:'fixture-receipt',sender_user_id:'guest',recipient_user_id:hostId,gift_id:'rose',quantity:1,coins_spent:1}]:[]),
   rpc:(method,args)=>{if(method==='get_fameverse_gift_catalog')return fixtureQuery([{gift_id:'rose',label:'Rose',cost_coins:1,category:'classic',symbol:'🌹'}]);if(method==='send_fameverse_gift'){window.fixtureGiftCalls.push(args);return fixtureQuery([{wallet_balance:54,level:1}]);}throw Error('Unexpected fixture RPC');}};
-const commentProfile=id=>({id,name:id==='guest'?'Fixture Guest':id==='host'?profile.name:'Fixture Viewer',gifterLevel:id==='guest'?3:0});
-const data={policy:async()=> 'accepted',profile:async id=>id==='host'?profile:{id,name:'Fixture Viewer'},
+const commentProfile=id=>({id,name:id==='guest'?'Fixture Guest':id===hostId?profile.name:'Fixture Viewer',gifterLevel:id==='guest'?3:0});
+const data={policy:async()=> 'accepted',profile:async id=>id===hostId?profile:{id,name:'Fixture Viewer'},
   liveCommentProfile:async id=>commentProfile(id),liveMiniProfile:async id=>({...commentProfile(id),username:'fixtureguest',avatar:'/icon.svg',canFollow:id!==user.id,following:false}),
   liveDraft:async()=>({title:'A fixture live title',goal:'Fixture goal'}),saveLiveDraft:async value=>value,
   liveTapTotal:async()=>137,recordLiveTaps:async()=>137,relationship:async()=>false,toggleFollow:async(id,following)=>{window.fixtureFollowCalls.push({id,following});}};

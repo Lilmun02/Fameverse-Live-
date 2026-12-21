@@ -1,5 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {payoutAction} from './us-payout-client.mjs';
+import {isCeoAccount} from './ceo-accounts.mjs';
 
 // The existing server-side single-use owner reservation is the only authority.
 // Display no treasury data or controls for accounts the server does not enable.
@@ -24,11 +25,12 @@ export function OwnerWithdrawal({client,user}){
     }
   }
   useEffect(()=>{verified.current=false;setStatus(null);void run('owner_test_status');return()=>{pending.current?.abort();pending.current=null;};},[client,user.id]);
-  if(!verified.current&&!status)return null;
+  if(!isCeoAccount(user.id)&&!verified.current&&!status)return null;
   const ready=status?.phase==='ready'&&status.amount_cents===100&&status.bank_ready===true&&status.funds_ready===true;
   return <section className="pw-detail fv-owner-withdrawal" aria-label="Owner payout">
     <h2>Owner payout test</h2>
     <p>One-time $1.00 treasury test. Separate from creator earnings.</p>
+    {!status&&!error&&<p>{busy?'Checking payout eligibility…':'This account has no enabled $1 test. A verified linked bank and an enabled test reservation are required.'}</p>}
     {status&&<>
       <p>Bank: {status.bank_ready===true?'Verified':'Verification required'}</p>
       {status.phase==='bank_paid'?<p>Bank payout confirmed.</p>:status.phase==='transferred'?<p>Bank deposit pending.</p>:status.phase==='reserved'?<p>Transfer under review. Do not submit again.</p>:status.phase==='ready'?<p>{status.funds_ready===true?'Settled funds confirmed.':'Awaiting sufficient settled platform funds.'}</p>:<p>Test unavailable.</p>}

@@ -41,7 +41,7 @@ function SoloCamera({stream,profile,show}){
 export function HostStage({room,call,data,client,user,onEnd,ending,error}){
   const {useCallSession,useCameraState,useMicrophoneState,useParticipants}=useCallStateHooks();
   const stage=useLiveKeyboard();
-  const [giftOpen,setGiftOpen]=useState(null);const activity=useRef(null),receive=useRef(null);
+  const [giftOpen,setGiftOpen]=useState(null),[profileRequest,setProfileRequest]=useState(null);const activity=useRef(null),receive=useRef(null);
   const participants=useParticipants();
   const cohost=useCohost({call,client,room,user,data,participants});
   const {total}=useLiveTaps(data,room,false);
@@ -60,8 +60,8 @@ export function HostStage({room,call,data,client,user,onEnd,ending,error}){
   const count=session?.participants_count_by_role?.user??Math.max(0,new Set(participants.filter(p=>p.userId&&p.userId!==room.host.id).map(p=>p.userId)).size);
   return <div className="fv-live-canvas" ref={stage}>
     <CohostStage activeId={cohost.activeId} hostId={user.id} participants={participants} hostProfile={room.host} hostTransitioning={flipping||!cameraOn} guestCoins={cohost.coins}><SoloCamera stream={camera.mediaStream} profile={room.host} show={cameraOn&&!flipping}/></CohostStage>
-    <LiveHeader host={room.host} count={count} taps={total} onExit={()=>setConfirm(true)} exitLabel="End live" exitDisabled={ending}/>
-    <LiveComments client={client} data={data} room={room} user={user} activity={activity} receive={receive}/>
+    <LiveHeader onProfile={()=>setProfileRequest({id:room.host.id})} host={room.host} count={count} taps={total} onExit={()=>setConfirm(true)} exitLabel="End live" exitDisabled={ending}/>
+    <LiveComments profileRequest={profileRequest} client={client} data={data} room={room} user={user} activity={activity} receive={receive}/>
     <LiveGifts key={room.id} client={client} data={data} room={room} user={user} participants={participants} activeId={cohost.activeId} activity={activity} receive={receive} open={giftOpen} setOpen={setGiftOpen}/>
     <LiveActionButtons setOpen={setGiftOpen} onMenu={()=>setMenu(v=>!v)}/>
     {menu&&<div className="fv-host-options">
@@ -86,8 +86,8 @@ export function HostLive({data,client,user,draft,profile,onExit}){
     const t=createHostTransport({
       user,draft,profile,roomData:createHostRoomData({client,userId:user.id,policy:data.policy}),
       probeMedia:async()=>{
-        const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'user'}},audio:true});
-        stream.getTracks().forEach(track=>track.stop());
+        // SDK owns capture; do not open and then reopen a second stream.
+        if(!navigator.mediaDevices?.getUserMedia)throw Error('Media access unavailable');
       },
       verifyCapture:assertLiveCapture,
       onPhase:value=>{if(active)setPhase(value);},

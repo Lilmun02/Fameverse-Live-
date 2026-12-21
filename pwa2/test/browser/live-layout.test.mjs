@@ -78,6 +78,9 @@ test('isolated mobile Live components preserve responsive header, stage and call
       }
       if(width===390){
         await page.screenshot({path:output+'/'+view+'.png'});
+        await page.getByLabel('Open creator profile').click();
+        await page.getByRole('dialog',{name:'Mini profile'}).getByText(/Fixture Creator/).waitFor();
+        await page.getByRole('button',{name:'Close',exact:true}).click();
         if(view==='host'){
           await page.getByRole('button',{name:'Rose',exact:true}).click();
           await page.getByText('Hosts can browse gifts but cannot send gifts to themselves.').waitFor();

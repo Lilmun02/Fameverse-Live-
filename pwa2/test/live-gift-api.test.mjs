@@ -1,0 +1,20 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {makeLiveGiftHandler} from '../api/live-gift.js';
+import {CEO_ACCOUNT_IDS} from '../src/ceo-accounts.mjs';
+const env={VITE_SUPABASE_URL:'https://fixture.supabase.co',VITE_SUPABASE_PUBLISHABLE_KEY:'sb_publishable_fixture'};
+const recipient='00000000-0000-0000-0000-000000000009';
+const req=()=>new Request('https://fixture.invalid/api/live-gift',{method:'POST',headers:{authorization:'Bearer one.two.three','content-type':'application/json'},body:JSON.stringify({p_room_id:recipient,p_gift_id:'rose',p_quantity:1})});
+test('CEO accounts only, server identity and role and policy verified before existing gift RPC',async()=>{
+ for(const [actor,role,decision,expected] of [[CEO_ACCOUNT_IDS[0],'owner','accepted',200],[CEO_ACCOUNT_IDS[1],'owner','accepted',200],[recipient,'owner','accepted',403],[CEO_ACCOUNT_IDS[0],'member','accepted',403],[CEO_ACCOUNT_IDS[0],'owner','declined',403]]){
+  let sends=0;
+  const handler=makeLiveGiftHandler({env,fetchImpl:async url=>{
+   if(url.endsWith('/auth/v1/user'))return Response.json({id:actor});
+   if(url.includes('/account_roles?'))return Response.json([{role}]);
+   if(url.endsWith('/get_my_fameverse_policy_status'))return Response.json([{user_id:actor,policy_version:'2026-10',decision}]);
+   sends++;return Response.json([{wallet_balance:4,level:1}]);
+  }});
+  assert.equal((await handler(req())).status,expected);
+  assert.equal(sends,expected===200?1:0);
+ }
+});

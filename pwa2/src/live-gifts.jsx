@@ -1,12 +1,20 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {createLiveGiftData,giftRecipients,summarizeSupporters} from './live-gifts-data.mjs';
 import './live-gifts.css';
+import {isCeoAccount} from './ceo-accounts.mjs';
 
+function GiftThumbnail({gift}){
+  const [failed,setFailed]=useState(false);
+  if(gift.cinematic)return gift.video&&!failed?<video src={gift.video+'#t=0.1'} preload="metadata" muted playsInline onError={()=>setFailed(true)}/>:<span className="fv-gift-preview-unavailable">Preview unavailable</span>;
+  return gift.symbol?<span>{gift.symbol}</span>:null;
+}
 export function LiveGifts({client,data,room,user,participants,activeId,activity,receive,open,setOpen}){
   const [catalog,setCatalog]=useState(null),[balance,setBalance]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[selected,setSelected]=useState(null),[target,setTarget]=useState(null),[supporters,setSupporters]=useState([]),[queue,setQueue]=useState([]);
   const repo=useRef(null),generation=useRef(null),pending=useRef(false),seen=useRef(new Set()),hostBaseline=useRef(false);
+  const [category,setCategory]=useState('All');
   const host=user.id===room.host.id;
-  const allowed=giftRecipients(room,user,activeId,participants);
+  const canSend=isCeoAccount(user.id);
+  const allowed=canSend?giftRecipients(room,user,activeId,participants):[];
   const recipient=allowed.includes(target)?target:allowed[0];
   const name=id=>id===room.host.id?room.host.name:participants.find(p=>p.userId===id)?.name||'Co-host';
   const gift=catalog?.find(g=>g.id===(selected||open==='rose'&&'rose'));
@@ -52,7 +60,7 @@ export function LiveGifts({client,data,room,user,participants,activeId,activity,
   },[catalog,participants,host,user.id,receive]);
   useEffect(()=>{
     if(!open)return;
-    setSelected(open==='rose'?'rose':null);setError('');setTarget(null);
+    setSelected(open==='rose'?'rose':null);setCategory('All');setError('');setTarget(null);
     const c=generation.current;if(!c)return;
     repo.current?.balance(c.signal).then(n=>{if(!c.signal.aborted)setBalance(n);},()=>{if(!c.signal.aborted)setBalance(null);});
   },[open]);
@@ -73,6 +81,8 @@ export function LiveGifts({client,data,room,user,participants,activeId,activity,
     }catch{if(!c.signal.aborted){setError('Gift not confirmed. Check your wallet before retrying.');setBalance(null);}}
     finally{pending.current=false;if(!c.signal.aborted)setBusy(false);}
   }
+  const categories=['All',...new Set((catalog||[]).map(g=>g.category))];
+  const visible=(catalog||[]).filter(g=>open==='rose'?g.id==='rose':category==='All'||g.category===category);
   const current=queue[0];
   useEffect(()=>{if(!current)return;const timer=setTimeout(()=>setQueue(q=>q.slice(1)),current.gift.video?15000:2000);return()=>clearTimeout(timer);},[current]);
   const advance=()=>setQueue(q=>q[0]?.id===current?.id?q.slice(1):q);
@@ -82,10 +92,11 @@ export function LiveGifts({client,data,room,user,participants,activeId,activity,
     {open&&<section className="fv-live-gift-sheet" role="dialog" aria-label="Gifts">
       <header><strong>{open==='rose'?'Rose':'Gifts'}</strong><button type="button" aria-label="Close gifts" disabled={busy} onClick={()=>setOpen(null)}>×</button></header>
       <p>Fame Coins: {balance===null?'Unavailable':balance.toLocaleString()}</p>
-      {allowed.length===0?<p>Hosts can browse gifts but cannot send gifts to themselves.</p>:<label>Send to <select value={recipient||''} disabled={busy} onChange={e=>setTarget(e.target.value)}>{allowed.map(id=><option value={id} key={id}>{name(id)}</option>)}</select></label>}
-      {catalog===null?<p>{error||'Loading gifts…'}</p>:<div className="fv-gift-grid">{(open==='rose'?catalog.filter(g=>g.id==='rose'):catalog).map(g=><button type="button" key={g.id} disabled={busy} aria-pressed={gift?.id===g.id} onClick={()=>setSelected(g.id)}><span>{g.symbol}</span><b>{g.label}</b><small>{g.cost.toLocaleString()} coins</small></button>)}</div>}
+      {!canSend?<p>Gift sending is available to CEO test accounts only.</p>:allowed.length===0?<p>Hosts can browse gifts but cannot send gifts to themselves.</p>:<label>Send to <select value={recipient||''} disabled={busy} onChange={e=>setTarget(e.target.value)}>{allowed.map(id=><option value={id} key={id}>{name(id)}</option>)}</select></label>}
+      {open==='all'&&catalog&&<div className="fv-gift-tabs" aria-label="Gift categories">{categories.map(c=><button key={c} type="button" aria-pressed={category===c} onClick={()=>{setCategory(c);setSelected(null);}}>{c==='All'?c:c.charAt(0).toUpperCase()+c.slice(1)}</button>)}</div>}
+      {catalog===null?<p>{error||'Loading gifts…'}</p>:<div className="fv-gift-grid">{visible.map(g=><button type="button" key={g.id} disabled={busy} aria-pressed={gift?.id===g.id} onClick={()=>setSelected(g.id)}><GiftThumbnail gift={g}/><b>{g.label}</b><small>{g.cost.toLocaleString()} coins</small></button>)}</div>}
       {error&&<p role="alert">{error}</p>}
-      {gift&&<button className="fv-gift-send" disabled={busy||!recipient||balance===null||balance<gift.cost} onClick={send}>{busy?'Sending…':'Send '+gift.label+' · '+gift.cost+' coins'}</button>}
+      {canSend&&gift&&<button className="fv-gift-send" disabled={busy||!recipient||balance===null||balance<gift.cost} onClick={send}>{busy?'Sending…':'Send '+gift.label+' · '+gift.cost+' coins'}</button>}
     </section>}
   </>;
 }

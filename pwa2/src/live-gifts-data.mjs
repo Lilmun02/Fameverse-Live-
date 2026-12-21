@@ -1,3 +1,4 @@
+import {isCeoAccount} from './ceo-accounts.mjs';
 const integer=value=>typeof value==='string'&&/^\d+$/.test(value)?Number(value):value;
 export function normalizeGiftCatalog(rows){
   if(!Array.isArray(rows))throw Error('Gift catalog unavailable');
@@ -8,8 +9,8 @@ export function normalizeGiftCatalog(rows){
     if(/test|private|qa/i.test(row.category||''))return [];
     let video=null;
     if(row.cinematic&&row.video_url)try{const url=new URL(row.video_url);if(url.protocol==='https:')video=url.href;}catch{}
-    return [{id:row.gift_id,label:row.label,cost,symbol:row.symbol||'✦',video,cinematic:row.cinematic===true}];
-  });
+    return [{id:row.gift_id,label:row.label,cost,category:row.category||'classic',symbol:row.cinematic?null:row.symbol||null,video,cinematic:row.cinematic===true}];
+  }).sort((a,b)=>a.cost-b.cost||a.label.localeCompare(b.label));
 }
 export function giftRecipients(room,user,activeId,participants){
   const host=room.host.id;
@@ -24,7 +25,7 @@ export function summarizeSupporters(rows){
   }
   return [...totals].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).slice(0,5).map(([id,coins])=>({id,coins}));
 }
-export function createLiveGiftData({client,userId,room,policy}){
+export function createLiveGiftData({client,userId,room,policy,fetchImpl=fetch}){
   async function session(signal){
     const {data,error}=await client.auth.getSession();
     if(error||signal?.aborted||data?.session?.user?.id!==userId||!data.session.access_token)throw Error('Account changed');
@@ -42,7 +43,7 @@ export function createLiveGiftData({client,userId,room,policy}){
     async balance(signal){const row=await read(()=>client.from('beta_coin_wallets').select('balance').eq('user_id',userId).maybeSingle(),signal);const n=integer(row?.balance);if(!Number.isSafeInteger(n)||n<0)throw Error('Wallet unavailable');return n;},
     async received(signal){if(userId!==room.host.id)return [];return rows(userId,signal);},
     async send({gift,recipient,allowed,signal}){
-      if(!allowed.includes(recipient)||recipient===userId||!gift?.id||await policy(signal)!=='accepted')throw Error('Gift is not permitted');
+      if(!isCeoAccount(userId)||!allowed.includes(recipient)||recipient===userId||!gift?.id||await policy(signal)!=='accepted')throw Error('Gift is not permitted');
       const token=await session(signal);
       const live=await read(()=>client.from('live_rooms').select('id,host_user_id,status').eq('id',room.id).maybeSingle(),signal);
       if(live?.id!==room.id||live.host_user_id!==room.host.id||live.status!=='live')throw Error('Live has ended');
@@ -50,9 +51,10 @@ export function createLiveGiftData({client,userId,room,policy}){
       // Use exactly the existing native RPC. No automatic retry after an uncertain response.
       const args={p_room_id:room.id,p_gift_id:gift.id,p_quantity:1};
       if(recipient!==room.host.id)args.p_recipient_user_id=recipient;
-      const result=await client.rpc('send_fameverse_gift',args).abortSignal(signal);
-      if(result.error||await session(signal)!==token)throw Error('Gift not confirmed. Check your wallet before retrying.');
-      const receipt=Array.isArray(result.data)?result.data[0]:result.data;
+      const response=await fetchImpl('/api/live-gift',{method:'POST',headers:{authorization:'Bearer '+token,'content-type':'application/json'},body:JSON.stringify(args),signal,redirect:'error'});
+      const result=await response.json();
+      if(!response.ok||await session(signal)!==token)throw Error('Gift not confirmed. Check your wallet before retrying.');
+      const receipt=Array.isArray(result)?result[0]:result;
       const balance=integer(receipt?.wallet_balance),level=integer(receipt?.level);
       if(!Number.isSafeInteger(balance)||balance<0||!Number.isSafeInteger(level))throw Error('Gift not confirmed. Check your wallet before retrying.');
       return {balance,level};

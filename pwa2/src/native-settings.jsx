@@ -161,6 +161,7 @@ function SettingsHome({data,client,user,onBack,initialPage=''}){
     {page!=='shop'&&<button className="community-back" onClick={()=>page==='payout'?(retry(),setPage('earnings')):page?close():onBack()}>‹ {page==='payout'?'Earnings':page?'Settings':'Profile'}</button>}
     <h1>{title}</h1>
     {page==='payout'&&<USWithdrawal client={client} user={user}/>}
+    {page==='payout'&&<OwnerWithdrawal client={client} user={user}/>}
     {page==='account'&&<AccountSecurity client={client} user={user}/>}
     {page==='notifications'&&<NotificationSettings client={client} user={user}/>}
     {page==='privacy'&&<Permissions/>}

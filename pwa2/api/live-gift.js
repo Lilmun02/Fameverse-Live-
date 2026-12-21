@@ -1,0 +1,31 @@
+import {publicAuthConfig} from '../src/config.mjs';
+import {isCeoAccount} from '../src/ceo-accounts.mjs';
+const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const response=(status,body)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
+export function makeLiveGiftHandler({env=process.env,fetchImpl=fetch}={}){
+ return async req=>{
+  if(req.method!=='POST')return response(405,{error:'Method not allowed'});
+  const config=publicAuthConfig(env),authorization=req.headers.get('authorization')||'';
+  if(!config)return response(503,{error:'Gifts unavailable'});
+  if(req.headers.get('origin')&&req.headers.get('origin')!==new URL(req.url).origin)return response(403,{error:'Origin forbidden'});
+  if(!/^Bearer [A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(authorization)||authorization.length>8192)return response(401,{error:'Sign in required'});
+  const headers={authorization,apikey:config.key,'content-type':'application/json'};
+  const request=(path,body)=>fetchImpl(config.url+path,{method:body?'POST':'GET',headers,body:body?JSON.stringify(body):undefined,redirect:'error',signal:AbortSignal.timeout(12000)});
+  try{
+   const raw=await req.text();if(raw.length>1024)return response(400,{error:'Invalid gift'});
+   const {p_room_id,p_gift_id,p_quantity,p_recipient_user_id}=JSON.parse(raw);
+   if(!uuid.test(p_room_id)||typeof p_gift_id!=='string'||!p_gift_id||p_gift_id.length>128||p_quantity!==1||p_recipient_user_id!==undefined&&!uuid.test(p_recipient_user_id))return response(400,{error:'Invalid gift'});
+   const auth=await request('/auth/v1/user');
+   if(!auth.ok)return response(401,{error:'Sign in required'});
+   const actor=(await auth.json()).id;
+   if(!isCeoAccount(actor)||actor===p_recipient_user_id)return response(403,{error:'Gift sending restricted'});
+   const role=await request('/rest/v1/account_roles?select=role&user_id=eq.'+actor);
+   if(!role.ok||!(await role.json()).some(r=>r.role==='owner'))return response(403,{error:'Gift sending restricted'});
+   const policy=await request('/rest/v1/rpc/get_my_fameverse_policy_status',{p_policy_version:'2026-10'});
+   if(!policy.ok||!(await policy.json()).some(r=>r.user_id===actor&&r.decision==='accepted'&&r.policy_version==='2026-10'))return response(403,{error:'Policy required'});
+   const result=await request('/rest/v1/rpc/send_fameverse_gift',{p_room_id,p_gift_id,p_quantity,...(p_recipient_user_id?{p_recipient_user_id}:{})});
+   return response(result.ok?200:409,result.ok?await result.json():{error:'Gift not confirmed'});
+  }catch{return response(409,{error:'Gift not confirmed'});}
+ };
+}
+export default {fetch:makeLiveGiftHandler()};

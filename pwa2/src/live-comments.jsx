@@ -3,7 +3,7 @@ import {createPortal} from 'react-dom';
 import {createCommentReceiver,makeComment} from './live-comments.mjs';
 import './live-comments.css';
 
-export function LiveComments({client,data,room,user,activity,receive}){
+export function LiveComments({client,data,room,user,activity,receive,profileRequest}){
   const [messages,setMessages]=useState([]),[text,setText]=useState(''),[ready,setReady]=useState(false),[error,setError]=useState('');
   const session=useRef(null),list=useRef(null),sending=useRef(false);
   const atBottom=useRef(true);
@@ -40,6 +40,7 @@ export function LiveComments({client,data,room,user,activity,receive}){
     session.current={channel,append,signal:controller.signal};
     return ()=>{controller.abort();miniRequest.current?.abort();receiver.close();session.current=null;if(activity)activity.current=null;void client.removeChannel(channel);};
   },[client,data,room.id]);
+  useEffect(()=>{if(profileRequest?.id)void openMini(profileRequest.id);},[profileRequest]);
   function trackScroll(event){const node=event.currentTarget;atBottom.current=node.scrollHeight-node.scrollTop-node.clientHeight<=24;}
   useLayoutEffect(()=>{if(list.current&&atBottom.current)list.current.scrollTop=list.current.scrollHeight;},[messages]);
   async function send(event){
@@ -62,9 +63,9 @@ export function LiveComments({client,data,room,user,activity,receive}){
     <div ref={list} className="fv-live-messages" role="log" aria-label="Live comments" onScroll={trackScroll}>
       {messages.map(message=><p key={message.id}><button type="button" className="fv-comment-profile-trigger" aria-label={'Open '+message.user+' profile'} onClick={()=>openMini(message.userId)} style={{background:'transparent',padding:0,minHeight:0,width:'auto',textAlign:'left',font:'inherit',textDecoration:'none',color:'inherit',overflowWrap:'anywhere'}}>{message.gifterLevel>0&&<span className="fv-gifter-badge" aria-label={'Gifter level '+message.gifterLevel}>Lv. {message.gifterLevel} </span>}<strong>{message.user}</strong> {message.text}</button></p>)}
     </div>
-    {mini&&list.current?.closest('.fv-live-canvas')&&createPortal(<div className="fv-host-confirm fv-live-mini-profile" role="dialog" aria-label="Mini profile">
+    {mini&&list.current?.closest('.fv-live-canvas')&&createPortal(<div className="fv-live-mini-profile" role="dialog" aria-label="Mini profile">
       {mini.loading&&<p role="status">Loading profile…</p>}
-      {mini.profile&&<><div className="fv-mini-profile-identity">{mini.profile.avatar&&<img src={mini.profile.avatar} alt="" width="44" height="44"/>}<strong>{mini.profile.name}</strong><p>@{mini.profile.username}</p></div>
+      {mini.profile&&<><div className="fv-mini-profile-identity">{mini.profile.avatar&&<img src={mini.profile.avatar} alt="" width="44" height="44"/>}<div><strong>{mini.profile.name}</strong><p>@{mini.profile.username}</p></div></div>
         {mini.profile.gifterLevel>0&&<span className="fv-gifter-badge" aria-label={'Gifter level '+mini.profile.gifterLevel}>Lv. {mini.profile.gifterLevel}</span>}
         {mini.profile.canFollow&&<button type="button" disabled={mini.busy} onClick={toggleMiniFollow}>{mini.profile.following?'Following':'Follow'}</button>}</>}
       {mini.error&&<p role="alert">{mini.error}</p>}

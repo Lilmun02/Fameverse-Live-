@@ -3,5 +3,18 @@
 .fv-live-messages p {margin:5px 0;color:#fff;font-size:13px;line-height:1.3;overflow-wrap:anywhere;text-decoration:none;}
 .fv-live-messages strong {color:#d9b8ff;font-weight:700;text-decoration:none;}
 .fv-live-chat form {display:flex;gap:4px;margin:0;align-items:center;}
-.fv-live-chat input {flex:1;min-width:0;border:0;background:#0007;border-radius:999px;font-size:16px;color:white;height:36px;box-sizing:border-box;padding:0 11px;}
+.fv-live-chat input {flex:1;min-width:0;border:0;background:#0007;border-radius:999px;font-size:16px;color:white;height:44px;box-sizing:border-box;padding:0 11px;}
 .fv-live-chat [role=alert] {margin:0;color:#ffcfdf;font-size:12px;}
+
+.fv-live-chat {right:158px;gap:10px}
+.fv-live-canvas .fv-live-chat form {margin-right:0}
+.fv-live-messages {max-height:min(25dvh,240px,max(0px,calc(100dvh - var(--fv-live-keyboard-offset,0px) - 170px)));margin-right:-120px;padding-right:8px}
+.fv-live-messages p {width:fit-content;max-width:100%;background:rgba(12,8,18,.76);padding:5px 9px;border-radius:12px;font-size:14px;line-height:1.4}
+.fv-live-chat input {height:44px;background:rgba(12,8,18,.78);color:#fff}
+.fv-live-chat input::placeholder {color:#e1d8e8}
+.fv-live-mini-profile {position:absolute;inset:auto 0 0;z-index:9;background:#1c1427;border:1px solid #583878;border-radius:22px 22px 0 0;padding:20px 18px calc(16px + env(safe-area-inset-bottom));box-shadow:0 0 0 100vmax #0007;display:grid;gap:12px;max-height:65dvh;overflow:auto}
+.fv-mini-profile-identity {display:flex;align-items:center;gap:14px;min-width:0}
+.fv-mini-profile-identity img {width:64px;height:64px;border-radius:50%;object-fit:cover}
+.fv-mini-profile-identity strong {font-size:18px;overflow-wrap:anywhere}
+.fv-mini-profile-identity p {color:#d0bddf;margin:4px 0}
+.fv-live-mini-profile button:last-child {background:#35283f}

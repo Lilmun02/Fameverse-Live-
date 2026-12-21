@@ -121,6 +121,9 @@ test('Settings contains both Coin Shop paths and denies withdrawal actions to an
   await button('Cancel').click();
   assert.equal(await button('Confirm $1.00 owner payout').count(),0);
   await button('Withdrawals').click();
+  await button('Withdraw $1.00 owner test').click();
+  await button('Confirm $1.00 owner payout').waitFor();
+  await button('Cancel').click();
   await button('Withdraw $25.00').click();
   await button('Confirm withdrawal').waitFor();
   await button('Cancel').click();
@@ -136,5 +139,9 @@ test('Settings contains both Coin Shop paths and denies withdrawal actions to an
   await button('Refresh').click();
   await page.getByRole('alert').getByText('Status unavailable').waitFor();
   assert.equal(await button('Withdraw $25.00').count(),0);
+  await page.goto(origin+fixture+'?settings&unconfigured');
+  await page.locator('.pw-earnings').click();
+  await page.getByText(/This account has no enabled/).waitFor();
+  assert.equal(await button('Withdraw $1.00 owner test').count(),0);
   assert.ok(actions.length>=4&&actions.every(action=>['status','owner_test_status'].includes(action)));
 });
