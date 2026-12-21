@@ -31,18 +31,18 @@ export function useLiveFollow(data,room,user){
   const operation=useRef(null);
   useEffect(()=>{
     const controller=new AbortController();
-    setFollowing(null);
+    setFollowing(null);setBusy(false);setError('');
     Promise.all([data.relationship(room.host.id,controller.signal),data.policy(controller.signal)]).then(([value,policy])=>{
       if(!controller.signal.aborted&&policy==='accepted'&&user.id!==room.host.id)setFollowing(value);
     },()=>{});
-    return ()=>{controller.abort();operation.current?.abort();};
+    return ()=>{controller.abort();operation.current?.abort();operation.current=null;};
   },[data,room.host.id,user.id]);
   async function toggle(){
     if(following===null||operation.current)return;
     const controller=new AbortController();operation.current=controller;setBusy(true);setError('');
     try{await data.toggleFollow(room.host.id,!following,controller.signal);if(!controller.signal.aborted)setFollowing(!following);}
     catch{if(!controller.signal.aborted)setError('Follow could not be updated.');}
-    finally{if(!controller.signal.aborted){operation.current=null;setBusy(false);}}
+    finally{if(operation.current===controller){operation.current=null;if(!controller.signal.aborted)setBusy(false);}}
   }
   return {following,busy,toggle,error};
 }

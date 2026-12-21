@@ -35,3 +35,10 @@ test('FameTaps has a separate chip between Viewers and the exit',()=>{
   assert.match(header,/aria-label="Viewers"[\s\S]*?className="fv-live-taps" aria-label="FameTaps"[\s\S]*?className="fv-live-exit"/);
   assert.match(header,/Number\.isSafeInteger\(taps\)&&taps>=0/);
 });
+
+test('switching viewer account or room releases cancelled follow work',()=>{
+  const source=file('live-interactions.jsx');
+  assert.match(source,/controller\.abort\(\);operation\.current\?\.abort\(\);operation\.current=null;/);
+  assert.match(source,/setFollowing\(null\);setBusy\(false\);setError\(''\);/);
+  assert.match(source,/finally\{if\(operation\.current===controller\)/);
+});
