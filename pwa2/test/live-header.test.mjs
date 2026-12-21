@@ -42,3 +42,10 @@ test('switching viewer account or room releases cancelled follow work',()=>{
   assert.match(source,/setFollowing\(null\);setBusy\(false\);setError\(''\);/);
   assert.match(source,/finally\{if\(operation\.current===controller\)/);
 });
+
+test('oval comment composer and F control share the approved safe-area baseline',()=>{
+  const composer=file('live-comments.css'),controls=file('host-live.css');
+  for(const source of [composer,controls])assert.match(source,/bottom:calc\(13px \+ env\(safe-area-inset-bottom\) \+ var\(--fv-live-keyboard-offset,0px\)\)/);
+  assert.match(composer,/\.fv-live-chat input \{[^}]*border-radius:999px;[^}]*height:36px/);
+  assert.match(controls,/\.fv-host-menu \{[^}]*width:36px;height:36px/);
+});
