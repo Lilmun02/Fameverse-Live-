@@ -20,4 +20,6 @@
 .fv-coin-pack button { min-width: 82px; min-height: 40px; border: 0; border-radius: 14px; background: linear-gradient(135deg, #9b4dff, #6b22c7); color: #fff; font: inherit; font-weight: 900; }
 .fv-coin-pack button:disabled { opacity: .45; }
 
-.pw-settings .fv-coin-pack{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:10px}.pw-settings .fv-coin-pack button{width:auto;min-width:64px;max-width:100%;padding:8px 12px}.pw-settings .fv-coin-pack-copy b,.pw-settings .fv-coin-pack-copy small{white-space:normal;word-break:normal;overflow-wrap:normal}.pw-settings .fv-coin-pack-copy b{white-space:nowrap}
+.fv-coin-store .fv-coin-pack{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:10px}.fv-coin-store .fv-coin-pack button{width:auto;min-width:64px;max-width:100%;padding:8px 12px}.fv-coin-store .fv-coin-pack-copy b,.fv-coin-store .fv-coin-pack-copy small{white-space:normal;word-break:normal;overflow-wrap:normal}.fv-coin-store .fv-coin-pack-copy b{white-space:nowrap}
+
+.fv-coin-store .fv-coin-pack-copy{display:block;width:auto;min-width:0}.fv-coin-store .fv-coin-pack-copy small{display:block}.fv-coin-store .fv-coin-pack button{flex:none;white-space:nowrap}
