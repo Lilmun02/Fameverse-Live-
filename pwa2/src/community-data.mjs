@@ -1,6 +1,8 @@
 import { rankingArgs, normalizeRankings } from './rankings.mjs';
 import { normalizeTapReceipt } from './live-taps.mjs';
 import { publishStory } from './story-publish.mjs';
+import { uploadProfileAvatar } from './recovered/profileAvatars.js';
+import {createHighlights} from './recovered/highlight-data.mjs';
 
 import { validCount, profileFromRow, normalizeRooms, filterCreators, normalizeLiveDraft, normalizeProfileEdit } from './community-normalizers.mjs';
 export { profileFromRow, normalizeRooms, filterCreators, normalizeLiveDraft, normalizeProfileEdit } from './community-normalizers.mjs';
@@ -118,6 +120,16 @@ export function createCommunityData(client, userId) {
       }
       if (await relationship(id,signal) !== following) throw Error('Follow change not verified');
     },
+    highlights:createHighlights(client,()=>verifyAccount(client,userId),read,userId),
+    async saveAvatar(file,signal){
+      await requireAccepted(signal);
+      const url=await uploadProfileAvatar(client,userId,file);
+      if(!url||signal.aborted)throw Error('Upload cancelled');
+      await requireAccepted(signal);
+      const row=await read(()=>client.from('profiles').update({avatar_url:url}).eq('id',userId).select(profileFields).single(),signal);
+      if(row?.id!==userId||row.avatar_url!==url)throw Error('Photo update not verified');
+      return profileFromRow(row);
+    },
     async saveProfile(fields, signal) {
       const changes = normalizeProfileEdit(fields);
       await requireAccepted(signal);
@@ -212,7 +224,7 @@ export function createCommunityData(client, userId) {
         if(!id||!owner||typeof path!=='string'||!path.startsWith(owner+'/')||!['photo','video'].includes(row.media_type)||!(Date.parse(row.expires_at)>Date.now()))return [];
         const {data}=client.storage.from('fameverse-stories').getPublicUrl(path);
         if(!data?.publicUrl)return [];
-        return [{id,owner,name:row.display_name||'Fameverse Creator',avatar:row.avatar_url||null,media:data.publicUrl,type:row.media_type,caption:row.caption||'',created:row.created_at,viewed:row.viewed_by_me===true,mine:row.is_mine===true}];
+        return [{id,owner,name:row.display_name||'Fameverse Creator',avatar:row.avatar_url||null,media:data.publicUrl,type:row.media_type,caption:row.caption||'',created:row.created_at,path,expires:row.expires_at,viewed:row.viewed_by_me===true,mine:row.is_mine===true}];
       });
     },
     async publishStory(file,caption,signal){

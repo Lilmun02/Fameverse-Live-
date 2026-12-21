@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState, useMemo } from 'react';
 import {legalPages} from './settings-legal.js';
 import {EditProfile} from './native-profile.jsx';
 import './settings-wallet.css';
+import WalletCard from './recovered/WalletCard.jsx';
+import CoinStore from './recovered/CoinStore.jsx';
 import {USWithdrawal} from './us-withdrawal.jsx';
 import {payoutAction} from './us-payout-client.mjs';
 import {createAlertPreferences} from './alert-preferences.mjs';
@@ -156,7 +158,7 @@ function useBalances(client,user){
 }
 
 const rows=[
-  ['coins','Fame Coins','Coin balance for gifting','CREATOR & WALLET','M15 5a8 8 0 1 0 0 14 M22 12a6 6 0 1 1-12 0 6 6 0 1 1 12 0'],
+  ['coins','Wallet','Fame Coins · Coin Shop and recharge','CREATOR & WALLET','M15 5a8 8 0 1 0 0 14 M22 12a6 6 0 1 1-12 0 6 6 0 1 1 12 0'],
   ['earnings','Earnings','Withdrawable balance','CREATOR & WALLET','M20 7H4V5l14-3v5M4 7v13h16V7m0 5h-6v4h6'],
   ['edit','Edit profile','Name, username and bio','ACCOUNT','M4 20l5-1L21 7l-4-4L5 15zM14 6l4 4'],
   ['privacy','Privacy','Photo, camera and microphone access','ACCOUNT','M12 3 20 6v6c0 5-8 9-8 9s-8-4-8-9V6z'],
@@ -179,11 +181,11 @@ function SettingsHome({data,client,user,onBack}){
   const needle=query.trim().toLowerCase();
   const visible=rows.filter(([key,label,detail,group])=>
     [label,detail,group,key==='earnings'&&pilot?'withdrawals bank':''].some(v=>v.toLowerCase().includes(needle)));
-  const title=page==='payout'?'Withdrawals':rows.find(r=>r[0]===page)?.[1]||'Settings';
+  const title=page==='shop'?'Coin Shop':page==='payout'?'Withdrawals':rows.find(r=>r[0]===page)?.[1]||'Settings';
   useEffect(()=>{window.scrollTo(0,0);},[page]);
   const money=key=>state.loading?'Loading…':state.value?.[key]??'Unavailable';
   return <div className="pw-settings">
-    <button className="community-back" onClick={()=>page==='payout'?(retry(),setPage('earnings')):page?close():onBack()}>‹ {page==='payout'?'Earnings':page?'Settings':'Profile'}</button>
+    <button className="community-back" onClick={()=>page==='shop'?setPage('coins'):page==='payout'?(retry(),setPage('earnings')):page?close():onBack()}>‹ {page==='shop'?'Wallet':page==='payout'?'Earnings':page?'Settings':'Profile'}</button>
     <h1>{title}</h1>
     {page==='payout'&&pilot&&<USWithdrawal client={client} user={user}/>}
     {page==='account'&&<AccountSecurity client={client} user={user}/>}
@@ -204,9 +206,11 @@ function SettingsHome({data,client,user,onBack}){
       <details><summary>Beta feedback</summary><p>Copy this template into your beta feedback channel. Leave out passwords and banking details.</p>
       <textarea aria-label="Feedback template" rows={5} defaultValue={'Device and browser:\nSteps:\nExpected:\nWhat happened:'} onFocus={e=>e.target.select()}/></details>
     </>}
-    {['earnings','coins'].includes(page)&&<section className="pw-detail">
+    {page==='shop'&&<CoinStore userId={user.id} onBack={()=>{setPage('coins');retry();}} backLabel="Wallet"/>}
+    {page==='coins'&&<WalletCard userId={user.id} onRecharge={()=>setPage('shop')}/>}
+    {page==='earnings'&&<section className="pw-detail">
       <p>{rows.find(r=>r[0]===page)[2]}</p><h2 role="status">{money(page)}</h2>
-      {page==='coins'&&<p>Fame Coins are separate from creator earnings.</p>}
+
       {page==='earnings'&&pilot&&<button onClick={()=>setPage('payout')}>Withdrawals</button>}
       <button disabled={state.loading} onClick={retry}>Refresh balance</button>
     </section>}

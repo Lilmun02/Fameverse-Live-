@@ -8,6 +8,7 @@ import { NativeSettings } from './native-settings.jsx';
 import { RankingsSheet } from './rankings-sheet.jsx';
 import { LiveSetup } from './live-setup.jsx';
 import { StoryComposer } from './story-composer.jsx';
+import {StoryViewer} from './recovered/StoryViewer.jsx';
 
 const HostLive=lazy(()=>import('./host-live.jsx').then(module=>({default:module.HostLive})));
 const ViewerLive=lazy(()=>import('./viewer-live.jsx').then(module=>({default:module.ViewerLive})));
@@ -123,7 +124,7 @@ function HomeTopBar({data,userId,onProfile}) {
   </header>;
 }
 function Home({data,userId,onOpen,onWatch,onDiscover,onProfile}) {
-  const [feed,setFeed]=useState('Live Feed'),[lane,setLane]=useState('For You'),[story,setStory]=useState(null);
+  const [feed,setFeed]=useState('Live Feed'),[lane,setLane]=useState('For You'),[story,setStory]=useState(null),[storyQueue,setStoryQueue]=useState([]);
   const [composer,setComposer]=useState(false),[storyRevision,setStoryRevision]=useState(0);
   const [canPost,setCanPost]=useState(false);
   const [homeRevision,setHomeRevision]=useState(0);
@@ -135,7 +136,8 @@ function Home({data,userId,onOpen,onWatch,onDiscover,onProfile}) {
     const [rooms,creators,following]=await Promise.all([data.rooms(signal),data.discoverCreators('',signal),data.followingIds(signal)]);
     return {rooms,creators,following};
   },[data]);
-  function openStory(value){
+  function openStory(value,queue){
+    if(queue)setStoryQueue(queue);
     setStory(value);
     if(!value.mine)void data.viewStory(value.id,new AbortController().signal).catch(()=>{});
   }
@@ -145,9 +147,9 @@ function Home({data,userId,onOpen,onWatch,onDiscover,onProfile}) {
       const newest=new Map();
       for(const item of [...stories].sort((a,b)=>Date.parse(b.created)-Date.parse(a.created)))if(!newest.has(item.owner))newest.set(item.owner,item);
       const groups=[...newest.values()].sort((a,b)=>Number(b.mine)-Number(a.mine)||Number(a.viewed)-Number(b.viewed));
-      return feed==='Live Feed'?<div className="fv-home-rail">{canPost&&<button type="button" className="fv-home-bubble fv-add-story" onClick={()=>setComposer(true)}><span className="community-avatar">+</span><small>Add Story</small></button>}{groups.map(item=><button type="button" className="fv-home-bubble" key={item.id} onClick={()=>openStory(item)}><Avatar profile={{id:item.owner,name:item.name,avatar:item.avatar}}/><small>{item.mine?'Your Story':item.name}</small></button>)}</div>:<>
+      return feed==='Live Feed'?<div className="fv-home-rail">{canPost&&<button type="button" className="fv-home-bubble fv-add-story" onClick={()=>setComposer(true)}><span className="community-avatar">+</span><small>Add Story</small></button>}{groups.map(item=><button type="button" className="fv-home-bubble" key={item.id} onClick={()=>openStory(item,stories.filter(s=>s.owner===item.owner).sort((a,b)=>Date.parse(a.created)-Date.parse(b.created)))}><Avatar profile={{id:item.owner,name:item.name,avatar:item.avatar}}/><small>{item.mine?'Your Story':item.name}</small></button>)}</div>:<>
         <div className="fv-home-section-row"><div className="native-home-section"><small>STORY FEED</small><h1>Stories from Fameverse</h1></div>{canPost&&<button type="button" onClick={()=>setComposer(true)}>+ Story</button>}</div>
-        {groups.length?groups.map(item=><button key={item.id} type="button" className="fv-story-card" onClick={()=>openStory(item)}>{item.type==='photo'&&<img src={item.media} alt=""/>}<strong>{item.name}</strong><p>{item.caption}</p></button>):<div className="community-message">No active Stories yet</div>}
+        {groups.length?groups.map(item=><button key={item.id} type="button" className="fv-story-card" onClick={()=>openStory(item,stories.filter(s=>s.owner===item.owner).sort((a,b)=>Date.parse(a.created)-Date.parse(b.created)))}>{item.type==='photo'&&<img src={item.media} alt=""/>}<strong>{item.name}</strong><p>{item.caption}</p></button>):<div className="community-message">No active Stories yet</div>}
       </>;
     }}</DataPanel>
     {feed==='Live Feed'&&<DataPanel key={homeRevision} load={load} showRefresh={false}>{({rooms,creators,following})=>{
@@ -166,7 +168,9 @@ function Home({data,userId,onOpen,onWatch,onDiscover,onProfile}) {
       </>;
     }}</DataPanel>}
     {composer&&<StoryComposer data={data} onClose={()=>setComposer(false)} onPublished={()=>{setComposer(false);setFeed("Story Feed");setStoryRevision(n=>n+1);}}/>}
-    {story&&<div className="fv-story-view" role="dialog" aria-modal="true" aria-label="Story"><button type="button" aria-label="Close story" onClick={()=>setStory(null)}>×</button>{story.type==='video'?<video src={story.media} controls autoPlay playsInline/>:<img src={story.media} alt="Story"/>}<p>{story.name} {story.caption}</p></div>}
+    {story&&<StoryViewer story={story} onClose={()=>setStory(null)}
+      onPrevious={storyQueue.findIndex(s=>s.id===story.id)>0?()=>openStory(storyQueue[storyQueue.findIndex(s=>s.id===story.id)-1]):undefined}
+      onNext={storyQueue.findIndex(s=>s.id===story.id)<storyQueue.length-1?()=>openStory(storyQueue[storyQueue.findIndex(s=>s.id===story.id)+1]):undefined}/>}
   </div>;
 }
 function Inbox({ data }) {

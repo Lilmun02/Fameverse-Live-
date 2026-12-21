@@ -35,3 +35,31 @@ test('capture verification failure closes room before broadcasting',async()=>{
   assert.ok(!events.includes('live'));assert.ok(!events.includes('joined'));
   assert.deepEqual(events.slice(-4),['leave','disconnect','end','error']);
 });
+
+async function settle(){for(let i=0;i<12;i++)await Promise.resolve();}
+function heartbeatFixture(results){
+  const beats=[];let attempt=0;
+  const roomData={open:async()=>room,heartbeat:async()=>{beats.push(++attempt);const result=results[attempt-1];if(result)throw result;},end:async()=>{}};
+  return {...setup({roomData}),beats};
+}
+test('one transient heartbeat failure recovers without ending the stream',async()=>{
+  const {transport,events,beat,beats}=heartbeatFixture([Error('Network unavailable'),null,Error('Another temporary failure'),null]);
+  await transport.start();
+  for(let i=0;i<4;i++){beat();await settle();}
+  assert.deepEqual(beats,[1,2,3,4]);
+  assert.ok(!events.includes('stop'));assert.ok(!events.includes('error'));
+  await transport.stop();
+});
+test('repeated heartbeat failure stops before stale listing cutoff',async()=>{
+  const {transport,events,beat}=heartbeatFixture([Error('Network unavailable'),Error('Still offline')]);
+  await transport.start();beat();await settle();assert.ok(!events.includes('stop'));
+  beat();await settle();await transport.stop();
+  assert.ok(events.includes('error'));assert.ok(events.includes('stop'));assert.ok(events.includes('ended'));
+});
+test('authoritative ended room or changed account stops without retry',async()=>{
+  for(const code of ['LIVE_ROOM_INACTIVE','LIVE_ACCOUNT_CHANGED']){
+    const {transport,events,beat,beats}=heartbeatFixture([Object.assign(Error('Authority denied'),{code})]);
+    await transport.start();beat();await settle();await transport.stop();
+    assert.deepEqual(beats,[1]);assert.ok(events.includes('error'));assert.ok(events.includes('stop'));
+  }
+});

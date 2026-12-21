@@ -87,6 +87,12 @@ test('isolated mobile Live components preserve responsive header, stage and call
           await page.getByRole('button',{name:'Cancel'}).click();
         }
         if(view==='viewer'){
+          await page.getByRole('button',{name:'Send a heart'}).click({position:{x:180,y:250}});
+          const effect=page.locator('.fv-tap-effect');
+          await effect.waitFor();
+          assert.equal(await effect.locator('[data-tap-symbol="heart"]').innerText(),'♥');
+          assert.equal(await effect.locator('[data-tap-symbol="F"]').innerText(),'F');
+          await effect.waitFor({state:'detached'});
           assert.equal(await page.getByRole('button',{name:'Follow',exact:true}).count(),1);
           await page.getByRole('button',{name:'Follow',exact:true}).click();
           await page.getByRole('button',{name:'Following',exact:true}).waitFor();

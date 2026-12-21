@@ -2,7 +2,7 @@
 export function createHostRoomData({client,userId,policy,clock=()=>new Date()}){
   async function assertAccount(signal){
     const {data,error}=await client.auth.getSession();
-    if(error||data?.session?.user?.id!==userId||!data.session.access_token||signal?.aborted)throw Error('Session changed');
+    if(error||data?.session?.user?.id!==userId||!data.session.access_token||signal?.aborted)throw Object.assign(Error('Session changed'),{code:'LIVE_ACCOUNT_CHANGED'});
   }
   async function run(query,signal){
     await assertAccount(signal);
@@ -40,7 +40,7 @@ export function createHostRoomData({client,userId,policy,clock=()=>new Date()}){
     async heartbeat(room,signal){
       const time=clock().toISOString();
       const row=await run(()=>client.from('live_rooms').update({heartbeat_at:time,updated_at:time}).eq('id',room.id).eq('host_user_id',userId).eq('status','live').select('id,host_user_id').maybeSingle(),signal);
-      if(row?.id!==room.id||row.host_user_id!==userId)throw Error('Live room no longer active');
+      if(row?.id!==room.id||row.host_user_id!==userId)throw Object.assign(Error('Live room no longer active'),{code:'LIVE_ROOM_INACTIVE'});
     },
     async end(room,signal){
       const time=clock().toISOString();

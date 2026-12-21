@@ -1,0 +1,20 @@
+.fv-balance-card {display:grid;gap:14px;color:#faf7ff;min-width:0}
+.fv-balance-card .fv-wallet-balance {
+  position:relative;display:grid;gap:10px;padding:20px;border-radius:20px;margin:0;
+  border:1px solid #ffffff24;background:radial-gradient(ellipse at 100% 0%,#834adf80,transparent 70%),linear-gradient(110deg,#301e50,#1d1432)
+}
+.fv-balance-card .fv-wallet-balance:first-child {isolation:isolate;overflow:hidden}
+.fv-balance-card .fv-wallet-balance:first-child:after {
+  content:"";position:absolute;z-index:-1;right:-42px;top:-54px;width:160px;height:160px;
+  border-radius:50%;border:1px solid #fff2;box-shadow:0 0 0 16px #fff1,0 0 0 32px #fff1;pointer-events:none
+}
+.fv-balance-card .fv-wallet-balance > strong {font-size:clamp(24px,6vw,36px);line-height:1.15;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.fv-balance-card .fv-wallet-balance:not(:first-child) > strong {font-size:18px}
+.fv-balance-card .fv-settings-data-group {display:grid;margin:0;padding:0 15px;background:#17111f;border:1px solid #ffffff20;border-radius:16px}
+.fv-balance-card .fv-settings-data-group > div {display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;padding:14px 0;font-size:14px}
+.fv-balance-card .fv-settings-data-group > div + div {border-top:1px solid #ffffff18}
+.fv-balance-card p,.fv-balance-card .fv-settings-note {font-size:14px;color:#d0c2e1;line-height:1.5;margin:0}
+.fv-balance-card button {cursor:pointer;font:inherit;font-size:14px;font-weight:700;border:0;border-radius:14px;padding:11px 18px;min-height:44px}
+.fv-balance-card .fv-settings-primary {background:#f2e6ff;color:#351657}
+.fv-balance-card .fv-settings-secondary {background:#ffffff0d;color:#e5d2ff;border:1px solid #ffffff20}
+.fv-balance-card button:disabled {opacity:.65;cursor:wait}

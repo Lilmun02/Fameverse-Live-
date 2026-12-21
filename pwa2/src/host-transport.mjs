@@ -2,7 +2,7 @@
 export function createHostTransport({roomData,getCredentials,makeClient,user,draft,profile,probeMedia,verifyCapture=()=>{},onPhase=()=>{},onJoined,onError,onEnded,scheduler=globalThis}){
   let room=null,client=null,call=null,live=false,attemptedLive=false,timer=null,started=null,stopping=null,cancelled=false,heartbeat=null;
   const controller=new AbortController();
-  let phase='permission';
+  let phase='permission',heartbeatFailures=0;
   const progress=value=>{phase=value;onPhase(value);};
   const assertActive=()=>{if(cancelled)throw Error('Broadcast cancelled');};
   async function release(){
@@ -40,8 +40,15 @@ export function createHostTransport({roomData,getCredentials,makeClient,user,dra
           progress('publish');attemptedLive=true;await call.goLive();live=true;assertActive();
           timer=scheduler.setInterval(()=>{
             if(cancelled||!live||heartbeat)return;
-            heartbeat=roomData.heartbeat(room,controller.signal).catch(error=>{
-              if(!cancelled){onError(error);void this.stop().catch(()=>{});}
+            heartbeat=roomData.heartbeat(room,controller.signal).then(()=>{heartbeatFailures=0;}).catch(error=>{
+              if(cancelled)return;
+              heartbeatFailures++;
+              // A single transient network failure must not terminate a live room.
+              // Stop immediately if authority says the room is ended; otherwise
+              // stop after two failed 15-second ticks, before the 45-second listing cutoff.
+              if(error?.code==='LIVE_ROOM_INACTIVE'||error?.code==='LIVE_ACCOUNT_CHANGED'||heartbeatFailures>=2){
+                onError(error);void this.stop().catch(()=>{});
+              }
             }).finally(()=>{heartbeat=null;});
           },15000);
           onJoined({room,client,call});
