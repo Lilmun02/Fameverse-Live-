@@ -2,6 +2,7 @@ import { useEffect, useState, useRef } from 'react'
 import './policy-review.css'
 import { auth as supabase } from './auth.js'
 import { policyDocuments } from './policy-documents.js'
+import {launchPolicySections} from './launch-policy-review.js'
 const version = '2026-10'
 
 // Native parity: FameversePolicyScreen ("Safety & legal") + consent status, Build 48.
@@ -77,6 +78,10 @@ export default function PolicyReview({ userId, onBack, onDecisionVerified }) {
     } finally { lock.current=false; setBusy(false) }
   }
 
+  if (doc === 'launch') return <section className="fv-legal-screen fv-policy-review">
+    <header className="fv-legal-bar"><button type="button" onClick={()=>setDoc(null)} aria-label="Back to Safety & legal">‹</button><h2>Launch policies</h2><span/></header>
+    <article className="fv-legal-doc"><h3>Fameverse Live — Public Launch Policy Package</h3><small>Owner-directed review draft · not yet effective</small>
+    {launchPolicySections.map(([title,paragraphs])=><section key={title}><h3>{title}</h3>{paragraphs.map(p=><p key={p}>{p}</p>)}</section>)}</article></section>;
   if (doc !== null) {
     const [title, ...body] = policyDocuments[doc].split('\n\n')
     return (
@@ -95,7 +100,9 @@ export default function PolicyReview({ userId, onBack, onDecisionVerified }) {
         <i aria-hidden="true">⛨</i>
         <div><strong>Know the rules before you go live</strong><small>Fameverse policy, privacy, community safety and creator terms live here.</small></div>
       </div>
-      <span className="fv-legal-label">FAMEVERSE POLICIES</span>
+      <span className="fv-legal-label">PUBLIC LAUNCH POLICY</span>
+      <div className="fv-legal-group"><button type="button" className="fv-legal-row" onClick={()=>setDoc('launch')}><i aria-hidden="true">§</i><span><b>Public launch policy package</b><small>Review draft · accounts, payments, gifting and privacy</small></span><em aria-hidden="true">›</em></button></div>
+      <span className="fv-legal-label">CURRENT SIGNED VERSION · {version}</span>
       <div className="fv-legal-group">
         {rows.map(([title, subtitle, icon], index) => (
           <button type="button" key={title} className="fv-legal-row" onClick={() => setDoc(index)}>

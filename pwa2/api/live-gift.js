@@ -18,12 +18,20 @@ export function makeLiveGiftHandler({env=process.env,fetchImpl=fetch}={}){
    const auth=await request('/auth/v1/user');
    if(!auth.ok)return response(401,{error:'Sign in required'});
    const actor=(await auth.json()).id;
-   if(!isCeoAccount(actor)||actor===p_recipient_user_id)return response(403,{error:'Gift sending restricted'});
+   if(!isCeoAccount(actor))return response(403,{error:'Gift sending restricted'});
    const role=await request('/rest/v1/account_roles?select=role&user_id=eq.'+actor);
-   if(!role.ok||!(await role.json()).some(r=>r.role==='owner'))return response(403,{error:'Gift sending restricted'});
+   if(!role.ok||!(await role.json()).some(r=>['owner','admin'].includes(r.role)))return response(403,{error:'Gift sending restricted'});
    const policy=await request('/rest/v1/rpc/get_my_fameverse_policy_status',{p_policy_version:'2026-10'});
    if(!policy.ok||!(await policy.json()).some(r=>r.user_id===actor&&r.decision==='accepted'&&r.policy_version==='2026-10'))return response(403,{error:'Policy required'});
-   const result=await request('/rest/v1/rpc/send_fameverse_gift',{p_room_id,p_gift_id,p_quantity,...(p_recipient_user_id?{p_recipient_user_id}:{})});
+   // Derive preview eligibility from the active room on the server; never trust a client QA flag.
+   const room=await request('/rest/v1/live_rooms?select=id,host_user_id,status,ended_at&id=eq.'+p_room_id);
+   if(!room.ok)return response(409,{error:'Live room unavailable'});
+   const rows=await room.json(),live=rows.length===1?rows[0]:null;
+   if(live?.id!==p_room_id||live.status!=='live'||live.ended_at)return response(409,{error:'Live room unavailable'});
+   const recipient=p_recipient_user_id||live.host_user_id;
+   const self=recipient===actor;
+   if(self&&live.host_user_id!==actor)return response(403,{error:'Only CEO hosts may test their own gifts'});
+   const result=await request('/rest/v1/rpc/'+(self?'record_beta_gift':'send_fameverse_gift'),{p_room_id,p_gift_id,p_quantity,...(!self&&p_recipient_user_id?{p_recipient_user_id}:{})});
    return response(result.ok?200:409,result.ok?await result.json():{error:'Gift not confirmed'});
   }catch{return response(409,{error:'Gift not confirmed'});}
  };

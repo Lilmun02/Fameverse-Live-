@@ -30,7 +30,7 @@ export function OwnerWithdrawal({client,user}){
   return <section className="pw-detail fv-owner-withdrawal" aria-label="Owner payout">
     <h2>Owner payout test</h2>
     <p>One-time $1.00 treasury test. Separate from creator earnings.</p>
-    {!status&&!error&&<p>{busy?'Checking payout eligibility…':'This account has no enabled $1 test. A verified linked bank and an enabled test reservation are required.'}</p>}
+    {!status&&!error&&<p>{busy?'Checking payout eligibility…':'The payout service has not enabled the $1 treasury test for this account. No transfer can be submitted until the service authorizes it.'}</p>}
     {status&&<>
       <p>Bank: {status.bank_ready===true?'Verified':'Verification required'}</p>
       {status.phase==='bank_paid'?<p>Bank payout confirmed.</p>:status.phase==='transferred'?<p>Bank deposit pending.</p>:status.phase==='reserved'?<p>Transfer under review. Do not submit again.</p>:status.phase==='ready'?<p>{status.funds_ready===true?'Settled funds confirmed.':'Awaiting sufficient settled platform funds.'}</p>:<p>Test unavailable.</p>}

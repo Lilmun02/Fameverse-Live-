@@ -141,7 +141,7 @@ test('Settings contains both Coin Shop paths and denies withdrawal actions to an
   assert.equal(await button('Withdraw $25.00').count(),0);
   await page.goto(origin+fixture+'?settings&unconfigured');
   await page.locator('.pw-earnings').click();
-  await page.getByText(/This account has no enabled/).waitFor();
+  await page.getByText(/The payout service has not enabled/).waitFor();
   assert.equal(await button('Withdraw $1.00 owner test').count(),0);
   assert.ok(actions.length>=4&&actions.every(action=>['status','owner_test_status'].includes(action)));
 });

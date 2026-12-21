@@ -26,6 +26,11 @@ test('isolated mobile Live components preserve responsive header, stage and call
   await context.route('https://**/*',route=>route.abort());
   const page=await context.newPage();
   const open=async view=>{await page.goto(`${origin}${fixturePath}?view=${view}`);await page.locator(view==='setup'?'.fv-live-setup':'.fv-live-header').waitFor();};
+  await open('viewer&ordinary=1');
+  await page.getByRole('button',{name:'Rose',exact:true}).click();
+  await page.getByText('Gift sending is available to CEO test accounts only.').waitFor();
+  assert.equal(await page.getByRole('button',{name:/^(Send|Test) Rose/}).count(),0);
+  assert.deepEqual(await page.evaluate(()=>window.fixtureGiftCalls),[]);
   await open('setup');
   assert.equal(await page.getByRole('button',{name:'Preview camera'}).count(),0);
   assert.equal(await page.locator('video').count(),0);
@@ -83,11 +88,11 @@ test('isolated mobile Live components preserve responsive header, stage and call
         await page.getByRole('button',{name:'Close',exact:true}).click();
         if(view==='host'){
           await page.getByRole('button',{name:'Rose',exact:true}).click();
-          await page.getByText('Hosts can browse gifts but cannot send gifts to themselves.').waitFor();
-          await page.getByRole('button',{name:'Send Rose · 1 coins'}).waitFor();
-          assert.equal(await page.getByRole('button',{name:'Send Rose · 1 coins'}).isDisabled(),true);
-          await page.getByLabel('Close gifts').click();
-          assert.deepEqual(await page.evaluate(()=>window.fixtureGiftCalls),[]);
+          await page.getByText(/CEO gift test · promotional coins only/).waitFor();
+          await page.getByRole('button',{name:'Test Rose · 1 coins'}).click();
+          await page.getByRole('dialog',{name:'Gifts'}).waitFor({state:'detached'});
+          assert.deepEqual(await page.evaluate(()=>window.fixtureGiftCalls),[{p_room_id:'fixture-room',p_gift_id:'rose',p_quantity:1,p_recipient_user_id:'7380401f-ee3a-4d06-a2e9-5248c56c9d6c'}]);
+          assert.equal(await page.evaluate(()=>window.fixtureSent.some(e=>e.event==='gift'&&e.payload.qaHostPreview===true)),true);
           await page.getByLabel('Live controls').click();
           assert.equal(await page.getByRole('button',{name:'Flip camera'}).count(),1);
           await page.screenshot({path:output+'/f-menu.png'});

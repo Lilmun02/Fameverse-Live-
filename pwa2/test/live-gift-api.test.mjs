@@ -11,10 +11,26 @@ test('CEO accounts only, server identity and role and policy verified before exi
   const handler=makeLiveGiftHandler({env,fetchImpl:async url=>{
    if(url.endsWith('/auth/v1/user'))return Response.json({id:actor});
    if(url.includes('/account_roles?'))return Response.json([{role}]);
+   if(url.includes('/live_rooms?'))return Response.json([{id:recipient,host_user_id:recipient,status:'live',ended_at:null}]);
    if(url.endsWith('/get_my_fameverse_policy_status'))return Response.json([{user_id:actor,policy_version:'2026-10',decision}]);
    sends++;return Response.json([{wallet_balance:4,level:1}]);
   }});
   assert.equal((await handler(req())).status,expected);
   assert.equal(sends,expected===200?1:0);
+ }
+});
+
+test('CEO solo-host QA uses record_beta_gift, never the cash gifting RPC',async()=>{
+ for(const actor of CEO_ACCOUNT_IDS){
+  const calls=[];
+  const handler=makeLiveGiftHandler({env,fetchImpl:async(url,options)=>{
+   if(url.endsWith('/auth/v1/user'))return Response.json({id:actor});
+   if(url.includes('/account_roles?'))return Response.json([{role:'owner'}]);
+   if(url.endsWith('/get_my_fameverse_policy_status'))return Response.json([{user_id:actor,policy_version:'2026-10',decision:'accepted'}]);
+   if(url.includes('/live_rooms?'))return Response.json([{id:recipient,host_user_id:actor,status:'live',ended_at:null}]);
+   calls.push([url.split('/').at(-1),JSON.parse(options.body)]);return Response.json([{wallet_balance:4,level:1}]);
+  }});
+  assert.equal((await handler(req())).status,200);
+  assert.deepEqual(calls,[['record_beta_gift',{p_room_id:recipient,p_gift_id:'rose',p_quantity:1}]]);
  }
 });

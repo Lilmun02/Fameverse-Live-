@@ -4,6 +4,8 @@ import {giftRecipients,normalizeGiftCatalog,summarizeSupporters,createLiveGiftDa
 const room={id:'room',host:{id:'host'}},participants=[{userId:'host'},{userId:'guest'}];
 test('solo host cannot send; co-host is an eligible other recipient only when present',()=>{
  assert.deepEqual(giftRecipients(room,{id:'host'},null,participants),[]);
+ const ceo='7380401f-ee3a-4d06-a2e9-5248c56c9d6c';
+ assert.deepEqual(giftRecipients({host:{id:ceo}},{id:ceo},null,[]),[ceo]);
  assert.deepEqual(giftRecipients(room,{id:'host'},'guest',participants),['guest']);
  assert.deepEqual(giftRecipients(room,{id:'guest'},'guest',participants),['host']);
  assert.deepEqual(giftRecipients(room,{id:'viewer'},'absent',participants),['host']);
