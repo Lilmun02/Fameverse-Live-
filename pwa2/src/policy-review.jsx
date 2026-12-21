@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from 'react'
 import './policy-review.css'
-import { auth as supabase } from '../auth.js'
+import { auth as supabase } from './auth.js'
 import { policyDocuments } from './policy-documents.js'
 const version = '2026-10'
 
