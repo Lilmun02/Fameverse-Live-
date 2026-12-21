@@ -12,5 +12,5 @@ export function walletSummary(funding, earnings, exchangeHistory) {
   // The legacy backend combines recharge and converted earnings in its cash bucket.
   // Only display a purchase balance when the existing exchange history is empty.
   const purchased = cash === 0 ? 0 : Array.isArray(exchangeHistory) && exchangeHistory.length === 0 ? cash : null
-  return {total, purchased, earnings: nonnegativeInteger(earnings?.withdrawable_cents)}
+  return {total, purchased, cash, promo, earnings: nonnegativeInteger(earnings?.withdrawable_cents)}
 }

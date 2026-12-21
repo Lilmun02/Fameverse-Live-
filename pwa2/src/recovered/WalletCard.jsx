@@ -31,6 +31,8 @@ export default function WalletCard({userId,onRecharge}) {
 
     <div className="fv-settings-data-group">
       <div><span>Purchased coins</span><strong data-testid="wallet-purchased">{value('purchased',coins)}</strong></div>
+      <div><span>Promotional coins</span><strong>{value('promo',coins)}</strong></div>
+      {wallet?.purchased===null&&<div><span>Cash-backed coins</span><strong>{value('cash',coins)}</strong></div>}
       <div><span>Earnings</span><strong data-testid="wallet-earnings">{value('earnings',money)}</strong></div>
     </div>
     {wallet?.purchased===null&&<p className="fv-settings-note">Purchased coin balance is temporarily unavailable.</p>}
