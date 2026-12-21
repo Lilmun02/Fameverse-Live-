@@ -48,3 +48,61 @@ test('Coin Shop layout and fullscreen Highlight play at phone widths',async t=>{
     }finally{await context.close();}
   }
 });
+
+test('Settings contains both Coin Shop paths and denies withdrawal actions to an ineligible account',async t=>{
+  const server=await createServer({configFile:false,logLevel:'error',server:{host:'127.0.0.1',port:0},
+    resolve:{alias:[{find:/^\.\.\/auth\.js$/,replacement:mock}]}});
+  await server.listen();
+  t.after(()=>server.close());
+  const origin=new URL(server.resolvedUrls.local[0]).origin;
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox']});
+  t.after(()=>browser.close());
+  const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});
+  const actions=[];
+  await context.route('**/*',route=>{
+    const request=route.request();
+    const url=new URL(request.url());
+    if(url.origin!==origin)return route.abort();
+    if(url.pathname!=='/api/us-payout')return route.continue();
+    const actor=request.headers().authorization;
+    const {action}=request.postDataJSON();
+    actions.push(action);
+    return route.fulfill({json:actor==='Bearer fixture-owner'?
+      {enabled:true,bank_ready:true,funds_ready:true,withdrawable_cents:2700}:{enabled:false}});
+  });
+  const page=await context.newPage();
+  const button=(name,exact=true)=>page.getByRole('button',{name,exact});
+  const heading=name=>page.getByRole('heading',{name,exact:true});
+  await page.goto(origin+fixture+'?settings');
+  await page.locator('.pw-shop').click();
+  await heading('Buy Fame Coins').waitFor();
+  await button('Settings').click();
+  await heading('Settings').waitFor();
+  await page.locator('.pw-coins').click();
+  await page.getByTestId('wallet-total').getByText('55').waitFor();
+  await page.getByTestId('wallet-purchased').getByText('40').waitFor();
+  await page.getByTestId('wallet-earnings').getByText('$27.00').waitFor();
+  await button('Coin Shop · Recharge').click();
+  await button('Wallet').click();
+  await heading('Wallet').waitFor();
+  await button('‹ Settings').click();
+  await page.locator('.pw-help').click();
+  await page.getByText('Camera or microphone issues').click();
+  await button('Check permissions').click();
+  await heading('Privacy').waitFor();
+  await button('Refresh permissions').waitFor();
+  await button('‹ Settings').click();
+  await page.locator('.pw-earnings').click();
+  await button('Withdrawals').click();
+  await page.getByText('Withdrawals are not available for this account yet.').waitFor();
+  assert.equal(await button('Withdraw $25.00').count(),0);
+  assert.equal(await button('Connect bank account').count(),0);
+  await page.goto(origin+fixture+'?settings&owner');
+  await page.locator('.pw-earnings').click();
+  await button('Withdrawals').click();
+  await button('Withdraw $25.00').click();
+  await button('Confirm withdrawal').waitFor();
+  await button('Cancel').click();
+  assert.equal(await button('Confirm withdrawal').count(),0);
+  assert.ok(actions.length>=4&&actions.every(action=>action==='status'));
+});
