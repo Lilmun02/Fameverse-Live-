@@ -102,7 +102,7 @@ function ProfileEditor({data,user,close}){
   }</SectionResult>;
 }
 
-function Permissions({live}){
+function Permissions(){
   const [revision,refresh]=useState(0);
   const [status,setStatus]=useState({});
   useEffect(()=>{
@@ -119,7 +119,7 @@ function Permissions({live}){
     return ()=>{active=false;watches.forEach(stop=>stop());};
   },[revision]);
   return <section>
-    <p>{live?'Check camera and microphone access before going live.':'Your browser controls access to your camera and microphone. You choose which photos to share in the photo picker.'}</p>
+    <p>Your browser controls access to your camera and microphone. You choose which photos to share in the photo picker.</p>
     {['camera','microphone'].map(k=><p className="community-message" key={k}>{k==='camera'?'Camera':'Microphone'} · {status[k]||'Checking…'}</p>)}
     <p>To change access, open site settings in your browser or app permissions in your phone settings. Return here and refresh.</p>
     <button onClick={()=>{setStatus({});refresh(n=>n+1);}}>Refresh permissions</button>
@@ -159,10 +159,9 @@ const rows=[
   ['edit','Edit profile','Name, username and bio','ACCOUNT','M4 20l5-1L21 7l-4-4L5 15zM14 6l4 4'],
   ['privacy','Privacy','Photo, camera and microphone access','ACCOUNT','M12 3 20 6v6c0 5-8 9-8 9s-8-4-8-9V6z'],
   ['notifications','Notifications','Optional system alerts','PREFERENCES','M5 17h14l-2-3V9a5 5 0 0 0-10 0v5z M10 20h4'],
-  ['live','Live preferences','Camera and microphone permissions','PREFERENCES','M4 6h16M4 12h16M4 18h16M8 4v4M16 10v4M10 16v4'],
   ['legal','Safety & legal','Privacy Policy, terms and community rules','SAFETY & ACCOUNT','M12 3 20 6v6c0 5-8 9-8 9s-8-4-8-9V6z M9 11l2 2 4-4'],
   ['help','Help & support','Troubleshooting and feedback','SAFETY & ACCOUNT','M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M9 9a3 3 0 1 1 4 3l-1 2 M12 17h.1'],
-  ['account','Sign out','Signed-in email and local sign-out','SAFETY & ACCOUNT','M10 4H4v16h6M9 12h12m-5-5 5 5-5 5']
+  ['account','Account & security','Signed-in email and local sign-out','SAFETY & ACCOUNT','M10 4H4v16h6M9 12h12m-5-5 5 5-5 5']
 ];
 
 export function NativeSettings(props){
@@ -171,9 +170,12 @@ export function NativeSettings(props){
 function SettingsHome({data,client,user,onBack,initialPage=''}){
   const [page,setPage]=useState(initialPage);
   const [query,setQuery]=useState('');
+  const [shopOrigin,setShopOrigin]=useState('');
   const [state,retry]=useBalances(client,user);
   const pilot=state.value?.pilot===true;
   const close=()=>setPage('');
+  function openShop(origin){setShopOrigin(origin);setPage('shop');}
+  function leaveShop(){retry();setPage(shopOrigin);}
   const needle=query.trim().toLowerCase();
   const visible=rows.filter(([key,label,detail,group])=>
     [label,detail,group,key==='earnings'&&pilot?'withdrawals bank':''].some(v=>v.toLowerCase().includes(needle)));
@@ -181,23 +183,23 @@ function SettingsHome({data,client,user,onBack,initialPage=''}){
   useEffect(()=>{window.scrollTo(0,0);},[page]);
   const money=key=>state.loading?'Loading…':state.value?.[key]??'Unavailable';
   return <div className="pw-settings">
-    <button className="community-back" onClick={()=>page==='shop'?close():page==='payout'?(retry(),setPage('earnings')):page?close():onBack()}>‹ {page==='shop'?'Settings':page==='payout'?'Earnings':page?'Settings':'Profile'}</button>
+    {page!=='shop'&&<button className="community-back" onClick={()=>page==='payout'?(retry(),setPage('earnings')):page?close():onBack()}>‹ {page==='payout'?'Earnings':page?'Settings':'Profile'}</button>}
     <h1>{title}</h1>
     {page==='payout'&&<USWithdrawal client={client} user={user}/>}
     {page==='account'&&<AccountSecurity client={client} user={user}/>}
     {page==='notifications'&&<NotificationSettings client={client} user={user}/>}
     {page==='edit'&&<ProfileEditor data={data} user={user} close={close}/>}
-    {['privacy','live'].includes(page)&&<Permissions live={page==='live'}/>}
+    {page==='privacy'&&<Permissions/>}
     {page==='legal'&&<PolicyReview userId={user.id} onBack={close} onDecisionVerified={retry}/>}
     {page==='help'&&<>
       <details><summary>My balance is unavailable</summary><p>Check your connection and refresh your balance before retrying a purchase.</p>
       <button onClick={()=>{retry();setPage('coins');}}>Check balance</button></details>
-      <details><summary>Camera or microphone issues</summary><button onClick={()=>setPage('live')}>Check permissions</button></details>
+      <details><summary>Camera or microphone issues</summary><button onClick={()=>setPage('privacy')}>Check permissions</button></details>
       <details><summary>Support feedback</summary><p>Copy this template into your support channel. Leave out passwords and banking details.</p>
       <textarea aria-label="Feedback template" rows={5} defaultValue={'Device and browser:\nSteps:\nExpected:\nWhat happened:'} onFocus={e=>e.target.select()}/></details>
     </>}
-    {page==='shop'&&<CoinStore userId={user.id} onBack={()=>{setPage('coins');retry();}} backLabel="Wallet" onReviewPolicy={()=>setPage('legal')}/>}
-    {page==='coins'&&<WalletCard userId={user.id} onRecharge={()=>setPage('shop')}/>}
+    {page==='shop'&&<CoinStore userId={user.id} onBack={leaveShop} backLabel={shopOrigin==='coins'?'Wallet':'Settings'} onReviewPolicy={()=>setPage('legal')}/>}
+    {page==='coins'&&<WalletCard userId={user.id} onRecharge={()=>openShop('coins')}/>}
     {page==='earnings'&&<section className="pw-detail">
       <p>{rows.find(r=>r[0]===page)[2]}</p><h2 role="status">{money(page)}</h2>
 
@@ -212,7 +214,7 @@ function SettingsHome({data,client,user,onBack,initialPage=''}){
         <section key={group} className="fv-settings-section"><h2>{group}</h2>
           <div className="native-settings-group">
             {visible.filter(row=>row[3]===group).map(([key,label,detail,,path])=>
-              <button key={key} className={'pw-'+key} onClick={()=>setPage(key)}>
+              <button key={key} className={'pw-'+key} onClick={()=>key==='shop'?openShop(''):setPage(key)}>
                 <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={path}/></svg>
                 <span className="fv-settings-row-text"><strong>{label}</strong>
                   {['coins','earnings'].includes(key)&&<b>{money(key)}</b>}

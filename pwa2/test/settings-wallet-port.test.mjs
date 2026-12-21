@@ -17,3 +17,14 @@ test('Legal documents stay outside personal permissions',()=>{
   assert.doesNotMatch(source,/coming soon|manage signed-in devices/i);
   assert.match(source,/scope:'local'/);
 });
+
+test('wallet/shop navigation stays inside Settings and returns to its actual origin',()=>{
+  const profile=readFileSync(new URL('../src/native-profile.jsx',import.meta.url),'utf8');
+  assert.doesNotMatch(profile,/Coin Shop|Wallet|onSettings\('(coins|shop|payout)'\)/);
+  assert.match(source,/function openShop\(origin\)/);
+  assert.match(source,/onRecharge=\{\(\)=>openShop\('coins'\)\}/);
+  assert.match(source,/onBack=\{leaveShop\}/);
+  assert.match(source,/backLabel=\{shopOrigin==='coins'\?'Wallet':'Settings'\}/);
+  assert.match(source,/Check permissions<\/button>/);
+  assert.match(source,/setPage\('privacy'\).*Check permissions/);
+});
