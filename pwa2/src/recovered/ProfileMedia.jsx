@@ -2,6 +2,23 @@ import React,{useEffect,useState,useRef} from 'react';
 import {StoryComposer} from '../story-composer.jsx';
 import {StoryViewer} from './StoryViewer.jsx';
 
+
+function MediaThumbnail({source,type}){
+  const [failed,setFailed]=useState(false);
+  useEffect(()=>setFailed(false),[source]);
+  if(!source||failed)return <span aria-hidden="true">{type==='video'?'▶':'✦'}</span>;
+  return type==='video'?<video className="fv-media-thumb" src={source+'#t=0.1'} muted playsInline preload="metadata" onError={()=>setFailed(true)} aria-hidden="true"/>:<img src={source} alt="" loading="lazy" onError={()=>setFailed(true)}/>;
+}
+function HighlightThumbnail({data,item}){
+  const [url,setUrl]=useState(null);
+  useEffect(()=>{
+    const c=new AbortController();setUrl(null);
+    data.highlights.media(item,c.signal).then(value=>{if(!c.signal.aborted)setUrl(value);},()=>{});
+    return()=>c.abort();
+  },[data,item]);
+  return <MediaThumbnail source={url} type={item.media_type}/>;
+}
+
 export function ProfileMedia({data,id,own,accepted}){
   const [state,setState]=useState({}),[rev,refresh]=useState(0),[view,setView]=useState(null),[composer,setComposer]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('');
   const action=useRef(false);
@@ -36,10 +53,10 @@ export function ProfileMedia({data,id,own,accepted}){
   }
   return <div className="fv-restored-media">
     <section aria-label="Stories"><header><h2>Stories</h2>{own&&accepted&&<button onClick={()=>setComposer(true)}>Add Story</button>}</header>
-      {state.stories===null?<button onClick={()=>refresh(n=>n+1)}>Retry Stories</button>:state.stories===undefined?<p>Loading Stories…</p>:!state.stories.length?<p>No active Stories</p>:<div className="fv-media-rail">{state.stories.map(s=><button key={s.id} onClick={()=>openStory(s)}>{s.type==='photo'?<img src={s.media} alt=""/>:<span>▶</span>}<small>{s.caption||'Story'}</small></button>)}</div>}
+      {state.stories===null?<button onClick={()=>refresh(n=>n+1)}>Retry Stories</button>:state.stories===undefined?<p>Loading Stories…</p>:!state.stories.length?<p>No active Stories</p>:<div className="fv-media-rail">{state.stories.map(s=><button key={s.id} onClick={()=>openStory(s)}><MediaThumbnail source={s.media} type={s.type}/><small>{s.caption||'Story'}</small></button>)}</div>}
     </section>
     <section aria-label="Highlights"><header><h2>Highlights</h2></header>
-      {state.highlights===null?<button onClick={()=>refresh(n=>n+1)}>Retry Highlights</button>:state.highlights===undefined?<p>Loading Highlights…</p>:!state.highlights.length?<p>No Highlights yet</p>:<div className="fv-media-rail">{state.highlights.map(h=><button disabled={busy} key={h.id} onClick={()=>openHighlight(h)}><span>{h.media_type==='video'?'▶':'✦'}</span><small>{h.caption||'Highlight'}</small></button>)}</div>}
+      {state.highlights===null?<button onClick={()=>refresh(n=>n+1)}>Retry Highlights</button>:state.highlights===undefined?<p>Loading Highlights…</p>:!state.highlights.length?<p>No Highlights yet</p>:<div className="fv-media-rail">{state.highlights.map(h=><button disabled={busy} key={h.id} onClick={()=>openHighlight(h)}><HighlightThumbnail data={data} item={h}/><small>{h.caption||'Highlight'}</small></button>)}</div>}
     </section>
     {error&&<p role="alert">{error}</p>}
     {composer&&<StoryComposer data={data} onClose={()=>setComposer(false)} onPublished={()=>{setComposer(false);refresh(n=>n+1);}}/>}

@@ -4,6 +4,8 @@ import './settings-wallet.css';
 import WalletCard from './recovered/WalletCard.jsx';
 import CoinStore from './recovered/CoinStore.jsx';
 import {USWithdrawal} from './us-withdrawal.jsx';
+import {OwnerWithdrawal} from './owner-withdrawal.jsx';
+import {nonnegativeInteger} from './recovered/walletSummary.js';
 import {payoutAction} from './us-payout-client.mjs';
 import {createAlertPreferences} from './alert-preferences.mjs';
 
@@ -113,10 +115,13 @@ function useBalances(client,user){
     if(await session()!==token)throw Error();
     const balance=coins.value?.error?null:coins.value?.data?.balance;
     const summary=earnings.value?.error?null:earnings.value?.data;
-    const cents=(Array.isArray(summary)?summary[0]:summary)?.withdrawable_cents;
+    const row=Array.isArray(summary)?summary[0]:summary;
+    const cents=nonnegativeInteger(row?.withdrawable_cents);
+    const format=value=>{const n=nonnegativeInteger(value);return n===null?null:(n/100).toLocaleString('en-US',{style:'currency',currency:'USD'});};
     return {
       coins:Number.isSafeInteger(balance)?balance.toLocaleString('en-US')+' coins':null,
       earnings:Number.isSafeInteger(cents)?(cents/100).toLocaleString('en-US',{style:'currency',currency:'USD'}):null,
+      reserved:format(row?.reserved_cents),pending:format(row?.pending_cents),paid:format(row?.paid_cents),
       pilot:payout.value?.enabled===true
     };
   },[client,user.id]);
@@ -130,7 +135,7 @@ const rows=[
   ['privacy','Privacy','Photo, camera and microphone access','ACCOUNT','M12 3 20 6v6c0 5-8 9-8 9s-8-4-8-9V6z'],
   ['notifications','Notifications','Optional system alerts','PREFERENCES','M5 17h14l-2-3V9a5 5 0 0 0-10 0v5z M10 20h4'],
   ['legal','Safety & legal','Privacy Policy, terms and community rules','SAFETY & ACCOUNT','M12 3 20 6v6c0 5-8 9-8 9s-8-4-8-9V6z M9 11l2 2 4-4'],
-  ['help','Help & support','Troubleshooting and feedback','SAFETY & ACCOUNT','M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M9 9a3 3 0 1 1 4 3l-1 2 M12 17h.1'],
+  ['help','Help & support','Troubleshooting','SAFETY & ACCOUNT','M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M9 9a3 3 0 1 1 4 3l-1 2 M12 17h.1'],
   ['account','Account & security','Signed-in email and local sign-out','SAFETY & ACCOUNT','M10 4H4v16h6M9 12h12m-5-5 5 5-5 5']
 ];
 
@@ -164,17 +169,19 @@ function SettingsHome({data,client,user,onBack,initialPage=''}){
       <details><summary>My balance is unavailable</summary><p>Check your connection and refresh your balance before retrying a purchase.</p>
       <button onClick={()=>{retry();setPage('coins');}}>Check balance</button></details>
       <details><summary>Camera or microphone issues</summary><button onClick={()=>setPage('privacy')}>Check permissions</button></details>
-      <details><summary>Support feedback</summary><p>Copy this template into your support channel. Leave out passwords and banking details.</p>
-      <textarea aria-label="Feedback template" rows={5} defaultValue={'Device and browser:\nSteps:\nExpected:\nWhat happened:'} onFocus={e=>e.target.select()}/></details>
+
     </>}
     {page==='shop'&&<CoinStore userId={user.id} onBack={leaveShop} backLabel={shopOrigin==='coins'?'Wallet':'Settings'} onReviewPolicy={()=>setPage('legal')}/>}
     {page==='coins'&&<WalletCard userId={user.id} onRecharge={()=>openShop('coins')}/>}
-    {page==='earnings'&&<section className="pw-detail">
+    {page==='earnings'&&<><section className="pw-detail">
       <p>{rows.find(r=>r[0]===page)[2]}</p><h2 role="status">{money(page)}</h2>
 
-      {<button onClick={()=>setPage('payout')}>Withdrawals</button>}
+      {state.value?.reserved&&<p>Reserved for existing withdrawals: <strong>{state.value.reserved}</strong></p>}
+      {state.value?.pending&&<p>Pending earnings: <strong>{state.value.pending}</strong></p>}
+      {state.value?.paid&&<p>Paid withdrawals: <strong>{state.value.paid}</strong></p>}
+      <button onClick={()=>setPage('payout')}>Withdrawals</button>
       <button disabled={state.loading} onClick={retry}>Refresh balance</button>
-    </section>}
+    </section><OwnerWithdrawal client={client} user={user}/></>}
     {!page&&<>
       <label className="fv-settings-search"><input type="search" aria-label="Search settings" placeholder="Search settings" value={query} onChange={e=>setQuery(e.target.value)}/></label>
       {!needle&&<SettingsIdentity data={data} user={user}/>}

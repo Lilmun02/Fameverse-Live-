@@ -23,12 +23,17 @@ function SoloCamera({stream,profile,show}){
     setPlaying(false);setError(false);
     if(!show||!stream||!element)return;
     let active=true;
+    element.muted=true;
+    element.playsInline=true;
     element.srcObject=stream;
-    element.play().catch(()=>{if(active)setError(true);});
-    return ()=>{active=false;element.srcObject=null;};
+    const ready=()=>{if(active&&element.readyState>=2&&element.videoWidth>0){setPlaying(true);setError(false);}};
+    element.addEventListener('loadeddata',ready);element.addEventListener('canplay',ready);
+    element.play().then(ready).catch(()=>{if(active)setError(true);});
+    const watchdog=setTimeout(()=>{if(active&&!(element.readyState>=2&&element.videoWidth>0))setError(true);else ready();},5000);
+    return ()=>{active=false;clearTimeout(watchdog);element.removeEventListener('loadeddata',ready);element.removeEventListener('canplay',ready);element.srcObject=null;};
   },[show,stream]);
   const fallback=!show||!playing;
-  return <><video ref={video} muted autoPlay playsInline onPlaying={()=>{setPlaying(true);setError(false);}} onWaiting={()=>setPlaying(false)} onError={()=>setError(true)} style={{visibility:show&&playing?'visible':'hidden'}}/>{fallback&&<div className="fv-live-wait">{profile.avatar&&<img className="fv-host-fallback" src={profile.avatar} alt=""/>}{show&&<p role="status">{error?'Camera playback blocked.':'Connecting camera…'}</p>}</div>}</>;
+  return <><video ref={video} muted autoPlay playsInline onPlaying={()=>{setPlaying(true);setError(false);}} onWaiting={()=>setPlaying(false)} onError={()=>setError(true)} style={{visibility:show&&playing?'visible':'hidden'}}/>{fallback&&<div className="fv-live-wait">{profile.avatar&&<img className="fv-host-fallback" src={profile.avatar} alt=""/>}{show&&<p role="status">{error?'Camera playback unavailable. Try turning the camera off and on from Live controls.':'Connecting camera…'}</p>}</div>}</>;
 }
 
 export function HostStage({room,call,data,client,user,onEnd,ending,error}){

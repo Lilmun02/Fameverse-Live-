@@ -13,7 +13,7 @@ const scopedCoin={abortSignal:async()=>({data:{balance:55}})};
 const client={
   auth:{getSession:async()=>({data:{session:{user,access_token:user.id}}})},
   from:()=>({select:()=>({eq:()=>({maybeSingle:()=>scopedCoin})})}),
-  rpc:()=>({abortSignal:async()=>({data:[{withdrawable_cents:2700}]})}),
+  rpc:()=>({abortSignal:async()=>({data:[{withdrawable_cents:route.has('owner')?'0':2700,reserved_cents:route.has('owner')?'2500':0,pending_cents:0,paid_cents:0}]})}),
 };
 const settingsData={...data,profile:async()=>({id:user.id,name:'Fixture'})};
 createRoot(document.getElementById('root')).render(

@@ -22,17 +22,20 @@ export default function CoinStore({ userId, onBack, backLabel='Back to Settings'
     const seq=++generation.current
     const active=()=>mounted.current&&generation.current===seq
     setLoadError('');setBalance(null);setStore(null);setPolicy(null);balanceRef.current=null
-    try {await requireSettingsAccount(userId);const result=await supabase.rpc('get_my_fameverse_policy_status',{p_policy_version:'2026-10'});await requireSettingsAccount(userId);if(active())setPolicy(!result.error&&result.data?.[0]?.user_id===userId&&result.data[0].policy_version==='2026-10'&&result.data[0].decision==='accepted');}catch{if(active())setPolicy(false);}
-    try {
-      const value=await loadSettingsBalance(userId)
-      if(active()){balanceRef.current=value;setBalance(value)}
-    } catch {if(active())setLoadError('Coin balance could not load.')}
-    try {
-      await requireSettingsAccount(userId)
-      const config=await loadStripeStoreConfig()
-      await requireSettingsAccount(userId)
-      if(active())setStore(config)
-    } catch {if(active())setStore({packs:[],enabled:false,failed:true})}
+    // Independent reads: a slow earnings/balance or policy call cannot hold up the catalog.
+    await Promise.allSettled([
+      (async()=>{try {await requireSettingsAccount(userId);const result=await supabase.rpc('get_my_fameverse_policy_status',{p_policy_version:'2026-10'});await requireSettingsAccount(userId);if(active())setPolicy(!result.error&&result.data?.[0]?.user_id===userId&&result.data[0].policy_version==='2026-10'&&result.data[0].decision==='accepted');}catch{if(active())setPolicy(false);}})(),
+      (async()=>{try {
+        const value=await loadSettingsBalance(userId)
+        if(active()){balanceRef.current=value;setBalance(value)}
+      }catch{if(active())setLoadError('Coin balance could not load.')}})(),
+      (async()=>{try {
+        await requireSettingsAccount(userId)
+        const config=await loadStripeStoreConfig()
+        await requireSettingsAccount(userId)
+        if(active())setStore(config)
+      }catch{if(active())setStore({packs:[],enabled:false,failed:true})}})()
+    ])
   },[userId])
 
   useEffect(()=>{

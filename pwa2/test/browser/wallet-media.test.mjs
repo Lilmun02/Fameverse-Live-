@@ -41,11 +41,12 @@ test('Coin Shop layout and fullscreen Highlight play at phone widths',async t=>{
       await page.getByRole('button',{name:'Back to Settings'}).click();
       assert.equal(await page.evaluate(()=>window.fixtureBack),true);
       await page.goto(origin+fixture);
+      await page.locator('.fv-media-thumb').waitFor();
       await page.getByRole('button',{name:/Fixture highlight/}).click();
       const dialog=page.getByRole('dialog',{name:'Story'});
       assert.deepEqual(await dialog.boundingBox(),{x:0,y:0,width,height:844});
-      await page.waitForFunction(()=>document.querySelector('video')?.currentTime>0.1);
-      assert.equal(await page.locator('video').evaluate(v=>v.videoHeight),144);
+      await page.waitForFunction(()=>document.querySelector('[role=dialog] video')?.currentTime>0.1);
+      assert.equal(await dialog.locator('video').evaluate(v=>v.videoHeight),144);
       await dialog.getByRole('button',{name:'Close story'}).click();
       await dialog.waitFor({state:'detached'});
     }finally{await context.close();}
@@ -71,6 +72,7 @@ test('Settings contains both Coin Shop paths and denies withdrawal actions to an
     const actor=request.headers().authorization;
     const {action}=request.postDataJSON();
     actions.push(action);
+    if(action==='owner_test_status')return route.fulfill({json:actor==='Bearer fixture-owner'?{enabled:true,phase:'ready',amount_cents:100,bank_ready:true,funds_ready:true}:{enabled:false}});
     if(statusError)return route.fulfill({status:503,json:{error:'Status unavailable'}});
     return route.fulfill({json:actor==='Bearer fixture-owner'?
       {enabled:true,bank_ready:true,funds_ready:fundsReady,withdrawable_cents:2700}:{enabled:false}});
@@ -94,18 +96,26 @@ test('Settings contains both Coin Shop paths and denies withdrawal actions to an
   await heading('Wallet').waitFor();
   await button('‹ Settings').click();
   await page.locator('.pw-help').click();
+  assert.equal(await page.getByText('Support feedback').count(),0);
   await page.getByText('Camera or microphone issues').click();
   await button('Check permissions').click();
   await heading('Privacy').waitFor();
   await button('Refresh permissions').waitFor();
   await button('‹ Settings').click();
   await page.locator('.pw-earnings').click();
+  assert.equal(await button('Withdraw $1.00 owner test').count(),0);
   await button('Withdrawals').click();
   await page.getByText('Withdrawals are not available for this account yet.').waitFor();
   assert.equal(await button('Withdraw $25.00').count(),0);
   assert.equal(await button('Connect bank account').count(),0);
+  assert.equal(await button('Withdraw $1.00 owner test').count(),0);
   await page.goto(origin+fixture+'?settings&owner');
   await page.locator('.pw-earnings').click();
+  await page.getByText('Reserved for existing withdrawals:').getByText('$25.00').waitFor();
+  await button('Withdraw $1.00 owner test').click();
+  await button('Confirm $1.00 owner payout').waitFor();
+  await button('Cancel').click();
+  assert.equal(await button('Confirm $1.00 owner payout').count(),0);
   await button('Withdrawals').click();
   await button('Withdraw $25.00').click();
   await button('Confirm withdrawal').waitFor();
@@ -122,5 +132,5 @@ test('Settings contains both Coin Shop paths and denies withdrawal actions to an
   await button('Refresh').click();
   await page.getByRole('alert').getByText('Status unavailable').waitFor();
   assert.equal(await button('Withdraw $25.00').count(),0);
-  assert.ok(actions.length>=4&&actions.every(action=>action==='status'));
+  assert.ok(actions.length>=4&&actions.every(action=>['status','owner_test_status'].includes(action)));
 });

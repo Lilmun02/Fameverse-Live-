@@ -36,3 +36,12 @@ test('Settings never exposes the unauthorized edit profile route or identity sho
   const profile=readFileSync(new URL('../src/native-profile.jsx',import.meta.url),'utf8');
   assert.match(profile,/Edit PFP/);
 });
+
+test('earnings shows real reservations and owner payout uses existing server authority',()=>{
+  assert.match(source,/reserved:format\(row\?\.reserved_cents\)/);
+  assert.match(source,/<OwnerWithdrawal client=\{client\} user=\{user\}/);
+  assert.doesNotMatch(source,/Feedback template|Support feedback/);
+  const owner=readFileSync(new URL('../src/owner-withdrawal.jsx',import.meta.url),'utf8');
+  assert.match(owner,/result.enabled===true/);
+  assert.match(owner,/status.amount_cents===100&&status.bank_ready===true&&status.funds_ready===true/);
+});
