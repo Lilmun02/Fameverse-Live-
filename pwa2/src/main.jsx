@@ -70,9 +70,8 @@ function App() {
   if (status === 'ready' && session) return <CommunityApp key={session.user.id} client={auth} user={session.user} />;
   return <main className="auth-shell"><img className="logo" src="/icon.svg" alt="Fameverse crown" width="96" height="96" />
     <h1>Fameverse Live</h1>
-    <p className="muted">PWA 2.0 development</p>
     {status === 'loading' && <p role="status">Restoring session…</p>}
-    {status === 'unconfigured' && <p role="status">Development configuration is required.</p>}
+    {status === 'unconfigured' && <p role="status">Sign-in is temporarily unavailable.</p>}
     {status === 'unavailable' && <><p role="alert">Could not verify the session.</p><button onClick={() => location.reload()}>Retry</button></>}
     {status === 'ready' && <SignIn />}
   </main>;

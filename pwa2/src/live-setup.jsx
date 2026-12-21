@@ -1,17 +1,15 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {createLocalCameraPreview} from './local-camera-preview.mjs';
 import './live-setup.css';
 
 export function LiveSetup({data,user,onBroadcast}){
   const [state,setState]=useState({loading:true});
   const [revision,setRevision]=useState(0);
-  const [stream,setStream]=useState(null);
   const [error,setError]=useState('');
   const [busy,setBusy]=useState(false);
   const [confirm,setConfirm]=useState(false);
   const [draft,setDraft]=useState({title:'',goal:''});
   const [saved,setSaved]=useState({title:'',goal:''});
-  const preview=useRef(null),video=useRef(null),saving=useRef(null);
+  const saving=useRef(null);
   useEffect(()=>{
     const controller=new AbortController();
     setState({loading:true});
@@ -25,15 +23,7 @@ export function LiveSetup({data,user,onBroadcast}){
     }).catch(()=>{if(!controller.signal.aborted)setState({error:true});});
     return ()=>controller.abort();
   },[data,user.id,revision]);
-  useEffect(()=>{
-    preview.current=createLocalCameraPreview({
-      getMedia:constraints=>navigator.mediaDevices.getUserMedia(constraints),
-      onStream:value=>{setStream(value);setBusy(false);},
-      onError:()=>{setError('Camera preview could not start. Check your camera permission.');setBusy(false);}
-    });
-    return ()=>{preview.current?.dispose();saving.current?.abort();};
-  },[]);
-  useEffect(()=>{if(video.current)video.current.srcObject=stream;},[stream]);
+  useEffect(()=>()=>saving.current?.abort(),[]);
   async function save(event){
     event.preventDefault();if(saving.current||busy)return;
     const controller=new AbortController();saving.current=controller;setBusy(true);setError('');
@@ -47,7 +37,7 @@ export function LiveSetup({data,user,onBroadcast}){
     try{
       const value=await data.saveLiveDraft(draft,controller.signal);
       if(controller.signal.aborted)return;
-      preview.current?.dispose();setStream(null);setConfirm(false);
+      setConfirm(false);
       onBroadcast({draft:value,profile:state.profile});
     }catch{if(!controller.signal.aborted)setError('Could not prepare your live. Try again.');}
     finally{if(!controller.signal.aborted){saving.current=null;setBusy(false);}}
@@ -57,8 +47,6 @@ export function LiveSetup({data,user,onBroadcast}){
   if(state.error)return <div role="alert" className="community-message">Live setup could not load.<button onClick={()=>setRevision(n=>n+1)}>Retry</button></div>;
   return <section className="fv-live-setup">
     <header><div><small>LIVE</small><h1>Set up your live</h1><p>Give people a reason to join before the room opens.</p></div>{state.profile.avatar&&<img src={state.profile.avatar} alt=""/>}</header>
-    <div className="fv-camera-preview">{stream?<video ref={video} muted autoPlay playsInline/>:<span>Camera preview is off</span>}</div>
-    {!stream&&<button type="button" className="fv-preview-button" disabled={busy} onClick={()=>{setBusy(true);setError('');preview.current.start();}}>Preview camera</button>}
     <div className="fv-setup-identity">{state.profile.avatar&&<img src={state.profile.avatar} alt=""/>}<div><strong>{state.profile.name}</strong><small>@{state.profile.username}</small></div></div>
     <form onSubmit={save}>
       <label>Live title · Required<input value={draft.title} maxLength={80} onChange={e=>setDraft({...draft,title:e.target.value})} placeholder="What is this live about?"/></label>
