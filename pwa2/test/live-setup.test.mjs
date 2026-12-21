@@ -19,5 +19,5 @@ test('native setup uses real policy gate and draft save',()=>{
   assert.match(source,/data\.policy\(controller\.signal\)/);
   assert.match(source,/policy!=='accepted'/);
   assert.match(source,/data\.saveLiveDraft\(draft,controller\.signal\)/);
-  assert.match(source,/preview\.current\?\.dispose\(\)/);
+  assert.doesNotMatch(source,/getUserMedia|createLocalCameraPreview|Preview camera/);
 });
