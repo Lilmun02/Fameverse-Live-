@@ -6,7 +6,7 @@ import {walletSummary} from '../src/recovered/walletSummary.js';
 import {validateProfileAvatar} from '../src/recovered/profileAvatars.js';
 
 test('wallet uses verified exact balances and does not invent purchase totals',()=>{
-  assert.deepEqual(walletSummary({total_balance:15,cash_backed_coins:10,promo_coins:5},{withdrawable_cents:2500},[]),{total:15,purchased:10,earnings:2500});
+  assert.deepEqual(walletSummary({total_balance:15,cash_backed_coins:10,promo_coins:5},{withdrawable_cents:2500},[]),{total:15,purchased:10,cash:10,promo:5,earnings:2500});
   assert.equal(walletSummary({total_balance:15,cash_backed_coins:10,promo_coins:5},null,[{}]).purchased,null);
   assert.throws(()=>walletSummary({total_balance:14,cash_backed_coins:10,promo_coins:5},null,[]));
 });
