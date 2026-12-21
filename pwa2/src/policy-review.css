@@ -1,0 +1,14 @@
+.fv-policy-review{display:grid;gap:14px;text-align:left}
+.fv-policy-review .fv-legal-bar{display:flex;align-items:center;gap:12px}
+.fv-policy-review .fv-legal-bar button{width:44px;padding:8px}
+.fv-policy-review .fv-legal-hero,.fv-policy-review .fv-legal-group,.fv-policy-review .fv-legal-doc{background:#1d1725;border:1px solid #332839;padding:14px;border-radius:18px}
+.fv-policy-review .fv-legal-hero,.fv-policy-review .fv-legal-row{display:flex;align-items:center;gap:12px}
+.fv-policy-review .fv-legal-hero div,.fv-policy-review .fv-legal-row span{display:grid;flex:1;gap:5px}
+.fv-policy-review small{color:#c9bdcf;line-height:1.4}
+.fv-policy-review .fv-legal-row{background:#17151c;text-align:left;margin:4px 0}
+.fv-policy-review .fv-legal-row i,.fv-policy-review .fv-legal-row em{font-style:normal}
+.fv-policy-review .fv-legal-label{font-size:12px;color:#c9bdcf;font-weight:700}
+.fv-policy-review .fv-legal-status{display:grid;gap:12px}
+.fv-policy-review .fv-legal-check{display:flex;align-items:center;gap:10px}
+.fv-policy-review .fv-legal-check input{width:24px;min-height:24px;accent-color:#a653dc;flex:none}
+.fv-policy-review .fv-legal-secondary{background:#332839}

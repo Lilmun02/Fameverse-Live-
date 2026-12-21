@@ -26,7 +26,7 @@ export default function WalletCard({userId,onRecharge}) {
     <section className="fv-wallet-balance" aria-label="Coin balance">
       <span>Total coin balance</span>
       <strong data-testid="wallet-total">{value('total',coins)}</strong>
-      <button type="button" className="fv-settings-primary" onClick={onRecharge}>Recharge</button>
+      <button type="button" className="fv-settings-primary" onClick={onRecharge}>Coin Shop · Recharge</button>
     </section>
 
     <div className="fv-settings-data-group">

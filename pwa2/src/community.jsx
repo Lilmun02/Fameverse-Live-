@@ -8,6 +8,7 @@ import { NativeSettings } from './native-settings.jsx';
 import { RankingsSheet } from './rankings-sheet.jsx';
 import { LiveSetup } from './live-setup.jsx';
 import { StoryComposer } from './story-composer.jsx';
+import {useDailyOpen} from './use-daily-open.js';
 import {StoryViewer} from './recovered/StoryViewer.jsx';
 
 const HostLive=lazy(()=>import('./host-live.jsx').then(module=>({default:module.HostLive})));
@@ -180,6 +181,9 @@ function Inbox({ data }) {
 }
 export function CommunityApp({ client, user }) {
   const data = useMemo(() => createCommunityData(client, user.id), [client, user.id]);
+  useDailyOpen(user.id);
+  const [settingsPage,setSettingsPage]=useState('');
+  const openSettings=page=>{setSettingsPage(typeof page==='string'?page:'');setSelected(null);setTab('settings');};
   const [tab, setTab] = useState('home');
   const [selected, setSelected] = useState(null);
   const [watching,setWatching]=useState(null);
@@ -196,12 +200,12 @@ export function CommunityApp({ client, user }) {
   const detail=Boolean(selected)||tab==='settings'||tab==='inbox';
   return <div className="community-app">
     <main className={'community-main'+(detail?' community-detail':'')}>
-      {selected ? <><button className="community-back" onClick={() => setSelected(null)}>‹ Back</button><NativeProfile key={selected.id} id={selected.id} data={data} own={selected.id===user.id} onInbox={()=>navigate('inbox')} onSettings={()=>navigate('settings')}/></> :
+      {selected ? <><button className="community-back" onClick={() => setSelected(null)}>‹ Back</button><NativeProfile key={selected.id} id={selected.id} data={data} own={selected.id===user.id} onInbox={()=>navigate('inbox')} onSettings={openSettings}/></> :
         tab === 'home' ? <Home data={data} userId={user.id} onOpen={openCreator} onWatch={watch} onDiscover={()=>navigate('discover')} onProfile={()=>navigate('profile')}/> :
         tab === 'discover' ? <Discover data={data} userId={user.id} onOpen={openCreator} onWatch={room=>watch(room)} onProfile={()=>navigate('profile')}/> :
         tab === 'live' ? <LiveSetup data={data} user={user} onBroadcast={setBroadcasting}/> :
-        tab === 'profile' ? <NativeProfile key={user.id} data={data} id={user.id} own onInbox={()=>navigate('inbox')} onSettings={()=>navigate('settings')}/> :
-        tab === 'settings' ? <NativeSettings data={data} client={client} user={user} onBack={()=>navigate('profile')}/> : <><button className="community-back" onClick={()=>navigate('profile')}>‹ Profile</button><Inbox data={data}/></>}
+        tab === 'profile' ? <NativeProfile key={user.id} data={data} id={user.id} own onInbox={()=>navigate('inbox')} onSettings={openSettings}/> :
+        tab === 'settings' ? <NativeSettings data={data} client={client} user={user} initialPage={settingsPage} onBack={()=>navigate('profile')}/> : <><button className="community-back" onClick={()=>navigate('profile')}>‹ Profile</button><Inbox data={data}/></>}
     </main>
     {!detail&&<nav className="community-nav" aria-label="Primary">{nav.map(([key,label]) => <button key={key} aria-current={tab === key && !selected ? 'page' : undefined} onClick={() => navigate(key)}><span className="native-nav-indicator"><NavIcon name={key}/></span><small>{label}</small></button>)}</nav>}
   </div>;

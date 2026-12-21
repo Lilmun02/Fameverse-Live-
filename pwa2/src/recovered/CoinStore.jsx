@@ -1,10 +1,12 @@
 import './coin-store.css';
+import {auth as supabase} from '../auth.js';
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { loadSettingsBalance, requireSettingsAccount } from './settingsBalance.js'
 import { createStripeCheckout, formatPackPrice, loadStripeStoreConfig } from './coinStore.js'
 
 // Native parity: FameCoinStoreScreen ("Buy Fame Coins"), Stripe Checkout path.
-export default function CoinStore({ userId, onBack, backLabel='Back to Settings' }) {
+export default function CoinStore({ userId, onBack, backLabel='Back to Settings', onReviewPolicy }) {
+  const [policy,setPolicy]=useState(null);
   const [balance, setBalance] = useState(null)
   const [store, setStore] = useState(null)
   const [loadError, setLoadError] = useState('')
@@ -19,7 +21,8 @@ export default function CoinStore({ userId, onBack, backLabel='Back to Settings'
   const load = useCallback(async () => {
     const seq=++generation.current
     const active=()=>mounted.current&&generation.current===seq
-    setLoadError('');setBalance(null);setStore(null);balanceRef.current=null
+    setLoadError('');setBalance(null);setStore(null);setPolicy(null);balanceRef.current=null
+    try {await requireSettingsAccount(userId);const result=await supabase.rpc('get_my_fameverse_policy_status',{p_policy_version:'2026-10'});await requireSettingsAccount(userId);if(active())setPolicy(!result.error&&result.data?.[0]?.user_id===userId&&result.data[0].policy_version==='2026-10'&&result.data[0].decision==='accepted');}catch{if(active())setPolicy(false);}
     try {
       const value=await loadSettingsBalance(userId)
       if(active()){balanceRef.current=value;setBalance(value)}
@@ -60,6 +63,7 @@ export default function CoinStore({ userId, onBack, backLabel='Back to Settings'
 
   async function buy(pack){
     if(checkoutBusy.current||!mounted.current)return
+    if(policy!==true){setNotice('Review the current Fameverse agreement before purchasing.');return;}
     if(!store?.enabled||!store.packs.some(p=>p.id===pack.id)){setNotice('Recharge is currently unavailable.');return}
     checkoutBusy.current=true;setBusyPack(pack.id);setNotice('')
     const tab=window.open('','_blank')
@@ -67,6 +71,8 @@ export default function CoinStore({ userId, onBack, backLabel='Back to Settings'
     try{
       await requireSettingsAccount(userId)
       if(!mounted.current)throw Error('Checkout closed')
+      const policyResult=await supabase.rpc('get_my_fameverse_policy_status',{p_policy_version:'2026-10'});
+      if(policyResult.error||policyResult.data?.[0]?.user_id!==userId||policyResult.data[0].policy_version!=='2026-10'||policyResult.data[0].decision!=='accepted')throw Error('Agreement required');
       const url=await createStripeCheckout(pack.id)
       await requireSettingsAccount(userId)
       if(!mounted.current)throw Error('Checkout closed')
@@ -97,12 +103,13 @@ export default function CoinStore({ userId, onBack, backLabel='Back to Settings'
       {!store && <p className="fv-coin-copy" role="status">Loading coin packs…</p>}
       {store?.failed && <p className="fv-coin-notice">Coin packs could not load. Please refresh.</p>}
       {store && !store.failed && !store.enabled && <p className="fv-coin-notice">Recharge is currently unavailable.</p>}
+      {policy===false&&<button type="button" onClick={onReviewPolicy}>Review Fameverse policy</button>}
       <div className="fv-coin-packs">
         {store?.packs.map((pack) => (
           <div className="fv-coin-pack" key={pack.id}>
             <span className="fv-coin-gem" aria-hidden="true">F</span>
             <span className="fv-coin-pack-copy"><b>{pack.coins.toLocaleString()}</b><small>Fame Coins · {formatPackPrice(pack)}</small></span>
-            <button type="button" disabled={Boolean(busyPack) || !store.enabled} onClick={() => buy(pack)}>{busyPack === pack.id ? 'Opening…' : 'Buy'}</button>
+            <button type="button" disabled={Boolean(busyPack) || !store.enabled || policy!==true} onClick={() => buy(pack)}>{busyPack === pack.id ? 'Opening…' : 'Buy'}</button>
           </div>
         ))}
       </div>

@@ -6,13 +6,13 @@ const source=readFileSync(new URL('../src/native-settings.jsx',import.meta.url),
 test('Wallet uses separate balances and keeps payout mutations out of Settings',()=>{
   assert.match(source,/beta_coin_wallets/);
   assert.match(source,/get_creator_payout_summary/);
-  assert.match(source,/page==='payout'&&pilot&&<USWithdrawal/);
+  assert.match(source,/page==='payout'&&<USWithdrawal/);
   assert.doesNotMatch(source,/action:'(withdraw|onboard|reconcile)'/);
   assert.match(source,/Number.isSafeInteger\(balance\)/);
   assert.match(source,/Number.isSafeInteger\(cents\)/);
 });
 test('Legal documents stay outside personal permissions',()=>{
-  assert.match(source,/page==='legal'&&<>[\s\S]*Object.values\(legalPages\)/);
+  assert.match(source,/page==='legal'&&<PolicyReview/);
   assert.doesNotMatch(source.split('function Permissions')[1].split('function useBalances')[0],/legalPages|privacy policy/i);
   assert.doesNotMatch(source,/coming soon|manage signed-in devices/i);
   assert.match(source,/scope:'local'/);

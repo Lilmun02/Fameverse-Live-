@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState, useMemo } from 'react';
-import {legalPages} from './settings-legal.js';
+import PolicyReview from './policy-review.jsx';
 import {EditProfile} from './native-profile.jsx';
 import './settings-wallet.css';
 import WalletCard from './recovered/WalletCard.jsx';
@@ -27,11 +27,6 @@ function SectionResult({ state, retry, children }) {
   if(state.loading)return <p role="status">Loading…</p>;
   if(state.error)return <div className="community-message" role="alert">Unable to load this section.<button onClick={retry}>Retry</button></div>;
   return children(state.value);
-}
-function SafetyLegal({ data }) {
-  const [state,retry]=useSection(data.policy);
-  const labels={accepted:'Current agreement accepted.',declined:'Current agreement declined. Feature access is restricted.',unsigned:'Current agreement requires a response.',unavailable:'Policy status unavailable.'};
-  return <SectionResult state={state} retry={retry}>{status=><p className="community-message">{labels[status]||labels.unavailable}</p>}</SectionResult>;
 }
 function AccountSecurity({ client,user }) {
   const [busy,setBusy]=useState(false);
@@ -159,21 +154,22 @@ function useBalances(client,user){
 
 const rows=[
   ['coins','Wallet','Fame Coins · Coin Shop and recharge','CREATOR & WALLET','M15 5a8 8 0 1 0 0 14 M22 12a6 6 0 1 1-12 0 6 6 0 1 1 12 0'],
+  ['shop','Coin Shop','Buy Fame Coins','CREATOR & WALLET','M3 6h18l-2 12H5z M8 6V4m8 2V4'],
   ['earnings','Earnings','Withdrawable balance','CREATOR & WALLET','M20 7H4V5l14-3v5M4 7v13h16V7m0 5h-6v4h6'],
   ['edit','Edit profile','Name, username and bio','ACCOUNT','M4 20l5-1L21 7l-4-4L5 15zM14 6l4 4'],
   ['privacy','Privacy','Photo, camera and microphone access','ACCOUNT','M12 3 20 6v6c0 5-8 9-8 9s-8-4-8-9V6z'],
   ['notifications','Notifications','Optional system alerts','PREFERENCES','M5 17h14l-2-3V9a5 5 0 0 0-10 0v5z M10 20h4'],
   ['live','Live preferences','Camera and microphone permissions','PREFERENCES','M4 6h16M4 12h16M4 18h16M8 4v4M16 10v4M10 16v4'],
   ['legal','Safety & legal','Privacy Policy, terms and community rules','SAFETY & ACCOUNT','M12 3 20 6v6c0 5-8 9-8 9s-8-4-8-9V6z M9 11l2 2 4-4'],
-  ['help','Help & support','Troubleshooting and beta feedback','SAFETY & ACCOUNT','M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M9 9a3 3 0 1 1 4 3l-1 2 M12 17h.1'],
+  ['help','Help & support','Troubleshooting and feedback','SAFETY & ACCOUNT','M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M9 9a3 3 0 1 1 4 3l-1 2 M12 17h.1'],
   ['account','Sign out','Signed-in email and local sign-out','SAFETY & ACCOUNT','M10 4H4v16h6M9 12h12m-5-5 5 5-5 5']
 ];
 
 export function NativeSettings(props){
   return <SettingsHome key={props.user.id} {...props}/>;
 }
-function SettingsHome({data,client,user,onBack}){
-  const [page,setPage]=useState('');
+function SettingsHome({data,client,user,onBack,initialPage=''}){
+  const [page,setPage]=useState(initialPage);
   const [query,setQuery]=useState('');
   const [state,retry]=useBalances(client,user);
   const pilot=state.value?.pilot===true;
@@ -185,33 +181,27 @@ function SettingsHome({data,client,user,onBack}){
   useEffect(()=>{window.scrollTo(0,0);},[page]);
   const money=key=>state.loading?'Loading…':state.value?.[key]??'Unavailable';
   return <div className="pw-settings">
-    <button className="community-back" onClick={()=>page==='shop'?setPage('coins'):page==='payout'?(retry(),setPage('earnings')):page?close():onBack()}>‹ {page==='shop'?'Wallet':page==='payout'?'Earnings':page?'Settings':'Profile'}</button>
+    <button className="community-back" onClick={()=>page==='shop'?close():page==='payout'?(retry(),setPage('earnings')):page?close():onBack()}>‹ {page==='shop'?'Settings':page==='payout'?'Earnings':page?'Settings':'Profile'}</button>
     <h1>{title}</h1>
-    {page==='payout'&&pilot&&<USWithdrawal client={client} user={user}/>}
+    {page==='payout'&&<USWithdrawal client={client} user={user}/>}
     {page==='account'&&<AccountSecurity client={client} user={user}/>}
     {page==='notifications'&&<NotificationSettings client={client} user={user}/>}
     {page==='edit'&&<ProfileEditor data={data} user={user} close={close}/>}
     {['privacy','live'].includes(page)&&<Permissions live={page==='live'}/>}
-    {page==='legal'&&<>
-      <SafetyLegal data={data}/>
-      {Object.values(legalPages).map(item=><details key={item.title}>
-        <summary>{item.eyebrow}</summary><p>{item.intro}</p>
-        {item.sections.map(([name,body])=><div key={name}><h3>{name}</h3><p>{body}</p></div>)}
-      </details>)}
-    </>}
+    {page==='legal'&&<PolicyReview userId={user.id} onBack={close} onDecisionVerified={retry}/>}
     {page==='help'&&<>
       <details><summary>My balance is unavailable</summary><p>Check your connection and refresh your balance before retrying a purchase.</p>
       <button onClick={()=>{retry();setPage('coins');}}>Check balance</button></details>
       <details><summary>Camera or microphone issues</summary><button onClick={()=>setPage('live')}>Check permissions</button></details>
-      <details><summary>Beta feedback</summary><p>Copy this template into your beta feedback channel. Leave out passwords and banking details.</p>
+      <details><summary>Support feedback</summary><p>Copy this template into your support channel. Leave out passwords and banking details.</p>
       <textarea aria-label="Feedback template" rows={5} defaultValue={'Device and browser:\nSteps:\nExpected:\nWhat happened:'} onFocus={e=>e.target.select()}/></details>
     </>}
-    {page==='shop'&&<CoinStore userId={user.id} onBack={()=>{setPage('coins');retry();}} backLabel="Wallet"/>}
+    {page==='shop'&&<CoinStore userId={user.id} onBack={()=>{setPage('coins');retry();}} backLabel="Wallet" onReviewPolicy={()=>setPage('legal')}/>}
     {page==='coins'&&<WalletCard userId={user.id} onRecharge={()=>setPage('shop')}/>}
     {page==='earnings'&&<section className="pw-detail">
       <p>{rows.find(r=>r[0]===page)[2]}</p><h2 role="status">{money(page)}</h2>
 
-      {page==='earnings'&&pilot&&<button onClick={()=>setPage('payout')}>Withdrawals</button>}
+      {<button onClick={()=>setPage('payout')}>Withdrawals</button>}
       <button disabled={state.loading} onClick={retry}>Refresh balance</button>
     </section>}
     {!page&&<>

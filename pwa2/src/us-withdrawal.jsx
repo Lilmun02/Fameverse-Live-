@@ -25,6 +25,7 @@ export function USWithdrawal({client,user}){
  const r=state?.request;
  return <section className="fv-us-payout">
   <p className="fv-settings-description">Withdraw your available earnings to your US bank account.</p>
+  {!state&&!error&&<p role="status">Checking withdrawal eligibility…</p>}
   {state?.enabled===false?<p>Withdrawals are not available for this account yet.</p>:state?.enabled&&<>
    <p>Available earnings: <strong>{usd(state.withdrawable_cents)}</strong></p>
    <p>Minimum withdrawal: $25.00</p>
