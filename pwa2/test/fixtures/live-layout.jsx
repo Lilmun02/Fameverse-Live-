@@ -1,8 +1,9 @@
-import React from 'react';
+import React,{useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {HostStage} from '../../src/host-live.jsx';
 import {LiveVideo} from '../../src/viewer-live.jsx';
 import {LiveSetup} from '../../src/live-setup.jsx';
+import {useLiveFollow} from '../../src/live-interactions.jsx';
 import '../../src/style.css';
 import '../../src/community.css';
 
@@ -27,9 +28,20 @@ const data={policy:async()=> 'accepted',profile:async id=>id==='host'?profile:{i
   liveTapTotal:async()=>137,recordLiveTaps:async()=>137,relationship:async()=>false,toggleFollow:async(id,following)=>{window.fixtureFollowCalls.push({id,following});}};
 window.fixtureFlipCalls=0;
 const call={camera:{toggle:async()=>{},flip:()=>{window.fixtureFlipCalls++;return new Promise(resolve=>{window.fixtureReleaseFlip=resolve;});}},microphone:{toggle:async()=>{}}};
-if(scenario!=='setup')try{window.fixtureStream=await navigator.mediaDevices.getUserMedia({video:true,audio:false});}catch{window.fixtureStream=null;}
+function FollowSwitchFixture(){
+  const [hostId,setHostId]=useState('host');
+  const follow=useLiveFollow(followData,{host:{id:hostId}},user);
+  return <><button onClick={()=>setHostId('host-next')}>Switch fixture room</button>
+    {follow.following!==null&&<button disabled={follow.busy} onClick={follow.toggle}>{follow.following?'Following':'Follow'}</button>}</>;
+}
+const followData={...data,toggleFollow:(id,following,signal)=>new Promise(resolve=>{
+  window.fixturePendingFollow??=[];
+  window.fixturePendingFollow.push({id,following,signal,resolve});
+})};
+if(!['setup','follow-switch'].includes(scenario))try{window.fixtureStream=await navigator.mediaDevices.getUserMedia({video:true,audio:false});}catch{window.fixtureStream=null;}
 let stage;
 if(scenario==='setup')stage=<div className="community-app"><main className="community-main"><LiveSetup data={data} user={{id:'host'}} onBroadcast={()=>{}}/></main></div>;
+else if(scenario==='follow-switch')stage=<FollowSwitchFixture/>;
 else if(scenario==='host')stage=<HostStage room={room} call={call} data={data} client={client} user={user} ending={false} error="" onEnd={()=>{window.fixtureExited++;}}/>;
 else stage=<LiveVideo room={room} call={call} data={data} client={client} user={user} onExit={()=>{window.fixtureExited++;}}/>;
 createRoot(document.getElementById('root')).render(stage);

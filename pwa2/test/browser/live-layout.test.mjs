@@ -195,3 +195,28 @@ test('isolated mobile Live components preserve responsive header, stage and call
   assert.deepEqual({x:fallback.x,y:fallback.y,width:fallback.width,height:fallback.height},{x:0,y:0,width:390,height:844});
   await page.screenshot({path:output+'/camera-fallback.png'});
 });
+
+test('pending follow is cancelled on room switch without blocking the next creator',async(t)=>{
+  const server=await createServer({configFile:fixtureConfig,logLevel:'error'});
+  await server.listen();
+  t.after(()=>server.close());
+  const origin=server.resolvedUrls.local[0].replace(/\/$/,'');
+  const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium'});
+  t.after(()=>browser.close());
+  const context=await browser.newContext({serviceWorkers:'block'});
+  await context.route('https://**/*',route=>route.abort());
+  const page=await context.newPage();
+  await page.goto(origin+fixturePath+'?view=follow-switch');
+  const follow=page.getByRole('button',{name:'Follow',exact:true});
+  await follow.click();
+  assert.equal(await follow.isDisabled(),true);
+  await page.getByRole('button',{name:'Switch fixture room'}).click();
+  await page.waitForFunction(()=>window.fixturePendingFollow?.[0].signal.aborted);
+  await follow.click({timeout:4000});
+  await page.waitForFunction(()=>window.fixturePendingFollow?.length===2);
+  await page.evaluate(()=>window.fixturePendingFollow[0].resolve());
+  assert.equal(await follow.isDisabled(),true);
+  await page.evaluate(()=>window.fixturePendingFollow[1].resolve());
+  await page.getByRole('button',{name:'Following',exact:true}).waitFor();
+  assert.deepEqual(await page.evaluate(()=>window.fixturePendingFollow.map(x=>x.id)),['host','host-next']);
+});
