@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState, useMemo } from 'react';
 import PolicyReview from './policy-review.jsx';
-import {EditProfile} from './native-profile.jsx';
 import './settings-wallet.css';
 import WalletCard from './recovered/WalletCard.jsx';
 import CoinStore from './recovered/CoinStore.jsx';
@@ -67,40 +66,12 @@ function NotificationSettings({client,user}){
     {error&&<p role="alert">{error}</p>}
   </section>;
 }
-function SettingsIdentity({data,user,onEdit}){
+function SettingsIdentity({data,user}){
   const [profile,setProfile]=useState(null);
   useEffect(()=>{const controller=new AbortController();data.profile(user.id,controller.signal).then(value=>{if(!controller.signal.aborted&&value?.id===user.id)setProfile(value);},()=>{});return()=>controller.abort();},[data,user.id]);
-  return profile&&<button type="button" onClick={onEdit} className="fv-settings-identity"><span className="community-avatar">{profile.avatar?<img src={profile.avatar} alt=""/>:profile.name.slice(0,1).toUpperCase()}</span><div><strong>{profile.name}</strong><small>{profile.username?'@'+profile.username:''}</small></div><span aria-hidden="true">✎</span></button>;
+  return profile&&<div className="fv-settings-identity"><span className="community-avatar">{profile.avatar?<img src={profile.avatar} alt=""/>:profile.name.slice(0,1).toUpperCase()}</span><div><strong>{profile.name}</strong><small>{profile.username?'@'+profile.username:''}</small></div></div>;
 }
 
-
-function ProfileEditor({data,user,close}){
-  const load=useMemo(()=>async signal=>{
-    const [profile,policy]=await Promise.all([data.profile(user.id,signal),data.policy(signal)]);
-    if(profile?.id!==user.id)throw Error();
-    return {profile,policy};
-  },[data,user.id]);
-  const [state,retry]=useSection(load);
-  const request=useRef(null);
-  const [error,setError]=useState(false);
-  const [busy,setBusy]=useState(false);
-  useEffect(()=>()=>request.current?.abort(),[]);
-  async function save(fields){
-    if(request.current)return;
-    const c=new AbortController();
-    request.current=c;setBusy(true);setError(false);
-    try{
-      await data.saveProfile(fields,c.signal);
-      if(!c.signal.aborted)close();
-    }catch{if(!c.signal.aborted)setError(true);}
-    finally{request.current=null;if(!c.signal.aborted)setBusy(false);}
-  }
-  return <SectionResult state={state} retry={retry}>{({profile,policy})=>
-    policy!=='accepted'?<p>Current policy acceptance is required to edit your profile.</p>:
-    <>{error&&<p role="alert">Unable to save. Check the details and try again.</p>}
-    <EditProfile profile={profile} busy={busy} onCancel={close} onSave={save}/></>
-  }</SectionResult>;
-}
 
 function Permissions(){
   const [revision,refresh]=useState(0);
@@ -156,7 +127,6 @@ const rows=[
   ['coins','Wallet','Fame Coins · Coin Shop and recharge','CREATOR & WALLET','M15 5a8 8 0 1 0 0 14 M22 12a6 6 0 1 1-12 0 6 6 0 1 1 12 0'],
   ['shop','Coin Shop','Buy Fame Coins','CREATOR & WALLET','M3 6h18l-2 12H5z M8 6V4m8 2V4'],
   ['earnings','Earnings','Withdrawable balance','CREATOR & WALLET','M20 7H4V5l14-3v5M4 7v13h16V7m0 5h-6v4h6'],
-  ['edit','Edit profile','Name, username and bio','ACCOUNT','M4 20l5-1L21 7l-4-4L5 15zM14 6l4 4'],
   ['privacy','Privacy','Photo, camera and microphone access','ACCOUNT','M12 3 20 6v6c0 5-8 9-8 9s-8-4-8-9V6z'],
   ['notifications','Notifications','Optional system alerts','PREFERENCES','M5 17h14l-2-3V9a5 5 0 0 0-10 0v5z M10 20h4'],
   ['legal','Safety & legal','Privacy Policy, terms and community rules','SAFETY & ACCOUNT','M12 3 20 6v6c0 5-8 9-8 9s-8-4-8-9V6z M9 11l2 2 4-4'],
@@ -168,7 +138,7 @@ export function NativeSettings(props){
   return <SettingsHome key={props.user.id} {...props}/>;
 }
 function SettingsHome({data,client,user,onBack,initialPage=''}){
-  const [page,setPage]=useState(initialPage);
+  const [page,setPage]=useState(()=>rows.some(row=>row[0]===initialPage)||initialPage==='payout'?initialPage:'');
   const [query,setQuery]=useState('');
   const [shopOrigin,setShopOrigin]=useState('');
   const [state,retry]=useBalances(client,user);
@@ -188,7 +158,6 @@ function SettingsHome({data,client,user,onBack,initialPage=''}){
     {page==='payout'&&<USWithdrawal client={client} user={user}/>}
     {page==='account'&&<AccountSecurity client={client} user={user}/>}
     {page==='notifications'&&<NotificationSettings client={client} user={user}/>}
-    {page==='edit'&&<ProfileEditor data={data} user={user} close={close}/>}
     {page==='privacy'&&<Permissions/>}
     {page==='legal'&&<PolicyReview userId={user.id} onBack={close} onDecisionVerified={retry}/>}
     {page==='help'&&<>
@@ -208,7 +177,7 @@ function SettingsHome({data,client,user,onBack,initialPage=''}){
     </section>}
     {!page&&<>
       <label className="fv-settings-search"><input type="search" aria-label="Search settings" placeholder="Search settings" value={query} onChange={e=>setQuery(e.target.value)}/></label>
-      {!needle&&<SettingsIdentity data={data} user={user} onEdit={()=>setPage('edit')}/>}
+      {!needle&&<SettingsIdentity data={data} user={user}/>}
       {!visible.length&&<p>No matching settings. <button onClick={()=>setQuery('')}>Clear search</button></p>}
       {[...new Set(visible.map(row=>row[3]))].map(group=>
         <section key={group} className="fv-settings-section"><h2>{group}</h2>

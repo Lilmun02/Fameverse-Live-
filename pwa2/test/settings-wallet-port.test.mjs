@@ -28,3 +28,11 @@ test('wallet/shop navigation stays inside Settings and returns to its actual ori
   assert.match(source,/Check permissions<\/button>/);
   assert.match(source,/setPage\('privacy'\).*Check permissions/);
 });
+
+test('Settings never exposes the unauthorized edit profile route or identity shortcut',()=>{
+  assert.doesNotMatch(source,/EditProfile|ProfileEditor|Edit profile|setPage\('edit'\)/);
+  assert.match(source,/<div className="fv-settings-identity">/);
+  assert.match(source,/rows.some\(row=>row\[0\]===initialPage\)/);
+  const profile=readFileSync(new URL('../src/native-profile.jsx',import.meta.url),'utf8');
+  assert.match(profile,/Edit PFP/);
+});

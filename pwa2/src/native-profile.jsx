@@ -13,16 +13,6 @@ function AppreciationMark(){
 function ProfileIcon({ inbox }) {
   return <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">{inbox?<><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m3 7 9 6 9-6"/></>:<><circle cx="12" cy="12" r="3"/><path d="M10 2h4l.8 3 2 .8 2.8-1.4 2 3.5-2 2.2v2.8l2 2.2-2 3.5-2.8-1.4-2 .8-.8 3h-4l-.8-3-2-.8-2.8 1.4-2-3.5 2-2.2v-2.8l-2-2.2 2-3.5 2.8 1.4 2-.8z"/></>}</svg>;
 }
-export function EditProfile({ profile, busy, onCancel, onSave }) {
-  const [fields,setFields]=useState({display_name:profile.name,username:profile.username,bio:profile.bio});
-  return <form className="native-edit" onSubmit={e=>{e.preventDefault();onSave(fields);}}>
-    <h2>Edit profile</h2>
-    <label>Display name<input required maxLength={40} value={fields.display_name} onChange={e=>setFields({...fields,display_name:e.target.value})}/></label>
-    <label>Username<input maxLength={24} minLength={fields.username?3:undefined} pattern="[A-Za-z0-9_]*" autoCapitalize="none" value={fields.username} onChange={e=>setFields({...fields,username:e.target.value})}/></label>
-    <label>Bio<textarea maxLength={160} rows={4} value={fields.bio} onChange={e=>setFields({...fields,bio:e.target.value})}/></label>
-    <button disabled={busy}>{busy?'Saving…':'Save profile'}</button><button type="button" disabled={busy} className="community-link" onClick={onCancel}>Cancel</button>
-  </form>;
-}
 export function NativeProfile({ data, id, own, onInbox, onSettings }) {
   const [state,setState]=useState({loading:true});
   const [revision,setRevision]=useState(0);

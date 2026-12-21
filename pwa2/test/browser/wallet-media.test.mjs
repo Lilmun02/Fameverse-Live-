@@ -31,6 +31,9 @@ test('Coin Shop layout and fullscreen Highlight play at phone widths',async t=>{
       await page.getByText('Fame Coins · $4.99',{exact:true}).waitFor();
       const [gem,copy,buy]=await Promise.all(['.fv-coin-gem','.fv-coin-pack-copy','.fv-coin-pack button'].map(s=>page.locator(s).boundingBox()));
       assert.ok(gem.x+gem.width<=copy.x&&copy.x+copy.width<=buy.x&&buy.x+buy.width<=width);
+      const [back,title,refresh]=await Promise.all(['.fv-legal-bar button:first-child','.fv-legal-bar h2','.fv-legal-bar button:last-child'].map(s=>page.locator(s).boundingBox()));
+      assert.equal(back.width,44);assert.equal(refresh.width,44);
+      assert.ok(back.x+back.width<=title.x&&title.x+title.width<=refresh.x&&refresh.x+refresh.width<=width);
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
       await page.getByRole('button',{name:'Buy',exact:true}).click();
       await page.waitForFunction(()=>window.fixtureCheckout==='https://checkout.stripe.com/fixture');
@@ -59,6 +62,7 @@ test('Settings contains both Coin Shop paths and denies withdrawal actions to an
   t.after(()=>browser.close());
   const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});
   const actions=[];
+  let fundsReady=true,statusError=false;
   await context.route('**/*',route=>{
     const request=route.request();
     const url=new URL(request.url());
@@ -67,13 +71,16 @@ test('Settings contains both Coin Shop paths and denies withdrawal actions to an
     const actor=request.headers().authorization;
     const {action}=request.postDataJSON();
     actions.push(action);
+    if(statusError)return route.fulfill({status:503,json:{error:'Status unavailable'}});
     return route.fulfill({json:actor==='Bearer fixture-owner'?
-      {enabled:true,bank_ready:true,funds_ready:true,withdrawable_cents:2700}:{enabled:false}});
+      {enabled:true,bank_ready:true,funds_ready:fundsReady,withdrawable_cents:2700}:{enabled:false}});
   });
   const page=await context.newPage();
   const button=(name,exact=true)=>page.getByRole('button',{name,exact});
   const heading=name=>page.getByRole('heading',{name,exact:true});
   await page.goto(origin+fixture+'?settings');
+  await page.locator('.fv-settings-identity').waitFor();
+  assert.equal(await page.locator('button.fv-settings-identity,.pw-edit').count(),0);
   await page.locator('.pw-shop').click();
   await heading('Buy Fame Coins').waitFor();
   await button('Settings').click();
@@ -104,5 +111,16 @@ test('Settings contains both Coin Shop paths and denies withdrawal actions to an
   await button('Confirm withdrawal').waitFor();
   await button('Cancel').click();
   assert.equal(await button('Confirm withdrawal').count(),0);
+  fundsReady=false;
+  await button('Refresh').click();
+  await page.getByText(/Stripe has not confirmed sufficient settled funds/).waitFor();
+  assert.equal(await button('Withdraw $25.00').count(),0);
+  fundsReady=true;
+  await button('Refresh').click();
+  await button('Withdraw $25.00').waitFor();
+  statusError=true;
+  await button('Refresh').click();
+  await page.getByRole('alert').getByText('Status unavailable').waitFor();
+  assert.equal(await button('Withdraw $25.00').count(),0);
   assert.ok(actions.length>=4&&actions.every(action=>action==='status'));
 });
