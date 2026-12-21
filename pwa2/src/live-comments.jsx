@@ -1,9 +1,9 @@
-import React,{useEffect,useRef,useState} from 'react';
+import React,{useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
 import {createCommentReceiver,makeComment} from './live-comments.mjs';
 import './live-comments.css';
 
-export function LiveComments({client,data,room,user}){
+export function LiveComments({client,data,room,user,activity,receive}){
   const [messages,setMessages]=useState([]),[text,setText]=useState(''),[ready,setReady]=useState(false),[error,setError]=useState('');
   const session=useRef(null),list=useRef(null),sending=useRef(false);
   const atBottom=useRef(true);
@@ -35,12 +35,13 @@ export function LiveComments({client,data,room,user}){
     const receiver=createCommentReceiver({lookup:id=>data.liveCommentProfile(id,controller.signal),onComment:append});
     const channel=client.channel('live-activity:'+room.id,{config:{broadcast:{ack:true,self:false}}});
     channel.on('broadcast',{event:'comment'},event=>{void receiver.receive(event.payload);});
-    channel.subscribe(status=>{if(!controller.signal.aborted)setReady(status==='SUBSCRIBED');});
+    channel.on('broadcast',{event:'gift'},event=>receive?.current?.(event.payload));
+    channel.subscribe(status=>{if(!controller.signal.aborted){setReady(status==='SUBSCRIBED');if(activity)activity.current={channel,ready:status==='SUBSCRIBED'};}});
     session.current={channel,append,signal:controller.signal};
-    return ()=>{controller.abort();miniRequest.current?.abort();receiver.close();session.current=null;void client.removeChannel(channel);};
+    return ()=>{controller.abort();miniRequest.current?.abort();receiver.close();session.current=null;if(activity)activity.current=null;void client.removeChannel(channel);};
   },[client,data,room.id]);
   function trackScroll(event){const node=event.currentTarget;atBottom.current=node.scrollHeight-node.scrollTop-node.clientHeight<=24;}
-  useEffect(()=>{if(list.current&&atBottom.current)list.current.scrollTop=list.current.scrollHeight;},[messages]);
+  useLayoutEffect(()=>{if(list.current&&atBottom.current)list.current.scrollTop=list.current.scrollHeight;},[messages]);
   async function send(event){
     event.preventDefault();
     const current=session.current;

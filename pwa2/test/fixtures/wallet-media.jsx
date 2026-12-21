@@ -10,9 +10,16 @@ const data={stories:async()=>[],highlights:{list:async()=>[clip],media:async()=>
 const route=new URLSearchParams(location.search);
 const user={id:route.has('owner')?'fixture-owner':'fixture',email:'fixture@example.invalid'};
 const scopedCoin={abortSignal:async()=>({data:{balance:55}})};
+const historyRows={
+  gift_events:[{id:'gift-1',sender_user_id:'other',recipient_user_id:user.id,gift_id:'rose',quantity:1,coins_spent:1,created_at:'2026-12-20'}],
+  profiles:[{id:'other',display_name:'Fixture supporter'}],
+  beta_coin_ledger:[{id:'coin-1',user_id:user.id,delta:10,event_type:'recharge',created_at:'2026-12-20'}],
+  creator_payout_requests:[{id:'payout-1',creator_user_id:user.id,amount_cents:2500,status:'processing',requested_at:'2026-12-20'}],
+};
+const query=table=>({select(){return this;},eq(){return this;},order(){return this;},limit(){return this;},in(){return this;},maybeSingle(){return scopedCoin;},abortSignal:async()=>({data:historyRows[table]||[]})});
 const client={
   auth:{getSession:async()=>({data:{session:{user,access_token:user.id}}})},
-  from:()=>({select:()=>({eq:()=>({maybeSingle:()=>scopedCoin})})}),
+  from:query,
   rpc:()=>({abortSignal:async()=>({data:[{withdrawable_cents:route.has('owner')?'0':2700,reserved_cents:route.has('owner')?'2500':0,pending_cents:0,paid_cents:0}]})}),
 };
 const settingsData={...data,profile:async()=>({id:user.id,name:'Fixture'})};

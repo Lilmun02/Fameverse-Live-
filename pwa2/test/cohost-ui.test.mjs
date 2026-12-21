@@ -7,7 +7,8 @@ test('both live surfaces consume the actual co-host controller and A/B stage',()
     const source=read(file);
     assert.match(source,/useCohost\(\{call,client,room,user,data,participants\}\)/);
     assert.match(source,/<CohostStage activeId=\{cohost.activeId\}/);
-    assert.match(source,/className="fv-host-menu"/);
+    assert.match(source,/<LiveActionButtons/);
+    assert.match(read('live-action-buttons.jsx'),/className="fv-host-menu"/);
     assert.match(source,/await cohost.dispose\(\)/);
   }
   assert.match(read('host-live.jsx'),/<HostCohostMenu cohost=\{cohost\}/);

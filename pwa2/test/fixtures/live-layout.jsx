@@ -20,7 +20,11 @@ window.fixtureSent=[];window.fixtureFollowCalls=[];
 let commentHandler;
 window.fixtureEmitComment=payload=>commentHandler?.({payload});
 const channel={on(type,filter,callback){if(type==='broadcast'&&filter.event==='comment')commentHandler=callback;return this;},subscribe(callback){callback(new URLSearchParams(location.search).get('chat')==='connecting'?'CONNECTING':'SUBSCRIBED');return this;},send:async event=>{window.fixtureSent.push(event);return 'ok';}};
-const client={channel:()=>channel,removeChannel:async()=>{}};
+window.fixtureGiftCalls=[];
+const fixtureQuery=value=>({select(){return this;},eq(){return this;},order(){return this;},limit(){return this;},maybeSingle(){return this;},abortSignal:async()=>({data:value})});
+const client={channel:()=>channel,removeChannel:async()=>{},auth:{getSession:async()=>({data:{session:{user,access_token:'fixture'}}})},
+  from:table=>fixtureQuery(table==='beta_coin_wallets'?{balance:55}:table==='live_rooms'?{id:room.id,host_user_id:profile.id,status:'live'}:table==='gift_events'?[{id:'fixture-receipt',sender_user_id:'guest',recipient_user_id:'host',gift_id:'rose',quantity:1,coins_spent:1}]:[]),
+  rpc:(method,args)=>{if(method==='get_fameverse_gift_catalog')return fixtureQuery([{gift_id:'rose',label:'Rose',cost_coins:1,category:'classic',symbol:'🌹'}]);if(method==='send_fameverse_gift'){window.fixtureGiftCalls.push(args);return fixtureQuery([{wallet_balance:54,level:1}]);}throw Error('Unexpected fixture RPC');}};
 const commentProfile=id=>({id,name:id==='guest'?'Fixture Guest':id==='host'?profile.name:'Fixture Viewer',gifterLevel:id==='guest'?3:0});
 const data={policy:async()=> 'accepted',profile:async id=>id==='host'?profile:{id,name:'Fixture Viewer'},
   liveCommentProfile:async id=>commentProfile(id),liveMiniProfile:async id=>({...commentProfile(id),username:'fixtureguest',avatar:'/icon.svg',canFollow:id!==user.id,following:false}),

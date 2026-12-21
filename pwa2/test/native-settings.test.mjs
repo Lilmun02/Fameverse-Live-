@@ -64,7 +64,8 @@ test('owner correction excludes redundant Live Preferences button and route',asy
   assert.match(read('community.jsx'),/tab === 'live' \? <LiveSetup/);
   assert.match(read('live-setup.jsx'),/data\.saveLiveDraft/);
   const host=read('host-live.jsx');
-  assert.match(host,/className="fv-host-menu"/);
+  assert.match(host,/<LiveActionButtons/);
+  assert.match(read('live-action-buttons.jsx'),/className="fv-host-menu"/);
   assert.match(host,/call\.camera\.toggle\(\)/);
   assert.match(host,/call\.microphone\.toggle\(\)/);
   assert.match(host,/call\.camera\.flip\(\)/);

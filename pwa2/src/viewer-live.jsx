@@ -12,6 +12,8 @@ import {ViewerCohostMenu} from './cohost-menu.jsx';
 import './host-live.css';
 import {swipeDirection} from './live-feed.mjs';
 import {LiveHeader} from './live-header.jsx';
+import {LiveGifts} from './live-gifts.jsx';
+import {LiveActionButtons} from './live-action-buttons.jsx';
 import {useLiveKeyboard} from './use-live-keyboard.jsx';
 import {useTapEffects,TapEffects} from './tap-effects.jsx';
 import {createLiveTransitionGate} from './live-transition-gate.mjs';
@@ -19,13 +21,14 @@ import {createLiveTransitionGate} from './live-transition-gate.mjs';
 export function LiveVideo({room,data,client,user,call,onExit,onSwipe}){
   const {useParticipants,useCallSession,useCameraState,useMicrophoneState}=useCallStateHooks();
   const stage=useLiveKeyboard();
+  const [giftOpen,setGiftOpen]=useState(null);const activity=useRef(null),receive=useRef(null);
   const participants=useParticipants();
   const cohost=useCohost({call,client,room,user,data,participants});
   const camera=useCameraState(),mic=useMicrophoneState();
   const [menu,setMenu]=useState(false),[flipping,setFlipping]=useState(false),[deviceError,setDeviceError]=useState('');
   const lock=useRef(false),gesture=useRef(null),suppressTap=useRef(false),switchLock=useRef(false);
   const [switchError,setSwitchError]=useState('');
-  const switchBlocked=useRef(false);switchBlocked.current=Boolean(cohost.ownActive||cohost.exchange||cohost.invite||cohost.busy||menu);
+  const switchBlocked=useRef(false);switchBlocked.current=Boolean(cohost.ownActive||cohost.exchange||cohost.invite||cohost.busy||menu||giftOpen);
   async function device(action,flip=false){if(lock.current||!cohost.ownActive)return;lock.current=true;setDeviceError('');if(flip)setFlipping(true);try{await action();}catch{setDeviceError('Could not change device setting.');}finally{lock.current=false;if(flip)setFlipping(false);}}
   const leave=async()=>{await cohost.dispose();onExit();};
   const {total,tap}=useLiveTaps(data,room,true);
@@ -35,7 +38,7 @@ export function LiveVideo({room,data,client,user,call,onExit,onSwipe}){
     const p=event.changedTouches[0],direction=swipeDirection(gesture.current,p&&{x:p.clientX,y:p.clientY});gesture.current=null;
     if(!direction)return;
     suppressTap.current=true;
-    if(!onSwipe||switchLock.current||cohost.ownActive||cohost.exchange||cohost.invite||cohost.busy||menu)return;
+    if(!onSwipe||switchLock.current||cohost.ownActive||cohost.exchange||cohost.invite||cohost.busy||menu||giftOpen)return;
     switchLock.current=true;setSwitchError('');
     try{await onSwipe(direction,async()=>{if(switchBlocked.current)return false;await cohost.dispose();return true;});}catch{setSwitchError('Could not switch live.');}finally{switchLock.current=false;}
   }
@@ -44,7 +47,7 @@ export function LiveVideo({room,data,client,user,call,onExit,onSwipe}){
   const follow=useLiveFollow(data,room,user);
   const session=useCallSession();
   const host=participants.find(p=>p.userId===room.host.id);
-  const count=session?.participants_count_by_role?.user;
+  const count=session?.participants_count_by_role?.user??Math.max(0,new Set(participants.filter(p=>p.userId&&p.userId!==room.host.id).map(p=>p.userId)).size);
   const ended=Boolean(session?.live_ended_at||session?.ended_at);
   useEffect(()=>{if(ended)onExit();},[ended,onExit]);
   return <div className="fv-live-canvas" ref={stage}>
@@ -52,9 +55,10 @@ export function LiveVideo({room,data,client,user,call,onExit,onSwipe}){
     <button type="button" className="fv-live-tap-stage" aria-label="Send a heart" onTouchStart={startGesture} onTouchEnd={endGesture} onTouchCancel={()=>{gesture.current=null;suppressTap.current=true;}} onClick={tapStage}/>
     <TapEffects effects={effects} removeEffect={removeEffect}/>
     <LiveHeader host={room.host} count={count} taps={total} follow={follow} onExit={leave} exitLabel="Leave live"/>
-    <LiveComments client={client} data={data} room={room} user={user}/>
+    <LiveComments client={client} data={data} room={room} user={user} activity={activity} receive={receive}/>
+    <LiveGifts key={room.id} client={client} data={data} room={room} user={user} participants={participants} activeId={cohost.activeId} activity={activity} receive={receive} open={giftOpen} setOpen={setGiftOpen}/>
     {(menu||cohost.invite)&&<div className="fv-host-options">{cohost.ownActive&&<><button onClick={()=>device(()=>call.camera.toggle())}>{camera.status==='enabled'?'Turn camera off':'Turn camera on'}</button><button onClick={()=>device(()=>call.microphone.toggle())}>{mic.status==='enabled'?'Mute microphone':'Unmute microphone'}</button><button disabled={flipping} onClick={()=>device(()=>call.camera.flip(),true)}>Flip camera</button></>}<ViewerCohostMenu cohost={cohost} call={call}/></div>}
-    {(cohost.allowed||cohost.ownActive||cohost.invite)&&<div className="fv-host-toolbar"><button type="button" aria-label="Live controls" className="fv-host-menu" onClick={()=>setMenu(v=>!v)}>F</button></div>}
+    <LiveActionButtons setOpen={setGiftOpen} onMenu={()=>setMenu(v=>!v)}/>
     {(follow.error||cohost.error||deviceError||switchError)&&<p className="fv-live-feedback" role="alert">{follow.error||cohost.error||deviceError||switchError}</p>}
   </div>;
 }

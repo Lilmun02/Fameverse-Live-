@@ -172,7 +172,7 @@ function SettingsHome({data,client,user,onBack,initialPage=''}){
 
     </>}
     {page==='shop'&&<CoinStore userId={user.id} onBack={leaveShop} backLabel={shopOrigin==='coins'?'Wallet':'Settings'} onReviewPolicy={()=>setPage('legal')}/>}
-    {page==='coins'&&<WalletCard userId={user.id} onRecharge={()=>openShop('coins')}/>}
+    {page==='coins'&&<WalletCard client={client} userId={user.id} onRecharge={()=>openShop('coins')}/>}
     {page==='earnings'&&<><section className="pw-detail">
       <p>{rows.find(r=>r[0]===page)[2]}</p><h2 role="status">{money(page)}</h2>
 

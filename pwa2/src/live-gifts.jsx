@@ -1,0 +1,91 @@
+import React,{useEffect,useRef,useState} from 'react';
+import {createLiveGiftData,giftRecipients,summarizeSupporters} from './live-gifts-data.mjs';
+import './live-gifts.css';
+
+export function LiveGifts({client,data,room,user,participants,activeId,activity,receive,open,setOpen}){
+  const [catalog,setCatalog]=useState(null),[balance,setBalance]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[selected,setSelected]=useState(null),[target,setTarget]=useState(null),[supporters,setSupporters]=useState([]),[queue,setQueue]=useState([]);
+  const repo=useRef(null),generation=useRef(null),pending=useRef(false),seen=useRef(new Set()),hostBaseline=useRef(false);
+  const host=user.id===room.host.id;
+  const allowed=giftRecipients(room,user,activeId,participants);
+  const recipient=allowed.includes(target)?target:allowed[0];
+  const name=id=>id===room.host.id?room.host.name:participants.find(p=>p.userId===id)?.name||'Co-host';
+  const gift=catalog?.find(g=>g.id===(selected||open==='rose'&&'rose'));
+  function enqueue(event){
+    if(!event?.id||seen.current.has(event.id))return;
+    seen.current.add(event.id);if(seen.current.size>500)seen.current.delete(seen.current.values().next().value);
+    setQueue(q=>q.length>=30?q:[...q,event]);
+  }
+  useEffect(()=>{
+    const c=new AbortController();generation.current=c;seen.current.clear();hostBaseline.current=false;setQueue([]);setSupporters([]);setCatalog(null);setBalance(null);setError('');
+    repo.current=createLiveGiftData({client,userId:user.id,room,policy:data.policy});
+    const service=repo.current;
+    let catalogCache=null,pollBusy=false;
+    service.catalog(c.signal).then(items=>{if(!c.signal.aborted){catalogCache=items;setCatalog(items);}},()=>{if(!c.signal.aborted)setError('Gift catalog unavailable.');});
+    const refresh=async()=>{
+      if(!host||pollBusy||!catalogCache)return;pollBusy=true;
+      try{
+        const rows=await service.received(c.signal);if(c.signal.aborted)return;
+        const next=await Promise.all(summarizeSupporters(rows).map(async item=>{try{return {...item,...await data.profile(item.id,c.signal)};}catch{return item;}}));
+        if(c.signal.aborted)return;setSupporters(next);
+        for(const row of [...rows].reverse()){
+          const item=catalogCache.find(g=>g.id===row.gift_id);
+          if(!item||seen.current.has(row.id))continue;
+          if(!hostBaseline.current){seen.current.add(row.id);continue;}
+          const sender=next.find(p=>p.id===row.sender_user_id);
+          if(sender)enqueue({id:row.id,gift:item,sender:sender.name||'Supporter',quantity:Number(row.quantity)||1});
+          else{try{const profile=await data.profile(row.sender_user_id,c.signal);if(!c.signal.aborted&&profile)enqueue({id:row.id,gift:item,sender:profile.name,quantity:Number(row.quantity)||1});}catch{}}
+        }
+        hostBaseline.current=true;
+      }catch{}finally{pollBusy=false;}
+    };
+    void refresh();const timer=host?setInterval(refresh,3000):null;
+    return()=>{c.abort();clearInterval(timer);repo.current=null;receive.current=null;};
+  },[client,data,room.id,user.id,host]);
+  // Native broadcast is a presentation signal only. Host uses verified receipts instead.
+  useEffect(()=>{
+    receive.current=payload=>{
+      if(host||payload?.qaHostPreview||typeof payload?.id!=='string'||!Number.isSafeInteger(payload.quantity)||payload.quantity<1||payload.quantity>100000)return;
+      const item=catalog?.find(g=>g.id===payload.giftId),sender=participants.find(p=>p.userId===payload.senderId);
+      if(item&&sender&&payload.senderId!==user.id)enqueue({id:payload.id,gift:item,sender:sender.name||'Viewer',quantity:payload.quantity});
+    };
+    return()=>{receive.current=null;};
+  },[catalog,participants,host,user.id,receive]);
+  useEffect(()=>{
+    if(!open)return;
+    setSelected(open==='rose'?'rose':null);setError('');setTarget(null);
+    const c=generation.current;if(!c)return;
+    repo.current?.balance(c.signal).then(n=>{if(!c.signal.aborted)setBalance(n);},()=>{if(!c.signal.aborted)setBalance(null);});
+  },[open]);
+  async function send(){
+    if(pending.current||!gift||!recipient||balance===null||balance<gift.cost)return;
+    if(!activity.current?.ready){setError('Live gifts are connecting. Try again.');return;}
+    const c=generation.current;if(!c||c.signal.aborted)return;
+    pending.current=true;setBusy(true);setError('');
+    try{
+      const result=await repo.current.send({gift,recipient,allowed,signal:c.signal});
+      if(c.signal.aborted)return;
+      setBalance(result.balance);const profile=await data.profile(user.id,c.signal).catch(()=>null);
+      if(c.signal.aborted)return;
+      const id=crypto.randomUUID(),sender=profile?.name||'Viewer';
+      enqueue({id,gift,sender,quantity:1});
+      await activity.current?.channel.send({type:'broadcast',event:'gift',payload:{id,sender,senderId:user.id,gifterLevel:result.level,giftId:gift.id,quantity:1,totalCoins:gift.cost,recipientId:recipient}}).catch(()=>{});
+      setOpen(null);
+    }catch{if(!c.signal.aborted){setError('Gift not confirmed. Check your wallet before retrying.');setBalance(null);}}
+    finally{pending.current=false;if(!c.signal.aborted)setBusy(false);}
+  }
+  const current=queue[0];
+  useEffect(()=>{if(!current)return;const timer=setTimeout(()=>setQueue(q=>q.slice(1)),current.gift.video?15000:2000);return()=>clearTimeout(timer);},[current]);
+  const advance=()=>setQueue(q=>q[0]?.id===current?.id?q.slice(1):q);
+  return <>
+    {host&&supporters.length>0&&<div className="fv-live-supporters" aria-label="Top supporters">{supporters.map(p=><div key={p.id} title={(p.name||'Supporter')+' · '+p.coins+' coins'}>{p.avatar?<img src={p.avatar} alt={p.name||'Supporter'}/>:<span>{(p.name||'S')[0]}</span>}</div>)}</div>}
+    {current&&<div className="fv-live-gift-playback" role="status" key={current.id}><div>{current.sender} sent {current.gift.label}{current.quantity>1?' ×'+current.quantity:''}</div>{current.gift.video?<video src={current.gift.video} autoPlay playsInline onEnded={advance} onError={advance}/>:<span className="fv-gift-symbol">{current.gift.symbol}</span>}</div>}
+    {open&&<section className="fv-live-gift-sheet" role="dialog" aria-label="Gifts">
+      <header><strong>{open==='rose'?'Rose':'Gifts'}</strong><button type="button" aria-label="Close gifts" disabled={busy} onClick={()=>setOpen(null)}>×</button></header>
+      <p>Fame Coins: {balance===null?'Unavailable':balance.toLocaleString()}</p>
+      {allowed.length===0?<p>Hosts can browse gifts but cannot send gifts to themselves.</p>:<label>Send to <select value={recipient||''} disabled={busy} onChange={e=>setTarget(e.target.value)}>{allowed.map(id=><option value={id} key={id}>{name(id)}</option>)}</select></label>}
+      {catalog===null?<p>{error||'Loading gifts…'}</p>:<div className="fv-gift-grid">{(open==='rose'?catalog.filter(g=>g.id==='rose'):catalog).map(g=><button type="button" key={g.id} disabled={busy} aria-pressed={gift?.id===g.id} onClick={()=>setSelected(g.id)}><span>{g.symbol}</span><b>{g.label}</b><small>{g.cost.toLocaleString()} coins</small></button>)}</div>}
+      {error&&<p role="alert">{error}</p>}
+      {gift&&<button className="fv-gift-send" disabled={busy||!recipient||balance===null||balance<gift.cost} onClick={send}>{busy?'Sending…':'Send '+gift.label+' · '+gift.cost+' coins'}</button>}
+    </section>}
+  </>;
+}

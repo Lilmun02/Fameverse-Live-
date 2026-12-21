@@ -13,6 +13,8 @@ import {CohostStage} from './cohost-stage.jsx';
 import {HostCohostMenu} from './cohost-menu.jsx';
 import {assertLiveCapture,hasLiveTrack,startupLabels,startupFailure} from './host-capture.mjs';
 import {LiveHeader} from './live-header.jsx';
+import {LiveGifts} from './live-gifts.jsx';
+import {LiveActionButtons} from './live-action-buttons.jsx';
 import {useLiveKeyboard} from './use-live-keyboard.jsx';
 import {createLiveTransitionGate} from './live-transition-gate.mjs';
 
@@ -39,6 +41,7 @@ function SoloCamera({stream,profile,show}){
 export function HostStage({room,call,data,client,user,onEnd,ending,error}){
   const {useCallSession,useCameraState,useMicrophoneState,useParticipants}=useCallStateHooks();
   const stage=useLiveKeyboard();
+  const [giftOpen,setGiftOpen]=useState(null);const activity=useRef(null),receive=useRef(null);
   const participants=useParticipants();
   const cohost=useCohost({call,client,room,user,data,participants});
   const {total}=useLiveTaps(data,room,false);
@@ -54,12 +57,13 @@ export function HostStage({room,call,data,client,user,onEnd,ending,error}){
     try{await action();}catch{setControlError('Could not change device setting.');}
     finally{if(isFlip)setFlipping(false);lock.current=false;}
   }
-  const count=session?.participants_count_by_role?.user;
+  const count=session?.participants_count_by_role?.user??Math.max(0,new Set(participants.filter(p=>p.userId&&p.userId!==room.host.id).map(p=>p.userId)).size);
   return <div className="fv-live-canvas" ref={stage}>
     <CohostStage activeId={cohost.activeId} hostId={user.id} participants={participants} hostProfile={room.host} hostTransitioning={flipping||!cameraOn} guestCoins={cohost.coins}><SoloCamera stream={camera.mediaStream} profile={room.host} show={cameraOn&&!flipping}/></CohostStage>
     <LiveHeader host={room.host} count={count} taps={total} onExit={()=>setConfirm(true)} exitLabel="End live" exitDisabled={ending}/>
-    <LiveComments client={client} data={data} room={room} user={user}/>
-    <div className="fv-host-toolbar"><button type="button" aria-label="Live controls" className="fv-host-menu" onClick={()=>setMenu(v=>!v)}>F</button></div>
+    <LiveComments client={client} data={data} room={room} user={user} activity={activity} receive={receive}/>
+    <LiveGifts key={room.id} client={client} data={data} room={room} user={user} participants={participants} activeId={cohost.activeId} activity={activity} receive={receive} open={giftOpen} setOpen={setGiftOpen}/>
+    <LiveActionButtons setOpen={setGiftOpen} onMenu={()=>setMenu(v=>!v)}/>
     {menu&&<div className="fv-host-options">
       <button onClick={()=>change(()=>call.camera.toggle())}>{!camera.isMute?'Turn camera off':'Turn camera on'}</button>
       <button onClick={()=>change(()=>call.microphone.toggle())}>{!mic.isMute?'Mute microphone':'Unmute microphone'}</button>

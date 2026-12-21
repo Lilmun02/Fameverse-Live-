@@ -91,6 +91,10 @@ test('Settings contains both Coin Shop paths and denies withdrawal actions to an
   await page.getByTestId('wallet-total').getByText('55').waitFor();
   await page.getByTestId('wallet-purchased').getByText('40').waitFor();
   await page.getByTestId('wallet-earnings').getByText('$27.00').waitFor();
+  await page.getByText('From Fixture supporter').waitFor();
+  await button('Money history').click();
+  await page.getByText('Processing',{exact:true}).waitFor();
+  await page.getByText('Recharge',{exact:true}).waitFor();
   await button('Coin Shop · Recharge').click();
   await button('Wallet').click();
   await heading('Wallet').waitFor();

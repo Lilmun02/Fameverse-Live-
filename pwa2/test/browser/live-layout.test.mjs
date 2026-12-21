@@ -79,6 +79,12 @@ test('isolated mobile Live components preserve responsive header, stage and call
       if(width===390){
         await page.screenshot({path:output+'/'+view+'.png'});
         if(view==='host'){
+          await page.getByRole('button',{name:'Rose',exact:true}).click();
+          await page.getByText('Hosts can browse gifts but cannot send gifts to themselves.').waitFor();
+          await page.getByRole('button',{name:'Send Rose · 1 coins'}).waitFor();
+          assert.equal(await page.getByRole('button',{name:'Send Rose · 1 coins'}).isDisabled(),true);
+          await page.getByLabel('Close gifts').click();
+          assert.deepEqual(await page.evaluate(()=>window.fixtureGiftCalls),[]);
           await page.getByLabel('Live controls').click();
           assert.equal(await page.getByRole('button',{name:'Flip camera'}).count(),1);
           await page.screenshot({path:output+'/f-menu.png'});
@@ -88,6 +94,11 @@ test('isolated mobile Live components preserve responsive header, stage and call
           await page.getByRole('button',{name:'Cancel'}).click();
         }
         if(view==='viewer'){
+          await page.getByRole('button',{name:'Rose',exact:true}).click();
+          const send=page.getByRole('button',{name:'Send Rose · 1 coins'});
+          await send.click();
+          assert.deepEqual(await page.evaluate(()=>window.fixtureGiftCalls),[{p_room_id:'fixture-room',p_gift_id:'rose',p_quantity:1}]);
+          await page.getByRole('dialog',{name:'Gifts'}).waitFor({state:'detached'});
           await page.getByRole('button',{name:'Send a heart'}).click({position:{x:180,y:250}});
           const effect=page.locator('.fv-tap-effect');
           await effect.waitFor();

@@ -1,0 +1,61 @@
+const integer=value=>typeof value==='string'&&/^\d+$/.test(value)?Number(value):value;
+export function normalizeGiftCatalog(rows){
+  if(!Array.isArray(rows))throw Error('Gift catalog unavailable');
+  return rows.flatMap(row=>{
+    const cost=integer(row.cost_coins);
+    if(typeof row.gift_id!=='string'||typeof row.label!=='string'||!Number.isSafeInteger(cost)||cost<=0)return [];
+    // No private QA preview or test-only gift is exposed by the public tray.
+    if(/test|private|qa/i.test(row.category||''))return [];
+    let video=null;
+    if(row.cinematic&&row.video_url)try{const url=new URL(row.video_url);if(url.protocol==='https:')video=url.href;}catch{}
+    return [{id:row.gift_id,label:row.label,cost,symbol:row.symbol||'✦',video,cinematic:row.cinematic===true}];
+  });
+}
+export function giftRecipients(room,user,activeId,participants){
+  const host=room.host.id;
+  return [host,activeId].filter((id,index,all)=>id&&id!==user.id&&all.indexOf(id)===index&&(id===host||participants.some(p=>p.userId===id)));
+}
+export function summarizeSupporters(rows){
+  const totals=new Map();
+  for(const row of rows||[]){
+    const coins=integer(row.coins_spent);
+    if(typeof row.sender_user_id!=='string'||!Number.isSafeInteger(coins)||coins<=0)continue;
+    totals.set(row.sender_user_id,(totals.get(row.sender_user_id)||0)+coins);
+  }
+  return [...totals].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).slice(0,5).map(([id,coins])=>({id,coins}));
+}
+export function createLiveGiftData({client,userId,room,policy}){
+  async function session(signal){
+    const {data,error}=await client.auth.getSession();
+    if(error||signal?.aborted||data?.session?.user?.id!==userId||!data.session.access_token)throw Error('Account changed');
+    return data.session.access_token;
+  }
+  async function read(query,signal){
+    const token=await session(signal);
+    const result=await query().abortSignal(signal);
+    if(await session(signal)!==token||result.error)throw Error('Gift data unavailable');
+    return result.data;
+  }
+  const rows=(recipient,signal)=>read(()=>client.from('gift_events').select('id,sender_user_id,recipient_user_id,gift_id,quantity,coins_spent,created_at').eq('room_id',room.id).eq('recipient_user_id',recipient).order('created_at',{ascending:false}).limit(500),signal);
+  return {
+    async catalog(signal){return normalizeGiftCatalog(await read(()=>client.rpc('get_fameverse_gift_catalog'),signal));},
+    async balance(signal){const row=await read(()=>client.from('beta_coin_wallets').select('balance').eq('user_id',userId).maybeSingle(),signal);const n=integer(row?.balance);if(!Number.isSafeInteger(n)||n<0)throw Error('Wallet unavailable');return n;},
+    async received(signal){if(userId!==room.host.id)return [];return rows(userId,signal);},
+    async send({gift,recipient,allowed,signal}){
+      if(!allowed.includes(recipient)||recipient===userId||!gift?.id||await policy(signal)!=='accepted')throw Error('Gift is not permitted');
+      const token=await session(signal);
+      const live=await read(()=>client.from('live_rooms').select('id,host_user_id,status').eq('id',room.id).maybeSingle(),signal);
+      if(live?.id!==room.id||live.host_user_id!==room.host.id||live.status!=='live')throw Error('Live has ended');
+      if(await session(signal)!==token)throw Error('Account changed');
+      // Use exactly the existing native RPC. No automatic retry after an uncertain response.
+      const args={p_room_id:room.id,p_gift_id:gift.id,p_quantity:1};
+      if(recipient!==room.host.id)args.p_recipient_user_id=recipient;
+      const result=await client.rpc('send_fameverse_gift',args).abortSignal(signal);
+      if(result.error||await session(signal)!==token)throw Error('Gift not confirmed. Check your wallet before retrying.');
+      const receipt=Array.isArray(result.data)?result.data[0]:result.data;
+      const balance=integer(receipt?.wallet_balance),level=integer(receipt?.level);
+      if(!Number.isSafeInteger(balance)||balance<0||!Number.isSafeInteger(level))throw Error('Gift not confirmed. Check your wallet before retrying.');
+      return {balance,level};
+    }
+  };
+}

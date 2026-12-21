@@ -1,10 +1,11 @@
 import './wallet-card.css'
 import {useEffect,useState} from 'react'
 import {loadWalletOverview} from './walletOverview.js'
+import {WalletHistory} from './WalletHistory.jsx'
 
 const coins = n => n === null ? 'Unavailable' : n.toLocaleString('en-US')
 const money = n => n === null ? 'Unavailable' : new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n/100)
-export default function WalletCard({userId,onRecharge}) {
+export default function WalletCard({userId,onRecharge,client}) {
   const [result,setResult]=useState(null)
   const [refresh,setRefresh]=useState(0)
   useEffect(()=>{
@@ -38,6 +39,7 @@ export default function WalletCard({userId,onRecharge}) {
     {wallet?.purchased===null&&<p className="fv-settings-note">Purchased coin balance is temporarily unavailable.</p>}
     <p className="fv-settings-note">Available creator earnings are not yet included in spendable coins.</p>
     {current?.error&&<p role="alert">Wallet information could not load.</p>}
+    {client&&<WalletHistory client={client} userId={userId}/>}
     <button type="button" className="fv-settings-secondary" onClick={()=>setRefresh(n=>n+1)}>Refresh wallet</button>
   </div>
 }
