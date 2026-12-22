@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {swipeDirection,liveLaneIds,adjacentLiveRoom} from '../src/live-feed.mjs';
+import {swipeDirection,liveLaneIds,adjacentLiveRoom,homeLiveRooms} from '../src/live-feed.mjs';
 const room=(id,host=id)=>({id,host:{id:host}});
 test('vertical swipe differs from tap and horizontal gestures',()=>{
   assert.equal(swipeDirection({x:0,y:100},{x:8,y:0}),1);
@@ -26,4 +26,9 @@ test('viewer switching disposes old call and protects co-host activity and chat 
   assert.match(source,/className="fv-live-tap-stage"[^\n]*onTouchEnd=\{endGesture\}/);
   assert.match(shell,/onWatch=\{room=>watch\(room\)\}/);
   assert.match(shell,/resolveNext=\{liveLane.length>1\?resolveNext:undefined\}/);
+});
+test('Home deduplicates rooms, skips self and restricts Following to followed hosts',()=>{
+  const options={rooms:[room('self'),room('a'),room('b'),room('b')],userId:'self',creators:[],following:new Set(['b'])};
+  assert.deepEqual(homeLiveRooms({...options,feed:'Live Feed'}).map(r=>r.id),['b','a']);
+  assert.deepEqual(homeLiveRooms({...options,feed:'Following'}).map(r=>r.id),['b']);
 });

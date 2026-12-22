@@ -16,10 +16,10 @@ test('home uses actual creator and room data with native labels',()=>{
   assert.match(shell,/<DataPanel key=\{storyRevision\} load=\{data\.stories\}/);
   assert.match(shell,/<StoryComposer data=\{data\}/);
   assert.match(shell,/setStoryRevision\(n=>n\+1\)/);
-  assert.match(shell,/\['Live Feed','Story Feed'\]/);
-  assert.match(shell,/\['For You','Following','Rising'\]/);
-  assert.match(shell,/Happening right now/);
-  assert.match(shell,/Creators to know/);
+  assert.match(shell,/aria-label="Stories"[\s\S]*Live Feed','Following/);
+  assert.match(shell,/onWatch\(room,ranked\)/);
+  assert.match(css,/scroll-snap-type:y mandatory/);
+  assert.doesNotMatch(shell,/Story Feed|Creators to know/);
 });
 test('settings, inbox and selected profiles are independent detail routes',()=>{
   assert.match(shell,/const detail=Boolean\(selected\)\|\|tab==='settings'\|\|tab==='inbox'/);
