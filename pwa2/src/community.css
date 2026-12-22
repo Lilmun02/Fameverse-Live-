@@ -22,10 +22,10 @@ body:has(.community-app) { padding: 0; }
 .profile-card h2 { font-size: 22px; margin: 10px 0 0; overflow-wrap: anywhere; }
 .community-link { margin-top: 12px; background: #322340; text-align: left; }
 .community-search { font-size: 13px; margin: 18px 0 6px; }
-.community-nav { position: fixed; z-index: 3; bottom: 0; left: 50%; transform: translateX(-50%); width: min(100%, 640px); display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); padding: 8px 5px max(10px, env(safe-area-inset-bottom)); border-top: 1px solid #382a43; background: #17101f; }
-.community-nav button { display: grid; place-items: center; gap: 5px; min-width: 0; padding: 8px 4px; background: transparent; color: #baafc6; }
-.community-nav button[aria-current="page"] { color:#d4a1ff; }
-.community-nav svg { width: 23px; height: 23px; }
+.community-nav { position: fixed; z-index: 3; bottom: 0; left: 50%; transform: translateX(-50%); width: min(100%, 640px); display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); padding:7px 4px calc(7px + env(safe-area-inset-bottom));border-top:1px solid #d7dacf;background:#f8f7f1;box-sizing:border-box; }
+.community-nav button { display: grid; place-items: center; gap:2px;min-width:44px;min-height:44px;padding:4px;background:transparent;color:#000;font:700 12px Arial,sans-serif;border-radius:10px; }
+.community-nav button[aria-current="page"] { color:#000;background:#dfe6d8; }
+.community-nav svg { width:18px;height:18px; }
 
 .native-profile-heading {display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;}
 .native-profile-heading small {color:#c982ff;font-size:10px;font-weight:900;letter-spacing:2px;}
@@ -54,8 +54,8 @@ body:has(.community-app) { padding: 0; }
 
 /* Native shell: individual screen headers, modal-style detail routes, icon-only selected pill. */
 .community-main.community-detail { padding-bottom:max(24px,env(safe-area-inset-bottom)); }
-.native-nav-indicator { display:grid; place-items:center; width:min(64px,100%); height:32px; border-radius:999px; }
-.community-nav button[aria-current="page"] .native-nav-indicator { background:#3b254f; }
+.native-nav-indicator { display:grid; place-items:center; width:20px;height:20px; }
+.community-nav small {font:inherit;}
 .native-home-section { margin-top:26px; }
 .native-home-section small { color:#bb78f2; font-size:10px; font-weight:900; letter-spacing:1.2px; }
 .native-home-section h1,.native-home-section h2 { margin:4px 0 0; font-size:20px; font-weight:900; }
@@ -136,7 +136,7 @@ body:has(.community-app) { padding: 0; }
 .fv-discover-creator [role=alert] {width:100%;color:#ffcfdf;font-size:12px;margin:0;}
 
 /* Dev Studio design-v1 Home, with live data and explicit room entry. */
-.community-main:has(> .fv-home) {height:100dvh;overflow:hidden;box-sizing:border-box;background:#241033;padding:env(safe-area-inset-top) 0 calc(83px + env(safe-area-inset-bottom));}
+.community-main:has(> .fv-home) {height:100dvh;overflow:hidden;box-sizing:border-box;background:#241033;padding:env(safe-area-inset-top) 0 calc(59px + env(safe-area-inset-bottom));}
 .fv-home {height:100%;min-height:0;display:flex;flex-direction:column;color:white;font-family:Arial,sans-serif;}
 .fv-home .fv-home-rail {flex-shrink:0;padding-inline:14px;}
 .fv-home .fv-home-bubble {width:62px;min-width:62px;}

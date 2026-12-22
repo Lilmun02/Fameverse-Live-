@@ -15,10 +15,10 @@ const HostLive=lazy(()=>import('./host-live.jsx').then(module=>({default:module.
 const ViewerLive=lazy(()=>import('./viewer-live.jsx').then(module=>({default:module.ViewerLive})));
 const nav = [['home','Home'],['discover','Discover'],['live','Live'],['profile','Profile']];
 const icons = {
-  home: <path d="M3 10.8 12 3l9 7.8v9.7H15v-6H9v6H3z"/>,
+  home: <path d="M2 10 12 2l10 8h-3v11h-5v-7h-4v7H5V10Z"/>,
   discover: <><circle cx="12" cy="12" r="9"/><path d="m16 8-2.5 5.5L8 16l2.5-5.5z"/></>,
   live: <><rect x="3" y="6" width="14" height="12" rx="3"/><path d="m17 10 4-2v8l-4-2z"/></>,
-  profile: <><circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4.2 3.5-6.3 8-6.3s7.2 2.1 8 6.3"/></>,
+  profile: <path d="M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8M3 21a9 9 0 0 1 18 0"/>,
 };
 function NavIcon({ name }) {
   return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">{icons[name]}</svg>;

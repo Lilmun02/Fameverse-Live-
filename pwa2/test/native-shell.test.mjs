@@ -26,8 +26,8 @@ test('settings, inbox and selected profiles are independent detail routes',()=>{
   assert.match(shell,/\{!detail&&<nav/);
   assert.match(css,/\.community-main\.community-detail/);
 });
-test('native navigation order and selected icon pill',()=>{
+test('Studio navigation keeps all four routes and highlights the active tab',()=>{
   assert.match(shell,/\['home','Home'\],\['discover','Discover'\],\['live','Live'\],\['profile','Profile'\]/);
   assert.match(shell,/className="native-nav-indicator"/);
-  assert.match(css,/button\[aria-current="page"\] \.native-nav-indicator/);
+  assert.match(css,/button\[aria-current="page"\].*background:#dfe6d8/);
 });
