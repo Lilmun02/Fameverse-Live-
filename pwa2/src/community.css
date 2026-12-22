@@ -32,19 +32,16 @@ body:has(.community-app) { padding: 0; }
 .native-profile-heading h1 {margin:2px 0 0;font-weight:900;}
 .native-profile-actions {display:flex;gap:4px;}
 .native-profile-actions button {width:44px;min-height:44px;padding:9px;background:transparent;display:grid;place-items:center;}
-.native-hero {position:relative;height:182px;display:flex;align-items:flex-end;justify-content:center;margin-bottom:18px;}
-.native-banner {position:absolute;inset:0 0 54px;border:1px solid #6e348a;border-radius:26px;background:linear-gradient(135deg,#321342,#1a0d22,#0b080e);}
-.native-avatar {position:relative;width:112px;height:112px;border:2px solid #a84eff;border-radius:50%;padding:3px;background:#291934;box-shadow:0 0 24px #5d1d8e66;display:grid;place-items:center;font-weight:900;font-size:28px;overflow:hidden;}
+.native-hero {position:relative;width:100px;margin:18px auto;}
+.native-avatar {position:relative;width:100px;height:100px;box-sizing:border-box;border:2px solid #b45fff;border-radius:50%;padding:3px;background:#291934;box-shadow:0 0 24px #5d1d8e66;display:grid;place-items:center;font-weight:900;font-size:28px;overflow:hidden;}
 .native-avatar img {width:100%;height:100%;border-radius:50%;object-fit:cover;}
-.native-hero.public {height:112px;}
-.native-hero.public .native-banner {display:none;}
 .native-identity {text-align:center;}
 .native-identity h2 {font-size:29px;font-weight:900;line-height:1.15;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .native-identity p {margin:4px 0 13px;line-height:1.4;}
-.native-stats {display:grid;grid-template-columns:repeat(2,1fr);margin:22px 0 14px;border:1px solid #33243c;border-radius:20px;background:#141016;padding:16px 0;text-align:center;}
+.native-stats {display:grid;grid-template-columns:repeat(2,1fr);margin:22px 0 14px;border-block:1px solid #2b202f;padding:12px 0;text-align:center;}
 .native-stats div {display:grid;gap:3px;min-width:0;border-right:1px solid #32263a;}
 .native-stats div:last-child {border:0;}
-.native-stats strong {font-size:18px;font-weight:900;}
+.native-stats strong {font-size:22px;font-weight:900;}
 .native-stats small {font-size:11px;color:#9e92a2;}
 .native-primary {min-height:50px;border:1px solid #b56cff;border-radius:16px;background:#7b3bc3;font-weight:900;}
 .native-primary.following {background:#211827;border-color:#4a3655;}
@@ -102,9 +99,6 @@ body:has(.community-app) { padding: 0; }
 .fv-story-composer form img,.fv-story-composer form video {width:100%;max-height:42dvh;border-radius:14px;}
 .fv-story-composer form button {position:static;width:100%;border-radius:16px;}
 
-.native-banner small {position:absolute;top:17px;left:17px;color:#bfa5cb;font-size:9px;font-weight:900;letter-spacing:1.6px;}
-.native-hero.owner .native-banner {border-color:#b98543;background:linear-gradient(135deg,#4b2b16,#251426,#0b080e);}
-.native-hero.owner .native-banner small {color:#ffd99a;}
 .native-hero.owner .native-avatar {border-color:#ffc96c;box-shadow:0 0 24px #c9862f66;}
 .fv-profile-name {display:flex;align-items:center;justify-content:center;gap:6px;}
 .fv-profile-name h2 {min-width:0;}
@@ -179,3 +173,16 @@ body:has(.community-app) { padding: 0; }
 .fv-home .feed-join:hover { background: #fff; }
 .fv-home .feed-credit {overflow-wrap:anywhere;max-height:58px;overflow:auto;}
 .fv-home .feed-next {font-size:13px;}
+.native-stats button {display:grid;gap:3px;min-height:0;padding:0;background:transparent;color:inherit;text-align:center;}
+.fv-private-connections {position:fixed;inset:0;z-index:12;overflow:auto;background:#170d20;padding:20px max(20px,env(safe-area-inset-left));text-align:left;}
+.fv-private-connections header {display:flex;align-items:center;justify-content:space-between;}
+.fv-private-connections header button {width:40px;min-height:40px;padding:0;}
+.fv-private-connection {display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid #392649;}
+.fv-private-connection img {width:40px;height:40px;border-radius:50%;object-fit:cover;}
+.fv-private-connection span {display:grid;gap:4px;}
+.fv-private-connection small {color:#c2b5d0;}
+.community-main:has(> .native-profile-heading) {background:#0c0810;min-height:100dvh;}
+.profile-pair {display:flex;gap:8px;margin-top:14px;}
+.profile-pair button {flex:1;background:#382247;color:#f6eaff;padding:8px 12px;border-radius:14px;border:0;}
+.profile-tiles button {display:grid;place-items:center;gap:4px;padding:12px 5px;}
+.fv-restored-media section[hidden] {display:none;}

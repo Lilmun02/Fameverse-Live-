@@ -71,3 +71,8 @@ test('self-follow and unsigned-policy follow action are unavailable',async()=>{
   assert.equal((await miniFixture().data.liveMiniProfile('account-a',signal)).canFollow,false);
   assert.equal((await miniFixture({policy:'unsigned'}).data.liveMiniProfile('account-b',signal)).canFollow,false);
 });
+test('private profile lists reject other accounts and unsupported list types before reading',async()=>{
+  const api=createCommunityData({},'self');
+  await assert.rejects(api.ownConnections('other','following',0,signal),/Private connection/);
+  await assert.rejects(api.ownConnections('self','friends',0,signal),/Private connection/);
+});

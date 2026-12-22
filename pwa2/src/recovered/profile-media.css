@@ -1,6 +1,6 @@
 .native-hero{position:relative}
-.native-hero .fv-edit-pfp{position:absolute;bottom:0;left:50%;transform:translateX(24px);width:42px;height:42px;min-height:42px;padding:0;border:2px solid #100d16;border-radius:50%;background:#63318c}
-.fv-streak{display:flex;align-items:center;gap:16px;padding:14px;border:1px solid #352840;border-radius:18px;margin:14px 0;background:#1b1424}
+.native-hero .fv-edit-pfp{position:absolute;right:-4px;bottom:-2px;width:42px;height:42px;min-height:42px;padding:0;border:2px solid #100d16;border-radius:50%;background:#63318c}
+.fv-streak{display:flex;align-items:center;gap:16px;padding:14px;border:1px solid #352840;border-radius:18px;margin:14px 0;background:#25172f}
 .fv-streak svg{width:38px;fill:#a063e0}.fv-streak div{display:grid;flex:1;gap:4px}.fv-streak small{color:#beb0ca}
 .fv-restored-media section{padding:8px 0 12px;border-bottom:1px solid #292332}
 .fv-restored-media section header{display:flex;align-items:center;justify-content:space-between}

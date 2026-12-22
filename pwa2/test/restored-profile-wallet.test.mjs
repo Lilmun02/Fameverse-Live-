@@ -30,3 +30,11 @@ test('profile restores user controls without Friends or inline Edit Profile',()=
   assert.match(src,/<ProfileMedia/);
   assert.doesNotMatch(src,/'Friends'|<EditProfile/);
 });
+test('Studio own profile uses the pencil, private counters and existing routes',()=>{
+  const src=readFileSync(new URL('../src/native-profile.jsx',import.meta.url),'utf8');
+  assert.doesNotMatch(src,/native-banner|fv-profile-tools/);
+  assert.match(src,/own&&connectionsOpen&&<PrivateConnections/);
+  assert.match(src,/onClick=\{onStream\}>Stream/);
+  assert.match(src,/onClick=\{onInbox\}>Inbox/);
+  assert.match(src,/<ProfileMedia tiles/);
+});

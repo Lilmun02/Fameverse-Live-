@@ -1,3 +1,4 @@
+import {PrivateConnections} from './private-connections.jsx';
 import React, { useEffect, useState, useRef } from 'react';
 import ProfileStreak from './recovered/ProfileStreak.jsx';
 import {ProfileMedia} from './recovered/ProfileMedia.jsx';
@@ -10,10 +11,12 @@ function AppreciationMark(){
   const id=React.useId();
   return <svg className="fv-recognition-mark" viewBox="0 0 40 40" role="img" aria-label="Appreciation Badge"><defs><radialGradient id={id}><stop stopColor="#9828d8"/><stop offset="1" stopColor="#38066b"/></radialGradient></defs><circle cx="20" cy="20" r="18" fill={'url(#'+id+')'} stroke="#ffdc70" strokeWidth="3"/><path d="M20 29 10 19 Q5 9 15 11 Q19 11 20 15 Q24 8 30 13 Q36 19 20 29Z" fill="none" stroke="#ffdc70" strokeWidth="2.8"/><path d="m30 7 2 5 5 2-5 2-2 5-2-5-5-2 5-2Z" fill="#fff0a0"/></svg>;
 }
-function ProfileIcon({ inbox }) {
-  return <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">{inbox?<><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m3 7 9 6 9-6"/></>:<><circle cx="12" cy="12" r="3"/><path d="M10 2h4l.8 3 2 .8 2.8-1.4 2 3.5-2 2.2v2.8l2 2.2-2 3.5-2.8-1.4-2 .8-.8 3h-4l-.8-3-2-.8-2.8 1.4-2-3.5 2-2.2v-2.8l-2-2.2 2-3.5 2.8 1.4 2-.8z"/></>}</svg>;
+function ProfileIcon() {
+  return <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M10 2h4l.8 3 2 .8 2.8-1.4 2 3.5-2 2.2v2.8l2 2.2-2 3.5-2.8-1.4-2 .8-.8 3h-4l-.8-3-2-.8-2.8 1.4-2-3.5 2-2.2v-2.8l-2-2.2 2-3.5 2.8 1.4 2-.8z"/></svg>;
 }
-export function NativeProfile({ data, id, own, onInbox, onSettings }) {
+export function NativeProfile({ data, id, own, onInbox, onStream, onSettings }) {
+  const [connectionsOpen,setConnectionsOpen]=useState(null);
+  useEffect(()=>setConnectionsOpen(null),[id,own]);
   const [state,setState]=useState({loading:true});
   const [revision,setRevision]=useState(0);
   const [recognition,setRecognition]=useState(null);
@@ -49,15 +52,16 @@ export function NativeProfile({ data, id, own, onInbox, onSettings }) {
   }
   const p=state.profile;
   return <>
-    <header className="native-profile-heading"><div><small>FAMEVERSE</small><h1>Profile</h1></div>{own&&<div className="native-profile-actions"><button aria-label="Inbox" onClick={onInbox}><ProfileIcon inbox/></button><button aria-label="Settings" onClick={onSettings}><ProfileIcon/></button></div>}</header>
+    <header className="native-profile-heading"><div><small>FAMEVERSE</small><h1>Profile</h1></div>{own&&<div className="native-profile-actions"><button aria-label="Settings" onClick={onSettings}><ProfileIcon/></button></div>}</header>
     {state.loading?<p role="status">Loading profile…</p>:state.error?<div role="alert" className="community-message">Profile unavailable.<button onClick={()=>setRevision(n=>n+1)}>Retry</button></div>:<>
-      <div className={'native-hero'+(own?'':' public')+(recognition?.owner?' owner':'')}><div className="native-banner">{own&&<small>{recognition?.owner?'OWNER PREMIUM PROFILE':'YOUR FAMEVERSE'}</small>}</div><Avatar key={p.id+String(p.avatar)} profile={p}/>{own&&<><input hidden ref={photoInput} type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>{const file=e.target.files?.[0];e.target.value='';if(file)void act(file);}}/><button className="fv-edit-pfp" aria-label="Edit PFP" disabled={busy} onClick={()=>state.accepted?photoInput.current?.click():onSettings('legal')}>✎</button></>}</div>
+      <div className={'native-hero'+(own?'':' public')+(recognition?.owner?' owner':'')}><Avatar key={p.id+String(p.avatar)} profile={p}/>{own&&<><input hidden ref={photoInput} type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>{const file=e.target.files?.[0];e.target.value='';if(file)void act(file);}}/><button className="fv-edit-pfp" aria-label="Edit PFP" disabled={busy} onClick={()=>state.accepted?photoInput.current?.click():onSettings('legal')}>✎</button></>}</div>
       <div className="native-identity"><div className="fv-profile-name"><h2>{p.name}</h2>{recognition?.appreciation&&<AppreciationMark/>}{recognition?.owner?<span className="fv-owner-mark" aria-label="Owner">♛</span>:recognition?.verified?<span className="fv-verified-mark" aria-label="Verified">✓</span>:null}</div><p className="muted">{p.username?'@'+p.username:''}</p>{recognition?.pioneer&&<span className="fv-pioneer">✦ VERSE PIONEER</span>}{recognition?.owner&&<p className="fv-owner-label">FAMEVERSE OWNER • PREMIUM</p>}<p>{['admin - owner','admin-owner'].includes(p.bio.trim().toLowerCase())?'':p.bio||(own?'Add a bio and tell Fameverse who you are.':'')}</p></div>
       {own&&!state.accepted&&<button type="button" className="community-link" onClick={()=>onSettings('legal')}>Review policy to unlock profile editing</button>}
-      <div className="native-stats">{[['followers','Followers'],['following','Following']].map(([key,label])=><div key={key}><strong>{state.stats?.[key]??'—'}</strong><small>{label}</small></div>)}</div>
-      {state.stats===null&&<button className="community-refresh" onClick={()=>setRevision(n=>n+1)}>Retry social counts</button>}
+      <div className="native-stats">{[['following','Following'],['followers','Followers']].map(([key,label])=><div key={key}>{own?<button type="button" aria-label={'Open '+label} onClick={()=>setConnectionsOpen(key)}><strong>{state.stats?.[key]??'—'}</strong><small>{label}</small></button>:<><strong>{state.stats?.[key]??'—'}</strong><small>{label}</small></>}</div>)}</div>
+      {own&&connectionsOpen&&<PrivateConnections key={id+connectionsOpen} data={data} id={id} kind={connectionsOpen} onClose={()=>setConnectionsOpen(null)}/>}
       <ProfileStreak userId={id}/>
-      <ProfileMedia key={id} data={data} id={id} own={own} accepted={state.accepted}/>
+      {own&&<div className="profile-pair"><button type="button" onClick={onStream}>Stream</button><button type="button" onClick={onInbox}>Inbox</button></div>}
+      <ProfileMedia tiles key={id} data={data} id={id} own={own} accepted={state.accepted}/>
       {!own&&state.accepted&&state.following!==null&&<button className={'native-primary'+(state.following?' following':'')} disabled={busy} onClick={()=>act()}>{busy?'Updating…':state.following?'Following':'Follow'}</button>}
       {error&&<p role="alert">{error}</p>}
     </>}
