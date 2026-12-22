@@ -16,7 +16,7 @@ export function createPayoutHandler({authenticate,rpc,stripe,returnUrl,getContac
       const input=JSON.parse(raw);
       const action=input?.action;
       if(['owner_test_status','owner_test_withdraw','owner_test_reconcile'].includes(action)){
-        if(!ownerTestEnabled)return json(action==='owner_test_status'?200:403,{enabled:false});
+        if(!ownerTestEnabled||actor!=='f947360f-38dc-4aa4-a68d-099b72522941')return json(action==='owner_test_status'?200:403,{enabled:false});
         const result=await ownerTestAction({actor,input,rpc,stripe});
         return json(result.enabled===false&&action!=='owner_test_status'?403:200,result);
       }
