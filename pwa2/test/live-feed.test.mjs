@@ -29,6 +29,6 @@ test('viewer switching disposes old call and protects co-host activity and chat 
 });
 test('Home deduplicates rooms, skips self and restricts Following to followed hosts',()=>{
   const options={rooms:[room('self'),room('a'),room('b'),room('b')],userId:'self',creators:[],following:new Set(['b'])};
-  assert.deepEqual(homeLiveRooms({...options,feed:'Live Feed'}).map(r=>r.id),['b','a']);
+  assert.deepEqual(homeLiveRooms({...options,feed:'For You'}).map(r=>r.id),['b','a']);
   assert.deepEqual(homeLiveRooms({...options,feed:'Following'}).map(r=>r.id),['b']);
 });

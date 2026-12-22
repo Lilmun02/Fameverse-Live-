@@ -108,24 +108,8 @@ function Discover({ data, userId, onOpen, onWatch, onProfile }) {
     </>}</DataPanel>
   </>;
 }
-// Native home uses its own profile-aware top bar, not a global website header.
-function HomeTopBar({data,userId,onProfile}) {
-  const [profile,setProfile]=useState(null);
-  useEffect(()=>{
-    const controller=new AbortController();
-    data.profile(userId,controller.signal).then(value=>{
-      if(!controller.signal.aborted&&value?.id===userId)setProfile(value);
-    },()=>{});
-    return ()=>controller.abort();
-  },[data,userId]);
-  return <header className="native-home-top">
-    <span className="native-home-mark" aria-hidden="true">F</span>
-    <span className="native-home-brand"><strong>FAMEVERSE</strong><small>LIVE + STORIES</small></span>
-    <button type="button" aria-label="Open profile" onClick={onProfile}>{profile?<Avatar key={profile.id+String(profile.avatar)} profile={profile}/>:<NavIcon name="profile"/>}</button>
-  </header>;
-}
-function Home({data,userId,onWatch,onProfile}) {
-  const [feed,setFeed]=useState('Live Feed'),[story,setStory]=useState(null),[storyQueue,setStoryQueue]=useState([]);
+function Home({data,userId,onWatch}) {
+  const [feed,setFeed]=useState('For You'),[story,setStory]=useState(null),[storyQueue,setStoryQueue]=useState([]);
   const [composer,setComposer]=useState(false),[storyRevision,setStoryRevision]=useState(0);
   const [canPost,setCanPost]=useState(false);
   const [homeRevision,setHomeRevision]=useState(0);
@@ -143,20 +127,29 @@ function Home({data,userId,onWatch,onProfile}) {
     if(!value.mine)void data.viewStory(value.id,new AbortController().signal).catch(()=>{});
   }
   function refresh(){setStoryRevision(n=>n+1);setHomeRevision(n=>n+1);}
-  return <div className="fv-home" onTouchStart={startPull} onTouchEnd={endPull} onTouchCancel={()=>{touchStart.current=null;}}><HomeTopBar data={data} userId={userId} onProfile={onProfile}/>
+  return <div className="fv-home" onTouchStart={startPull} onTouchEnd={endPull} onTouchCancel={()=>{touchStart.current=null;}}>
     <DataPanel key={storyRevision} load={data.stories} showRefresh={false}>{stories=>{
       const newest=new Map();
       for(const item of [...stories].sort((a,b)=>Date.parse(b.created)-Date.parse(a.created)))if(!newest.has(item.owner))newest.set(item.owner,item);
       const groups=[...newest.values()].sort((a,b)=>Number(b.mine)-Number(a.mine)||Number(a.viewed)-Number(b.viewed));
       return <div className="fv-home-rail" aria-label="Stories">{canPost&&<button type="button" className="fv-home-bubble fv-add-story" onClick={()=>setComposer(true)}><span className="community-avatar">+</span><small>Add Story</small></button>}{groups.map(item=><button type="button" className="fv-home-bubble" key={item.id} onClick={()=>openStory(item,stories.filter(s=>s.owner===item.owner).sort((a,b)=>Date.parse(a.created)-Date.parse(b.created)))}><Avatar profile={{id:item.owner,name:item.name,avatar:item.avatar}}/><small>{item.mine?'Your Story':item.name}</small></button>)}</div>;
     }}</DataPanel>
-    <div className="fv-home-switch" role="group" aria-label="Feed">{['Live Feed','Following'].map(label=><button type="button" key={label} aria-pressed={feed===label} onClick={()=>setFeed(label)}>{label}</button>)}</div>
+    <div className="fv-home-switch" role="group" aria-label="Feed">{['For You','Following'].map(label=><button type="button" key={label} aria-pressed={feed===label} onClick={()=>setFeed(label)}>{label}</button>)}</div>
     <DataPanel key={homeRevision} load={load} showRefresh={false}>{({rooms,creators,following})=>{
       const ranked=homeLiveRooms({rooms,creators,following,feed,userId});
-      return ranked.length?<div className="fv-home-live-feed" key={feed} aria-label={feed} tabIndex={0}>{ranked.map(room=><article className="fv-home-live-page" key={room.id}>
-        <div className="fv-home-live-identity"><Avatar key={room.host.id+String(room.host.avatar)} profile={room.host} large/><strong>{room.host.name}</strong><span className="live-indicator">LIVE</span><h2>{room.title}</h2></div>
-        <button type="button" className="fv-home-join" onClick={()=>onWatch(room,ranked)}>Join Live</button>
-      </article>)}</div>:<div className="community-message"><strong>{feed==='Following'?'Nobody you follow is live':'Nobody is live yet'}</strong><p>Creators will appear here as soon as they go live.</p><button type="button" onClick={refresh}>Refresh</button></div>;
+      return ranked.length?<div className="fv-home-live-feed" key={feed} aria-label={feed} tabIndex={0}>{ranked.map(room=>
+        <article className="fv-home-live-page" key={room.id} tabIndex={-1}>
+          {room.host.avatar&&<img className="feed-scene" alt="" src={room.host.avatar} loading="lazy" onError={e=>{e.currentTarget.hidden=true;}}/>}
+          <div className="feed-meta"><span>LIVE</span></div>
+          <div className="feed-credit"><strong>{room.title}</strong><span>{room.host.name}</span></div>
+          <button type="button" className="feed-join" onClick={()=>onWatch(room,ranked)}>Join live</button>
+          {ranked.length>1&&<button type="button" className="feed-next" onClick={event=>{
+            const page=event.currentTarget.parentElement;
+            const next=page.nextElementSibling||page.parentElement.firstElementChild;
+            next.focus({preventScroll:true});
+            next.scrollIntoView({block:'start'});
+          }}>Next live</button>}
+        </article>)}</div>:<div className="community-message"><strong>{feed==='Following'?'Nobody you follow is live':'Nobody is live yet'}</strong><p>Creators will appear here as soon as they go live.</p><button type="button" onClick={refresh}>Refresh</button></div>;
     }}</DataPanel>
     {composer&&<StoryComposer data={data} onClose={()=>setComposer(false)} onPublished={()=>{setComposer(false);setStoryRevision(n=>n+1);}}/>}
     {story&&<StoryViewer story={story} onClose={()=>setStory(null)}
@@ -191,7 +184,7 @@ export function CommunityApp({ client, user }) {
   return <div className="community-app">
     <main className={'community-main'+(detail?' community-detail':'')}>
       {selected ? <><button className="community-back" onClick={() => setSelected(null)}>‹ Back</button><NativeProfile key={selected.id} id={selected.id} data={data} own={selected.id===user.id} onInbox={()=>navigate('inbox')} onSettings={openSettings}/></> :
-        tab === 'home' ? <Home data={data} userId={user.id} onWatch={watch} onProfile={()=>navigate('profile')}/> :
+        tab === 'home' ? <Home data={data} userId={user.id} onWatch={watch}/> :
         tab === 'discover' ? <Discover data={data} userId={user.id} onOpen={openCreator} onWatch={room=>watch(room)} onProfile={()=>navigate('profile')}/> :
         tab === 'live' ? <LiveSetup data={data} user={user} onBroadcast={setBroadcasting}/> :
         tab === 'profile' ? <NativeProfile key={user.id} data={data} id={user.id} own onInbox={()=>navigate('inbox')} onSettings={openSettings}/> :

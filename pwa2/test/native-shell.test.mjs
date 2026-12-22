@@ -6,17 +6,17 @@ const shell=read('community.jsx'),css=read('community.css');
 test('native shell does not insert a website masthead over individual screens',()=>{
   assert.doesNotMatch(shell,/<header className="community-header"/);
   assert.doesNotMatch(css,/\.community-header/);
-  assert.match(shell,/<HomeTopBar data=\{data\} userId=\{userId\}/);
+  assert.doesNotMatch(shell,/HomeTopBar|LIVE \+ STORIES/);
 });
 test('home uses actual creator and room data with native labels',()=>{
-  assert.match(shell,/data\.profile\(userId,controller\.signal\)/);
-  assert.match(shell,/value\?\.id===userId/);
+  assert.match(shell,/room\.host\.avatar/);
+  assert.match(shell,/Next live/);
   assert.match(shell,/data\.rooms\(signal\)/);
   assert.match(shell,/data\.discoverCreators\('',signal\)/);
   assert.match(shell,/<DataPanel key=\{storyRevision\} load=\{data\.stories\}/);
   assert.match(shell,/<StoryComposer data=\{data\}/);
   assert.match(shell,/setStoryRevision\(n=>n\+1\)/);
-  assert.match(shell,/aria-label="Stories"[\s\S]*Live Feed','Following/);
+  assert.match(shell,/aria-label="Stories"[\s\S]*For You','Following/);
   assert.match(shell,/onWatch\(room,ranked\)/);
   assert.match(css,/scroll-snap-type:y mandatory/);
   assert.doesNotMatch(shell,/Story Feed|Creators to know/);
