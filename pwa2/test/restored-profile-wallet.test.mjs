@@ -24,6 +24,8 @@ test('avatar uploader rejects unsupported files and oversized uploads',()=>{
 test('profile restores user controls without Friends or inline Edit Profile',()=>{
   const src=readFileSync(new URL('../src/native-profile.jsx',import.meta.url),'utf8').split('export function NativeProfile')[1];
   assert.match(src,/aria-label="Edit PFP"/);
+  assert.equal(src.split("photoInput.current?.click()").length-1,1);
+  assert.doesNotMatch(src,/fv-profile-tools/);
   assert.match(src,/<ProfileStreak/);
   assert.match(src,/<ProfileMedia/);
   assert.doesNotMatch(src,/'Friends'|<EditProfile/);
