@@ -9,6 +9,18 @@ export function LiveSetup({data,user,onBroadcast}){
   const [confirm,setConfirm]=useState(false);
   const [draft,setDraft]=useState({title:'',goal:''});
   const [saved,setSaved]=useState({title:'',goal:''});
+  const [choices,setChoices]=useState(null);
+  const [picking,setPicking]=useState(false);
+  const [retry,setRetry]=useState(0);
+  useEffect(()=>{
+    if(!state.profile)return;
+    const controller=new AbortController();
+    setChoices(null);
+    data.wishlistOptions(controller.signal).then(value=>{
+      if(!controller.signal.aborted)setChoices(value);
+    },()=>{if(!controller.signal.aborted)setChoices({error:true});});
+    return ()=>controller.abort();
+  },[data,state.profile,retry]);
   const saving=useRef(null);
   useEffect(()=>{
     const controller=new AbortController();
@@ -38,7 +50,7 @@ export function LiveSetup({data,user,onBroadcast}){
       const value=await data.saveLiveDraft(draft,controller.signal);
       if(controller.signal.aborted)return;
       setConfirm(false);
-      onBroadcast({draft:value,profile:state.profile});
+      onBroadcast({draft:{...value,wishlist:choices?.selected||[]},profile:state.profile});
     }catch{if(!controller.signal.aborted)setError('Could not prepare your live. Try again.');}
     finally{if(!controller.signal.aborted){saving.current=null;setBusy(false);}}
   }
@@ -46,16 +58,30 @@ export function LiveSetup({data,user,onBroadcast}){
   if(state.restricted)return <p className="community-message">Live hosting requires policy acceptance.</p>;
   if(state.error)return <div role="alert" className="community-message">Live setup could not load.<button onClick={()=>setRevision(n=>n+1)}>Retry</button></div>;
   return <section className="fv-live-setup">
-    <header><div><small>LIVE</small><h1>Set up your live</h1><p>Give people a reason to join before the room opens.</p></div>{state.profile.avatar&&<img src={state.profile.avatar} alt=""/>}</header>
+    <header><h1>Set up your live</h1></header>
+    {picking&&choices?.gifts?<div className="setup-picker">
+      <strong>Wishlist gifts · {choices.selected.length}/10</strong>
+      <div className="setup-grid">{choices.gifts.map(g=>{
+        const active=choices.selected.includes(g.id);
+        return <button type="button" key={g.id} aria-pressed={active} disabled={!active&&choices.selected.length>=10}
+          onClick={()=>setChoices({...choices,selected:active?choices.selected.filter(id=>id!==g.id):[...choices.selected,g.id]})}>
+          {g.label}<small>{g.cost.toLocaleString()} coins</small></button>;
+      })}</div>
+      <button type="button" onClick={()=>setPicking(false)}>Done</button>
+    </div>:<>
     <div className="fv-setup-identity">{state.profile.avatar&&<img src={state.profile.avatar} alt=""/>}<div><strong>{state.profile.name}</strong><small>@{state.profile.username}</small></div></div>
     <form onSubmit={save}>
       <label>Live title · Required<input value={draft.title} maxLength={80} onChange={e=>setDraft({...draft,title:e.target.value})} placeholder="What is this live about?"/></label>
       <label>Live goal · Optional<input value={draft.goal} maxLength={60} onChange={e=>setDraft({...draft,goal:e.target.value})} placeholder="Example: 1,000 likes or 20 gifts"/></label>
       <button type="submit" disabled={busy||(draft.title===saved.title&&draft.goal===saved.goal)}>Save draft</button>
     </form>
-    <p className="muted">Camera and microphone permission is checked before your room opens. Confirm before starting your broadcast.</p>
-    <button type="button" className="fv-go-live" disabled={busy||!draft.title.trim()} onClick={()=>setConfirm(true)}>Go Live</button>
-    {confirm&&<div className="native-edit" role="alertdialog" aria-label="Start live broadcast"><p>Start your live broadcast?</p><button type="button" disabled={busy} onClick={broadcast}>{busy?'Starting…':'Confirm Go Live'}</button><button type="button" disabled={busy} onClick={()=>setConfirm(false)}>Cancel</button></div>}
+    {!choices?<p role="status">Loading wishlist…</p>:choices.error?
+      <button type="button" onClick={()=>setRetry(n=>n+1)}>Wishlist unavailable · Retry</button>:
+      <button type="button" disabled={busy||!choices.gifts.length} onClick={()=>setPicking(true)}>Wishlist gifts · {choices.selected.length} selected</button>}
+    <p className="muted">Wishlist changes apply to this live only. Camera and microphone start after confirmation.</p>
+    <button type="button" className="fv-go-live" disabled={busy||!choices||!draft.title.trim()} onClick={()=>setConfirm(true)}>Go Live</button>
+    {confirm&&<div className="native-edit" role="alertdialog" aria-label="Start live broadcast"><p>Start your live broadcast{choices?.error?' without a wishlist':''}?</p><button type="button" disabled={busy} onClick={broadcast}>{busy?'Starting…':'Confirm Go Live'}</button><button type="button" disabled={busy} onClick={()=>setConfirm(false)}>Cancel</button></div>}
     {error&&<p role="alert">{error}</p>}
+    </>}
   </section>;
 }

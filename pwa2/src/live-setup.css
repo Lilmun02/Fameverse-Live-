@@ -1,15 +1,15 @@
-.fv-live-setup {margin:-14px -18px 0;padding:18px 20px 24px;background:linear-gradient(#23102e,#0d0911);min-height:calc(100dvh - 100px);}
-.fv-live-setup header {display:flex;align-items:flex-start;gap:12px;justify-content:space-between;margin-bottom:24px;}
-.fv-live-setup header small {color:#ff315f;font-size:12px;font-weight:900;letter-spacing:1.4px;}
-.fv-live-setup header h1 {font-size:30px;font-weight:900;margin:4px 0 5px;}
-.fv-live-setup header p {font-size:13px;color:#bfb3c8;margin:0;}
-.fv-live-setup header img {width:56px;height:56px;border-radius:50%;object-fit:cover;}
-.fv-setup-identity {display:flex;align-items:center;gap:12px;padding:14px;background:#17101f;border-radius:18px;margin:16px 0 20px;}
-.fv-setup-identity img {width:40px;height:40px;border-radius:50%;object-fit:cover;}
-.fv-setup-identity div {display:grid;min-width:0;}
-.fv-setup-identity strong,.fv-setup-identity small {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.fv-setup-identity small {color:#aea2b8;font-size:12px;}
-.fv-live-setup form {margin-top:20px;}
-
-.fv-go-live {background:#ff315f;min-height:54px;font-weight:800;}
-.fv-live-setup .native-edit button+button {margin-top:8px;background:#35283f;}
+.community-main:has(> .fv-live-setup){background:#241033;min-height:100dvh;padding-bottom:calc(68px + env(safe-area-inset-bottom));}
+.fv-live-setup{display:grid;align-content:space-evenly;gap:10px;min-height:calc(100dvh - 90px - env(safe-area-inset-top) - env(safe-area-inset-bottom));font:15px Arial,sans-serif;color:white;}
+.fv-live-setup header h1{font:30px Georgia,serif;margin:0;}
+.fv-setup-identity{display:flex;align-items:center;gap:9px;}
+.fv-setup-identity img{width:32px;height:32px;border-radius:50%;object-fit:cover;}
+.fv-setup-identity div{display:grid;min-width:0;}
+.fv-setup-identity strong,.fv-setup-identity small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.fv-live-setup form,.fv-live-setup label,.setup-picker{display:grid;gap:7px;text-align:left;margin:0;}
+.fv-live-setup input{box-sizing:border-box;width:100%;padding:9px;border:1px solid #514159;border-radius:9px;background:#17101f;color:white;font-size:16px;}
+.fv-live-setup .muted{font-size:13px;margin:0;}
+.fv-live-setup .fv-go-live{width:44%;justify-self:center;min-height:42px;background:#7438b9;font-size:15px;}
+.fv-live-setup .native-edit button+button{margin-top:8px;background:#35283f;}
+.setup-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;max-height:50dvh;overflow:auto;}
+.setup-grid button{display:grid;align-content:center;padding:6px;min-width:0;font-size:12px;overflow-wrap:anywhere;background:#17101f;}
+.setup-grid button[aria-pressed=true]{background:#5a337e;outline:1px solid white;outline-offset:-2px;}

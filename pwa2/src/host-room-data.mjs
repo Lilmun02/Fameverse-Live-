@@ -15,7 +15,9 @@ export function createHostRoomData({client,userId,policy,clock=()=>new Date()}){
     if(await policy(signal)!=='accepted')throw Error('Current policy acceptance required');
   }
   return {
-    async open({title,goal,profile},signal){
+    async open({title,goal,profile,wishlist=[]},signal){
+      if(!Array.isArray(wishlist)||wishlist.length>10||new Set(wishlist).size!==wishlist.length||
+        wishlist.some(id=>typeof id!=='string'||!id.trim()))throw Error('Invalid gift wishlist');
       if(profile?.id!==userId||typeof title!=='string'||!title.trim()||title.trim().length>80||typeof goal!=='string'||goal.trim().length>60)throw Error('Invalid live draft');
       await requirePolicy(signal);
       const now=clock(),time=now.toISOString();
@@ -28,7 +30,7 @@ export function createHostRoomData({client,userId,policy,clock=()=>new Date()}){
       await requirePolicy(signal);
       const id=crypto.randomUUID();
       try{
-        const row=await run(()=>client.from('live_rooms').insert({id,host_user_id:userId,title:title.trim(),goal:goal.trim(),wishlist_gift_ids:[],status:'live',started_at:time,heartbeat_at:time,updated_at:time}).select('id,host_user_id,title,goal').single(),signal);
+        const row=await run(()=>client.from('live_rooms').insert({id,host_user_id:userId,title:title.trim(),goal:goal.trim(),wishlist_gift_ids:wishlist,status:'live',started_at:time,heartbeat_at:time,updated_at:time}).select('id,host_user_id,title,goal').single(),signal);
         if(row?.id!==id||row.host_user_id!==userId)throw Error('Room creation not verified');
         return {id,title:row.title,goal:row.goal,host:profile};
       }catch(error){
