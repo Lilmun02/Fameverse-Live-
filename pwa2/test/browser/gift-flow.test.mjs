@@ -1,0 +1,61 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {fileURLToPath} from 'node:url';
+import {execFileSync} from 'node:child_process';
+import {createServer} from 'vite';
+const {chromium}=createRequire(import.meta.url)('playwright');
+
+test('both shortcuts use animations only; custom quantity, media and permissions survive keyboard changes',async t=>{
+  const server=await createServer({configFile:fileURLToPath(new URL('../fixtures/vite.visual.config.mjs',import.meta.url)),logLevel:'error'});
+  await server.listen();t.after(()=>server.close());
+  const origin=new URL(server.resolvedUrls.local[0]).origin;
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',
+    args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});
+  t.after(()=>browser.close());
+  const clip=execFileSync('ffmpeg',['-loglevel','error','-f','lavfi','-i','testsrc2=size=64x64:rate=12','-t','1','-c:v','libvpx','-f','webm','pipe:1']);
+  for(const [width,height,role,entry] of [[320,568,'host','Rose'],[390,844,'viewer','Gifts'],[412,915,'cohost','Rose']]){
+    const page=await browser.newPage({viewport:{width,height},isMobile:true,hasTouch:true,permissions:['camera'],serviceWorkers:'block'});
+    page.setDefaultTimeout(6500);
+    await page.route('**/*',route=>{
+      const url=new URL(route.request().url());
+      if(url.origin===origin)return route.continue();
+      if(url.host==='fixture.invalid'&&url.pathname==='/orbit.webm')return route.fulfill({contentType:'video/webm',body:clip});
+      return route.abort();
+    });
+    await page.goto(origin+'/test/fixtures/live-layout.html?view='+role);
+    await page.getByRole('button',{name:entry,exact:true}).click();
+    const tray=page.getByRole('dialog',{name:'Gifts'}),send=tray.locator('.fv-gift-send');
+    await tray.getByText('Preview unavailable').waitFor();
+    assert.ok(await tray.getByRole('button',{name:/Broken/}).isDisabled());
+    assert.equal(await tray.getByText('Rose',{exact:true}).count(),0);
+    assert.equal(await send.count(),0);
+    await tray.getByRole('button',{name:/Orbit/}).click();
+    const quantity=tray.getByLabel('Gift quantity');
+    await quantity.fill('11'); // Total balance 55, only 50 promo.
+    assert.ok(await send.isDisabled());
+    await quantity.fill('0');assert.ok(await send.isDisabled());
+    await quantity.fill('8');assert.ok(await send.isEnabled());
+    await page.evaluate(()=>{
+      Object.defineProperty(window.visualViewport,'height',{configurable:true,value:300});
+      window.visualViewport.dispatchEvent(new Event('resize'));
+    });
+    await page.waitForFunction(()=>document.querySelector('.fv-live-gift-sheet').getBoundingClientRect().bottom<=301);
+    for(const control of [quantity,send,tray.getByLabel('Close gifts')]){
+      const box=await control.boundingBox();
+      assert.ok(box.y>=0&&box.y+box.height<=301&&box.x>=0&&box.x+box.width<=width+1,'keyboard must not cover controls');
+    }
+    await send.click();
+    await tray.waitFor({state:'detached'});
+    await page.waitForFunction(()=>document.querySelector('.fv-live-gift-playback video')?.currentTime>0);
+    const calls=await page.evaluate(()=>window.fixtureGiftCalls);
+    assert.equal(calls.length,1);assert.equal(calls[0].p_gift_id,'fixture-orbit');assert.equal(calls[0].p_quantity,8);
+    assert.equal(await page.evaluate(()=>window.fixtureSent.filter(e=>e.event==='gift').length),1);
+    await page.locator('.fv-live-gift-playback').waitFor({state:'detached'});
+    await page.getByRole('button',{name:'Gifts',exact:true}).click();
+    await tray.getByRole('button',{name:/Orbit/}).click();
+    assert.equal(await quantity.inputValue(),'1');
+    assert.equal(await page.evaluate(()=>window.fixtureGiftCalls.length),1);
+    await page.close();
+  }
+});

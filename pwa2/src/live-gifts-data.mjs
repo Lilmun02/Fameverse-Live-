@@ -32,6 +32,9 @@ export function giftTrayMediaCatalog(catalog){
   return catalog.filter(g=>counts.get(g.id)===1&&!retired.has(g.id.toLowerCase())&&
     g.cinematic===true&&typeof g.video==='string'&&g.video.length>0);
 }
+export function staffGiftSpendable(promo){
+  return Number.isSafeInteger(promo)&&promo>=0?promo:null;
+}
 export function giftRecipients(room,user,activeId,participants){
   const host=room.host.id;
   return [host,activeId].filter((id,index,all)=>id&&(id!==user.id||(id===host&&isCeoAccount(user.id)))&&all.indexOf(id)===index&&(id===host||participants.some(p=>p.userId===id)));
