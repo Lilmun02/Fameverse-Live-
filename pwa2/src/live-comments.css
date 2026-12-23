@@ -12,7 +12,7 @@
 .fv-live-messages p {width:fit-content;max-width:100%;background:rgba(12,8,18,.76);padding:5px 9px;border-radius:12px;font-size:14px;line-height:1.4}
 .fv-live-chat input {height:44px;background:rgba(12,8,18,.78);color:#fff}
 .fv-live-chat input::placeholder {color:#e1d8e8}
-.fv-live-mini-profile {position:absolute;left:10px;right:auto;bottom:calc(58px + env(safe-area-inset-bottom) + var(--fv-live-keyboard-offset,0px));width:max-content;max-width:calc(100% - 76px);box-sizing:border-box;z-index:9;background:#1c1427;border:1px solid #583878;border-radius:16px;padding:6px 8px;box-shadow:0 4px 16px #0005;display:flex;align-items:center;gap:7px;min-height:56px;max-height:88px;overflow:auto}
+.fv-live-mini-profile {position:absolute;left:10px;right:auto;bottom:calc(65px + env(safe-area-inset-bottom) + var(--fv-live-keyboard-offset,0px));width:max-content;max-width:calc(100% - 76px);box-sizing:border-box;z-index:9;background:#1c1427;border:1px solid #583878;border-radius:16px;padding:6px 8px;box-shadow:0 4px 16px #0005;display:flex;align-items:center;gap:7px;min-height:56px;max-height:88px;overflow:auto}
 .fv-mini-profile-identity {display:flex;align-items:center;min-width:0;flex:0 0 44px}
 .fv-mini-profile-identity img,.fv-mini-profile-identity > span {width:44px;height:44px;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:#392649}
 .fv-live-mini-profile .fv-gifter-badge {font-size:12px;white-space:nowrap}
