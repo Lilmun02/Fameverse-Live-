@@ -5,16 +5,16 @@ import './live-gifts.css';
 import {MAX_GIFT_QUANTITY,giftQuantity,giftTotal} from './live-gift-quantity.mjs';
 import {isCeoAccount} from './ceo-accounts.mjs';
 
-function GiftThumbnail({gift,onFailure}){
+function GiftThumbnail({gift,onFailure,onReady}){
   const [failed,setFailed]=useState(false);
-  if(gift.cinematic)return gift.video&&!failed?<video src={gift.video+'#t=0.1'} preload="metadata" muted playsInline onError={()=>{setFailed(true);onFailure(gift.id);}}/>:<span className="fv-gift-preview-unavailable">Preview unavailable</span>;
+  if(gift.cinematic)return gift.video&&!failed?<video src={gift.video+'#t=0.1'} preload="metadata" muted playsInline onLoadedMetadata={()=>onReady(gift.id)} onError={()=>{setFailed(true);onFailure(gift.id);}}/>:<span className="fv-gift-preview-unavailable">Preview unavailable</span>;
   return null;
 }
 export function LiveGifts({client,data,room,user,participants,activeId,activity,receive,open,setOpen}){
   const [catalog,setCatalog]=useState(null),[balance,setBalance]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[selected,setSelected]=useState(null),[target,setTarget]=useState(null),[supporters,setSupporters]=useState([]),[queue,setQueue]=useState([]);
   const repo=useRef(null),generation=useRef(null),pending=useRef(false),seen=useRef(new Set()),hostBaseline=useRef(false);
   const [category,setCategory]=useState('All'),[promo,setPromo]=useState(null),[quantity,setQuantity]=useState('1');
-  const [failedMedia,setFailedMedia]=useState(new Set());
+  const [failedMedia,setFailedMedia]=useState(new Set()),[readyMedia,setReadyMedia]=useState(new Set());
   const [catalogFailed,setCatalogFailed]=useState(false),[revision,setRevision]=useState(0);
   const host=user.id===room.host.id;
   const canSend=isCeoAccount(user.id);
@@ -25,8 +25,10 @@ export function LiveGifts({client,data,room,user,participants,activeId,activity,
   // Both shortcuts open the same approved animation catalog; neither preselects a gift.
   const categories=['All',...new Set((catalog||[]).map(g=>g.category))];
   const visible=(catalog||[]).filter(g=>category==='All'||g.category===category);
-  const gift=visible.find(g=>g.id===selected&&!failedMedia.has(g.id));
+  const gift=visible.find(g=>g.id===selected&&readyMedia.has(g.id)&&!failedMedia.has(g.id));
+  function mediaReady(id){setReadyMedia(previous=>new Set(previous).add(id));}
   function mediaFailed(id){
+    setReadyMedia(previous=>{const next=new Set(previous);next.delete(id);return next;});
     setFailedMedia(previous=>new Set(previous).add(id));
     setSelected(previous=>previous===id?null:previous);
   }
@@ -77,7 +79,7 @@ export function LiveGifts({client,data,room,user,participants,activeId,activity,
   },[catalog,participants,host,user.id,receive]);
   useEffect(()=>{
     setQuantity('1');setSelected(null);setCategory('All');setError('');setTarget(null);
-    setFailedMedia(new Set());
+    setFailedMedia(new Set());setReadyMedia(new Set());
     if(!open)return;
     const c=new AbortController();
     setBalance(null);setPromo(null);if(canSend)repo.current?.promoBalance(c.signal).then(n=>{if(!c.signal.aborted)setPromo(n);},()=>{if(!c.signal.aborted)setPromo(null);});
@@ -121,7 +123,7 @@ export function LiveGifts({client,data,room,user,participants,activeId,activity,
       {canSend&&<p>CEO gift test · promotional coins only.{recipient===user.id?' No creator earnings.':''}<br/>Test coins: {promo===null?'Unavailable':promo.toLocaleString()}</p>}
       {catalog&&categories.length>1&&<div className="fv-gift-tabs" aria-label="Gift categories">{categories.map(c=><button key={c} type="button" disabled={busy} aria-pressed={category===c} onClick={()=>{setCategory(c);setSelected(null);setQuantity('1');}}>{c==='All'?c:c.charAt(0).toUpperCase()+c.slice(1)}</button>)}</div>}
       {catalogFailed?<button type="button" onClick={()=>setRevision(n=>n+1)}>Retry loading gifts</button>:
-        catalog===null?<p role="status">Loading gifts…</p>:<div className="fv-gift-grid">{visible.length===0&&<p role="status">No registered gifts in this category.</p>}{visible.map(g=><button type="button" key={g.id} disabled={busy||failedMedia.has(g.id)} aria-pressed={gift?.id===g.id} onClick={()=>{setSelected(g.id);setQuantity('1');}}><GiftThumbnail gift={g} onFailure={mediaFailed}/><b>{g.label}</b><small>{g.cost.toLocaleString()} coins</small></button>)}</div>}
+        catalog===null?<p role="status">Loading gifts…</p>:<div className="fv-gift-grid">{visible.length===0&&<p role="status">No registered gifts in this category.</p>}{visible.map(g=><button type="button" key={g.id} disabled={busy||!readyMedia.has(g.id)||failedMedia.has(g.id)} aria-pressed={gift?.id===g.id} onClick={()=>{setSelected(g.id);setQuantity('1');}}><GiftThumbnail gift={g} onFailure={mediaFailed} onReady={mediaReady}/><b>{g.label}</b><small>{g.cost.toLocaleString()} coins</small></button>)}</div>}
       </div>
       {(error||canSend&&gift)&&<footer className="fv-gift-footer">
       {error&&<p role="alert">{error}</p>}

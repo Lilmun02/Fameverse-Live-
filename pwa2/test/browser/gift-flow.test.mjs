@@ -17,10 +17,11 @@ test('both shortcuts use animations only; custom quantity, media and permissions
   for(const [width,height,role,entry] of [[320,568,'host','Rose'],[390,844,'viewer','Gifts'],[412,915,'cohost','Rose']]){
     const page=await browser.newPage({viewport:{width,height},isMobile:true,hasTouch:true,permissions:['camera'],serviceWorkers:'block'});
     page.setDefaultTimeout(6500);
-    await page.route('**/*',route=>{
+    let releaseOrbit;const orbitGate=new Promise(resolve=>{releaseOrbit=resolve;});
+    await page.route('**/*',async route=>{
       const url=new URL(route.request().url());
       if(url.origin===origin)return route.continue();
-      if(url.host==='fixture.invalid'&&url.pathname==='/orbit.webm')return route.fulfill({contentType:'video/webm',body:clip});
+      if(url.host==='fixture.invalid'&&url.pathname==='/orbit.webm'){await orbitGate;return route.fulfill({contentType:'video/webm',body:clip});}
       return route.abort();
     });
     await page.goto(origin+'/test/fixtures/live-layout.html?view='+role);
@@ -30,6 +31,8 @@ test('both shortcuts use animations only; custom quantity, media and permissions
     assert.ok(await tray.getByRole('button',{name:/Broken/}).isDisabled());
     assert.equal(await tray.getByText('Rose',{exact:true}).count(),0);
     assert.equal(await send.count(),0);
+    assert.ok(await tray.getByRole('button',{name:/Orbit/}).isDisabled(),'unverified media is not selectable');
+    releaseOrbit();
     await tray.getByRole('button',{name:/Orbit/}).click();
     const quantity=tray.getByLabel('Gift quantity');
     await quantity.fill('11'); // Total balance 55, only 50 promo.
