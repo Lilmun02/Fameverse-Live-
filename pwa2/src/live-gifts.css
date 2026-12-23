@@ -5,8 +5,14 @@
 .fv-live-supporters {position:absolute;right:10px;top:calc(env(safe-area-inset-top) + 68px);z-index:2;display:flex;gap:3px}
 .fv-live-supporters>div {width:34px;height:34px;border:1px solid #b68cff;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:#2b173e;color:white;font-size:11px}
 .fv-live-supporters img{width:100%;height:100%;object-fit:cover}
-.fv-live-gift-sheet {position:absolute;inset:auto 0 0;max-height:65dvh;overflow:auto;background:#1c1427;border:1px solid #583878;border-radius:22px 22px 0 0;padding:14px 12px calc(12px + env(safe-area-inset-bottom));z-index:8;color:white}
-.fv-live-gift-sheet header{display:flex;justify-content:space-between;align-items:center}
+.fv-live-gift-sheet {position:absolute;inset:auto 0 var(--fv-live-keyboard-offset,0px);max-height:min(65dvh,max(0px,calc(100dvh - var(--fv-live-keyboard-offset,0px) - 14px)));display:flex;flex-direction:column;overflow:hidden;background:#1c1427;border:1px solid #583878;border-radius:22px 22px 0 0;padding:14px 12px calc(12px + env(safe-area-inset-bottom));z-index:8;color:white}
+.fv-live-gift-sheet header{display:flex;justify-content:space-between;align-items:center;flex:none}
+.fv-gift-scroll{min-height:0;flex:1 1 auto;overflow:auto;overscroll-behavior:contain;scrollbar-width:none}
+.fv-gift-scroll::-webkit-scrollbar,.fv-gift-tabs::-webkit-scrollbar{display:none}
+.fv-gift-footer{flex:0 0 auto;min-width:0;max-height:50dvh;overflow:auto;overscroll-behavior:contain;padding-top:8px}
+.fv-gift-footer .fv-gift-quantity{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.fv-gift-footer .fv-gift-quantity input{width:clamp(92px,36%,144px);min-width:0;font-size:16px}
+.fv-gift-footer p{margin:4px 0;font-size:12px}
 .fv-live-gift-sheet header button{width:36px;height:36px;min-height:36px;padding:0;background:transparent;font-size:24px}
 .fv-live-gift-sheet select{width:100%;margin:6px 0 10px}
 .fv-gift-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}
@@ -20,7 +26,7 @@
 .fv-gift-symbol{font-size:60px;text-decoration:none;background:transparent}
 .fv-gift-symbol[data-compact=true]{font-size:32px}
 
-.fv-gift-tabs {display:flex;gap:6px;overflow:auto;margin:8px 0}
+.fv-gift-tabs {display:flex;gap:6px;overflow:auto;margin:8px 0;scrollbar-width:none}
 .fv-gift-tabs button {width:auto;white-space:nowrap;min-height:36px;padding:6px 12px;background:#35283f;font-size:13px}
 .fv-gift-tabs button[aria-pressed=true] {background:#7137b6}
 .fv-gift-grid button {font-size:13px;padding:10px 5px}
