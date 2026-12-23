@@ -63,9 +63,11 @@ export function LiveComments({client,data,room,user}){
     </div>
     {mini&&list.current?.closest('.fv-live-canvas')&&createPortal(<div className="fv-host-confirm fv-live-mini-profile" role="dialog" aria-label="Mini profile">
       {mini.loading&&<p role="status">Loading profile…</p>}
-      {mini.profile&&<><div className="fv-mini-profile-identity">{mini.profile.avatar&&<img src={mini.profile.avatar} alt="" width="44" height="44"/>}<strong>{mini.profile.name}</strong><p>@{mini.profile.username}</p></div>
+      {mini.profile&&<div className="fv-mini-profile-row"><div className="fv-mini-profile-identity">{mini.profile.avatar&&<img src={mini.profile.avatar} alt="" width="44" height="44"/>}<div><strong>{mini.profile.name}</strong><p>@{mini.profile.username}</p><small>{mini.profile.bio||''}</small></div></div><div className="fv-mini-profile-actions">
         {mini.profile.gifterLevel>0&&<span className="fv-gifter-badge" aria-label={'Gifter level '+mini.profile.gifterLevel}>Lv. {mini.profile.gifterLevel}</span>}
-        {mini.profile.canFollow&&<button type="button" disabled={mini.busy} onClick={toggleMiniFollow}>{mini.profile.following?'Following':'Follow'}</button>}</>}
+        {mini.profile.gifterProgress&&<><progress max="100" value={mini.profile.gifterProgress.percent} aria-label={'Gifter level '+mini.profile.gifterLevel+' progress'}/><small>{mini.profile.gifterProgress.percent}% to next level</small></>}
+        {mini.profile.canFollow&&<button type="button" disabled={mini.busy} onClick={toggleMiniFollow}>{mini.profile.following?'Following':'Follow'}</button>}
+      </div></div>}
       {mini.error&&<p role="alert">{mini.error}</p>}
       {mini.error&&!mini.profile&&<button type="button" onClick={()=>openMini(mini.id)}>Retry</button>}
       <button type="button" onClick={closeMini}>Close</button>

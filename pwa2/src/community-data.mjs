@@ -4,6 +4,13 @@ import { publishStory } from './story-publish.mjs';
 
 function validCount(value){const n=typeof value==='string'&&/^\d+$/.test(value)?Number(value):value;return Number.isSafeInteger(n)&&n>=0?n:null;}
 const profileFields = 'id,username,display_name,bio,avatar_url,created_at';
+function gifterProgress(total,level){
+  const coins=validCount(total),current=validCount(level);
+  if(coins===null||current===null||current<1||current>99)return null;
+  if(current===99)return {percent:100,currentCoins:coins,nextCoins:null};
+  const start=(current-1)**2*100,next=current**2*100;
+  return {percent:Math.min(100,Math.max(0,Math.round((coins-start)/(next-start)*100))),currentCoins:coins,nextCoins:next};
+}
 
 export function profileFromRow(row, prefix = '') {
   const id = prefix ? row?.host_user_id : row?.id;
@@ -183,19 +190,23 @@ export function createCommunityData(client, userId) {
       if (profile?.id !== id) throw Error('Profile unavailable');
       // Level comes from the existing server-maintained gifter record, never comment payloads.
       try {
-        const row = await read(() => client.from('gifter_stats').select('user_id,level').eq('user_id',id).maybeSingle(),signal);
+        const row = await read(() => client.from('gifter_stats').select('user_id,level,total_coins_sent').eq('user_id',id).maybeSingle(),signal);
         if (row !== null && (row?.user_id !== id || !Number.isSafeInteger(row.level) || row.level < 0)) throw Error('Invalid gifter level');
-        return {...profile,gifterLevel:row?.level ?? 0};
+        return {...profile,gifterLevel:row?.level ?? 0,gifterProgress:gifterProgress(row?.total_coins_sent,row?.level)};
       } catch(error) {
         if(signal?.aborted)throw error;
         // Missing badge data must not stall comment delivery or invent a level.
         await verifyAccount(client,userId);
-        return {...profile,gifterLevel:null};
+        return {...profile,gifterLevel:null,gifterProgress:null};
       }
     },
     async liveMiniProfile(id, signal) {
-      const [profile,following,policy] = await Promise.all([this.liveCommentProfile(id,signal),relationship(id,signal),this.policy(signal)]);
-      return {...profile,following,canFollow:id!==userId&&policy==='accepted'};
+      const [profile,following,friend,policy] = await Promise.all([
+        this.liveCommentProfile(id,signal),relationship(id,signal),
+        read(()=>client.from('follows').select('follower_id').eq('follower_id',id).eq('following_id',userId).maybeSingle(),signal),
+        this.policy(signal),
+      ]);
+      return {...profile,following,friend:friend?.follower_id===id,canFollow:id!==userId&&policy==='accepted'&&friend?.follower_id!==id};
     },
     async searchCreators(query, signal) {
       const needle = query.trim().replace(/^@/, '');

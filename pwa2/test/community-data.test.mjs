@@ -41,14 +41,14 @@ test('policy status cannot be attributed to another account', async () => {
   assert.equal(await data.policy(signal),'unavailable');
 });
 
-function miniFixture({level=7,policy='accepted',followed=true,badgeError=false}={}){
+function miniFixture({level=7,total=3600,policy='accepted',followed=true,friend=false,badgeError=false}={}){
   const calls=[];
   const client={auth:{async getSession(){return {data:{session}};}},
     from(table){const filters={};return {select(){return this;},eq(key,value){filters[key]=value;return this;},maybeSingle(){return this;},async abortSignal(){
       calls.push({table,filters});
-      if(table==='profiles')return {data:{id:filters.id,display_name:'Real',username:'real',avatar_url:null}};
-      if(table==='gifter_stats')return badgeError?{error:Error('unavailable')}:{data:{user_id:filters.user_id,level}};
-      if(table==='follows')return {data:followed?{following_id:filters.following_id}:null};
+      if(table==='profiles')return {data:{id:filters.id,display_name:'Real',username:'real',bio:'Backend bio',avatar_url:null}};
+      if(table==='gifter_stats')return badgeError?{error:Error('unavailable')}:{data:{user_id:filters.user_id,level,total_coins_sent:total}};
+      if(table==='follows')return {data:filters.follower_id==='account-b'?(friend?{follower_id:'account-b'}:null):(followed?{following_id:filters.following_id}:null)};
       throw Error('Unexpected table');
     }};},
     rpc(){return {async abortSignal(){return {data:[{user_id:'account-a',policy_version:'2026-10',decision:policy}]};}};}
@@ -59,6 +59,7 @@ test('live mini profile retrieves real gifter level and current follow relations
   const {data,calls}=miniFixture();
   const profile=await data.liveMiniProfile('account-b',signal);
   assert.equal(profile.id,'account-b');assert.equal(profile.gifterLevel,7);
+  assert.equal(profile.bio,'Backend bio');assert.equal(profile.gifterProgress.percent,0);
   assert.equal(profile.following,true);assert.equal(profile.canFollow,true);
   assert.ok(calls.some(x=>x.table==='gifter_stats'&&x.filters.user_id==='account-b'));
 });
@@ -70,4 +71,8 @@ test('unavailable badge data is not fabricated and cannot block comment profile'
 test('self-follow and unsigned-policy follow action are unavailable',async()=>{
   assert.equal((await miniFixture().data.liveMiniProfile('account-a',signal)).canFollow,false);
   assert.equal((await miniFixture({policy:'unsigned'}).data.liveMiniProfile('account-b',signal)).canFollow,false);
+});
+test('friends do not receive a mini-profile follow control',async()=>{
+  const profile=await miniFixture({friend:true}).data.liveMiniProfile('account-b',signal);
+  assert.equal(profile.friend,true);assert.equal(profile.canFollow,false);
 });

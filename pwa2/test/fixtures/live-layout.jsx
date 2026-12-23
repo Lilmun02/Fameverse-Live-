@@ -22,7 +22,7 @@ const channel={on(type,filter,callback){if(type==='broadcast'&&filter.event==='c
 const client={channel:()=>channel,removeChannel:async()=>{}};
 const commentProfile=id=>({id,name:id==='guest'?'Fixture Guest':id==='host'?profile.name:'Fixture Viewer',gifterLevel:id==='guest'?3:0});
 const data={policy:async()=> 'accepted',profile:async id=>id==='host'?profile:{id,name:'Fixture Viewer'},
-  liveCommentProfile:async id=>commentProfile(id),liveMiniProfile:async id=>({...commentProfile(id),username:'fixtureguest',avatar:'/icon.svg',canFollow:id!==user.id,following:false}),
+  liveCommentProfile:async id=>commentProfile(id),liveMiniProfile:async id=>({...commentProfile(id),username:'fixtureguest',bio:'Backend bio',gifterProgress:{percent:42,currentCoins:4200,nextCoins:4900},avatar:'/icon.svg',canFollow:id!==user.id,following:false,friend:false}),
   liveDraft:async()=>({title:'A fixture live title',goal:'Fixture goal'}),saveLiveDraft:async value=>value,
   liveTapTotal:async()=>137,recordLiveTaps:async()=>137,relationship:async()=>false,toggleFollow:async(id,following)=>{window.fixtureFollowCalls.push({id,following});}};
 window.fixtureFlipCalls=0;

@@ -135,7 +135,10 @@ test('isolated mobile Live components preserve responsive header, stage and call
   await page.evaluate(()=>window.fixtureEmitComment({id:'fixture-guest-comment',userId:'guest',text:'A fixture comment'}));
   await page.getByRole('button',{name:'Open Fixture Guest profile'}).click();
   const mini=page.getByRole('dialog',{name:'Mini profile'});
-  await mini.getByLabel('Gifter level 3').waitFor();
+  await mini.getByLabel('Gifter level 3',{exact:true}).waitFor();
+  await mini.getByText('Backend bio').waitFor();
+  const miniBox=await mini.boundingBox();
+  assert.ok(miniBox.width>miniBox.height,'mini profile stays compact and horizontal');
   await page.screenshot({path:output+'/mini-profile.png'});
   await mini.getByRole('button',{name:'Follow',exact:true}).click();
   await mini.getByRole('button',{name:'Following',exact:true}).waitFor();
