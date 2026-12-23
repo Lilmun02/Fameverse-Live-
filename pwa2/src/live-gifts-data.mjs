@@ -13,6 +13,11 @@ export function normalizeGiftCatalog(rows){
     return [{id:row.gift_id,label:row.label,cost,category:row.category||'classic',symbol:row.cinematic?null:row.symbol||null,video,cinematic:row.cinematic===true}];
   }).sort((a,b)=>a.cost-b.cost||a.label.localeCompare(b.label));
 }
+// Owner/admin QA sends are promotional-only whether gifting self or another host.
+// An unknown or malformed funding balance must never fall back to purchased coins.
+export function staffGiftSpendable(promo){
+  return Number.isSafeInteger(promo)&&promo>=0?promo:null;
+}
 export function giftRecipients(room,user,activeId,participants){
   const host=room.host.id;
   return [host,activeId].filter((id,index,all)=>id&&(id!==user.id||(id===host&&isCeoAccount(user.id)))&&all.indexOf(id)===index&&(id===host||participants.some(p=>p.userId===id)));
