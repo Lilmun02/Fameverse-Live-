@@ -100,13 +100,17 @@ export function LiveGifts({client,data,room,user,participants,activeId,activity,
     {current&&<div className="fv-live-gift-playback" role="status" key={current.id}><div>{current.sender} sent {current.gift.label}{current.quantity>1?' ×'+current.quantity:''}</div>{current.gift.video?<video ref={video} src={current.gift.video} autoPlay playsInline onEnded={advance} onError={advance}/>:null}</div>}
     {open&&<section className="fv-live-gift-sheet" role="dialog" aria-label="Gifts">
       <header><strong>{open==='rose'?'Rose':'Gifts'}</strong><button type="button" aria-label="Close gifts" disabled={busy} onClick={()=>setOpen(null)}>×</button></header>
+      <div className="fv-gift-scroll" aria-label="Gift selection">
       <p>Fame Coins: {balance===null?'Unavailable':balance.toLocaleString()}</p>
       {!canSend?<p>Gift sending is available to CEO test accounts only.</p>:allowed.length===0?<p>No eligible recipient in this room.</p>:<label>Send to <select value={recipient||''} disabled={busy} onChange={e=>setTarget(e.target.value)}>{allowed.map(id=><option value={id} key={id}>{name(id)}</option>)}</select></label>}
       {recipient===user.id&&<p>CEO gift test · promotional coins only. No creator earnings.<br/>Test coins: {promo===null?'Unavailable':promo.toLocaleString()}</p>}
       {open==='all'&&catalog&&<div className="fv-gift-tabs" aria-label="Gift categories">{categories.map(c=><button key={c} type="button" aria-pressed={category===c} onClick={()=>{setCategory(c);setSelected(null);setQuantity('1');}}>{c==='All'?c:c.charAt(0).toUpperCase()+c.slice(1)}</button>)}</div>}
-      {catalog===null?<p>{error||'Loading gifts…'}</p>:<div className="fv-gift-grid">{visible.length===0&&<p role="status">No registered gifts in this category.</p>}{visible.map(g=><button type="button" key={g.id} disabled={busy} aria-pressed={gift?.id===g.id} onClick={()=>{setSelected(g.id);setQuantity('1');}}><GiftThumbnail gift={g}/><b>{g.label}</b><small>{g.cost.toLocaleString()} coins</small></button>)}</div>}
+      {catalog===null?<p role="status">{error?'Gift catalog unavailable.':'Loading gifts…'}</p>:<div className="fv-gift-grid">{visible.length===0&&<p role="status">No registered gifts in this category.</p>}{visible.map(g=><button type="button" key={g.id} disabled={busy} aria-pressed={gift?.id===g.id} onClick={()=>{setSelected(g.id);setQuantity('1');}}><GiftThumbnail gift={g}/><b>{g.label}</b><small>{g.cost.toLocaleString()} coins</small></button>)}</div>}
+      </div>
+      {(error||canSend&&gift)&&<footer className="fv-gift-footer">
       {error&&<p role="alert">{error}</p>}
       {canSend&&gift&&<><label className="fv-gift-quantity">Custom amount<input aria-label="Gift quantity" inputMode="numeric" type="number" min="1" max={MAX_GIFT_QUANTITY} step="1" value={quantity} disabled={busy} onChange={e=>setQuantity(e.target.value)}/></label>{total===null&&<p role="status">Enter 1–{MAX_GIFT_QUANTITY.toLocaleString()} gifts.</p>}<button className="fv-gift-send" disabled={busy||!recipient||spendable===null||total===null||spendable<total} onClick={send}>{busy?'Sending…':(recipient===user.id?'Test ':'Send ')+gift.label+' · '+(total===null?'—':total.toLocaleString())+' coins'}</button></>}
+      </footer>}
     </section>}
   </>;
 }
