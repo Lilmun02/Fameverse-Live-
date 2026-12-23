@@ -60,3 +60,14 @@ test('pending sends are scoped to their originating live session',()=>{
   assert.match(source,/if\(sending\.current===current\)\{sending\.current=null;if\(!current\.signal\.aborted\)setSubmitting\(false\)/);
   assert.match(source,/sending\.current=null;setSubmitting\(false\);setMessages\(\[\]\)/);
 });
+
+test('mini profile is a compact card containing no unapproved profile detail or fabricated level',()=>{
+  const source=readFileSync(new URL('../src/live-comments.jsx',import.meta.url),'utf8');
+  const card=source.slice(source.indexOf('role="dialog" aria-label="Mini profile"'),source.indexOf('list.current.closest(\'.fv-live-canvas\'))}'));
+  const css=readFileSync(new URL('../src/live-comments.css',import.meta.url),'utf8');
+  assert.match(card,/mini\.profile\.avatar/);
+  assert.match(card,/Number\.isSafeInteger\(mini\.profile\.gifterLevel\)/);
+  assert.doesNotMatch(card,/mini\.profile\.(bio|username)|Gifts Sent|Followers/);
+  assert.match(card,/mini\.profile\.friends\?<span>Friends<\/span>/);
+  assert.match(css,/\.fv-live-mini-profile \{[^}]*display:flex;[^}]*max-height:88px/);
+});
