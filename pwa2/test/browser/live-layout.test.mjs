@@ -164,11 +164,11 @@ test('isolated mobile Live components preserve responsive header, stage and call
   await mini.getByLabel('Gifter level 3').waitFor();
   await page.screenshot({path:output+'/mini-profile.png'});
   await mini.getByRole('button',{name:'Follow',exact:true}).click();
-  await mini.getByRole('button',{name:'Following',exact:true}).waitFor();
+  await page.waitForFunction(()=>Array.from(document.querySelectorAll('[aria-label="Mini profile"] button')).some(button=>button.textContent==='Follow'&&button.disabled));
   assert.deepEqual(await page.evaluate(()=>window.fixtureFollowCalls.at(-1)),{id:'guest',following:true});
-  await mini.getByRole('button',{name:'Following',exact:true}).click();
-  await mini.getByRole('button',{name:'Follow',exact:true}).waitFor();
-  assert.deepEqual(await page.evaluate(()=>window.fixtureFollowCalls.at(-1)),{id:'guest',following:false});
+  assert.equal(await mini.getByRole('button',{name:'Following',exact:true}).count(),0);
+  assert.ok(await mini.getByRole('button',{name:'Follow',exact:true}).isDisabled(),'mini-profile never unfollows');
+  assert.equal(await page.evaluate(()=>window.fixtureFollowCalls.filter(call=>call.id==='guest').length),1);
   await mini.getByRole('button',{name:'Close'}).click();
   await page.evaluate(()=>{for(let i=0;i<30;i++)window.fixtureEmitComment({id:`history-${i}`,userId:'guest',text:`History comment ${i} with text to read`});});
   await page.waitForFunction(()=>document.querySelectorAll('.fv-live-messages p').length>=32);
