@@ -63,7 +63,7 @@ test('isolated mobile Live components preserve responsive header, stage and call
       assert.equal(await page.getByLabel('Viewers').innerText(),'42');
       assert.match(await page.getByLabel('Hearts').innerText(),/137/);
       assert.match(await page.getByLabel('FameTaps').innerText(),/137/);
-      assert.equal(await page.locator('.fv-live-chat form button').count(),0,'no separate send control');
+      assert.equal(await page.getByRole('button',{name:'Send comment'}).count(),1,'explicit send control');
       assert.equal(await page.getByLabel('Comment',{exact:true}).getAttribute('enterkeyhint'),'send');
       if(view!=='cohost'){
         const video=page.locator('.fv-live-canvas video').first();
@@ -160,7 +160,7 @@ test('isolated mobile Live components preserve responsive header, stage and call
   assert.ok(input.y+input.height<=500&&menu.y+menu.height<=500,'controls fit resized viewport');
   await page.getByLabel('Comment',{exact:true}).fill('Hello from a fixture');
   await page.screenshot({path:output+'/focused-comment-resized.png'});
-  await page.getByLabel('Comment',{exact:true}).press('Enter');
+  await page.getByRole('button',{name:'Send comment'}).click();
   await page.waitForFunction(()=>window.fixtureSent.some(event=>event.event==='comment'));
   assert.equal(await page.getByLabel('Comment',{exact:true}).inputValue(),'');
   assert.equal(await page.evaluate(()=>window.fixtureSent.filter(event=>event.event==='comment').length),1);
@@ -169,6 +169,9 @@ test('isolated mobile Live components preserve responsive header, stage and call
   await page.getByRole('button',{name:'Open Fixture Guest profile'}).click();
   const mini=page.getByRole('dialog',{name:'Mini profile'});
   await mini.getByLabel('Gifter level 3').waitFor();
+  const panel=await mini.boundingBox(),stage=await page.locator('.fv-live-canvas').boundingBox(),composer=await page.locator('.fv-live-chat form').boundingBox();
+  assert.ok(panel.width>panel.height&&panel.height<=144,'compact horizontal mini-profile');
+  assert.ok(panel.y>=stage.y+stage.height*.6&&panel.y+panel.height<=composer.y+2,'mini-profile stays beside the chat near the bottom');
   await page.screenshot({path:output+'/mini-profile.png'});
   await mini.getByRole('button',{name:'Follow',exact:true}).click();
   await page.waitForFunction(()=>Array.from(document.querySelectorAll('[aria-label="Mini profile"] button')).some(button=>button.textContent==='Follow'&&button.disabled));
@@ -220,8 +223,8 @@ test('isolated mobile Live components preserve responsive header, stage and call
   await page.goto(`${origin}${fixturePath}?view=viewer&chat=connecting`);
   const pendingInput=page.getByLabel('Comment',{exact:true});
   await pendingInput.fill('Keep this unsent');
+  assert.ok(await page.getByRole('button',{name:'Send comment'}).isDisabled(),'disconnected composer cannot submit');
   await pendingInput.press('Enter');
-  await page.getByRole('alert').filter({hasText:'Comments are connecting. Try again.'}).waitFor();
   assert.equal(await pendingInput.inputValue(),'Keep this unsent');
   assert.equal(await page.evaluate(()=>window.fixtureSent.length),0);
   await page.goto(`${origin}${fixturePath}?view=cohost&missing=guest`);
