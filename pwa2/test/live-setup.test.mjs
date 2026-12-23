@@ -24,7 +24,7 @@ test('native setup uses real policy gate and draft save',()=>{
 
 import {createHostRoomData} from '../src/host-room-data.mjs';
 import {createCommunityData} from '../src/community-data.mjs';
-test('Studio wishlist uses public catalog entries and carries selected IDs to a room',async()=>{
+test('Studio wishlist uses registered media entries and carries selected IDs to a room',async()=>{
   let insert;
   const auth={getSession:async()=>({data:{session:{user:{id:'self'},access_token:'fixture'}}})};
   function query(data){
@@ -32,12 +32,12 @@ test('Studio wishlist uses public catalog entries and carries selected IDs to a 
     for(const k of ['select','eq','gte','limit','update','lt','single','maybeSingle'])q[k]=()=>q;
     return q;
   }
-  const client={auth,from:name=>query(name==='creator_live_drafts'?{user_id:'self',wishlist_gift_ids:['rose','test','retired']}:[]),
+  const client={auth,from:name=>query(name==='creator_live_drafts'?{user_id:'self',wishlist_gift_ids:['rose','welcome-to-fameverse','test','retired']}:[]),
     rpc:name=>query(name==='get_fameverse_gift_catalog'?
-      [{gift_id:'rose',label:'Rose',cost_coins:1},{gift_id:'test',label:'Test',cost_coins:5,category:'private'}]:
+      [{gift_id:'rose',label:'Rose',cost_coins:1},{gift_id:'welcome-to-fameverse',label:'Welcome to Fameverse',cost_coins:100,category:'fameverse',cinematic:true,video_url:'https://example.com/welcome.mp4'},{gift_id:'test',label:'Test',cost_coins:5,category:'private'}]:
       [{user_id:'self',policy_version:'2026-10',decision:'accepted'}])};
   const {selected}=await createCommunityData(client,'self').wishlistOptions(new AbortController().signal);
-  assert.deepEqual(selected,['rose']);
+  assert.deepEqual(selected,['welcome-to-fameverse']);
   const rooms=createHostRoomData({client,userId:'self',policy:async()=>'accepted'});
   const draft={profile:{id:'self'},title:'Fixture',goal:''};
   for(const wishlist of [['rose','rose'],Array.from({length:11},(_,i)=>String(i)),['']]){
@@ -45,5 +45,5 @@ test('Studio wishlist uses public catalog entries and carries selected IDs to a 
   }
   assert.equal(insert,undefined);
   await rooms.open({...draft,wishlist:selected});
-  assert.deepEqual(insert.wishlist_gift_ids,['rose']);
+  assert.deepEqual(insert.wishlist_gift_ids,['welcome-to-fameverse']);
 });
