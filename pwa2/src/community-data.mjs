@@ -1,4 +1,4 @@
-import {normalizeGiftCatalog} from './live-gifts-data.mjs';
+import {normalizeGiftCatalog,giftTrayMediaCatalog} from './live-gifts-data.mjs';
 import { rankingArgs, normalizeRankings } from './rankings.mjs';
 import { normalizeTapReceipt } from './live-taps.mjs';
 import { publishStory } from './story-publish.mjs';
@@ -107,7 +107,7 @@ export function createCommunityData(client, userId) {
         read(()=>client.from('creator_live_drafts').select('user_id,wishlist_gift_ids').eq('user_id',userId).maybeSingle(),signal)
       ]);
       if(row&&row.user_id!==userId)throw Error('Wrong draft account');
-      const gifts=normalizeGiftCatalog(catalog);
+      const gifts=giftTrayMediaCatalog(normalizeGiftCatalog(catalog));
       const ids=new Set(gifts.map(g=>g.id));
       const selected=[...new Set(row?.wishlist_gift_ids||[])].filter(id=>ids.has(id));
       return {gifts,selected};
