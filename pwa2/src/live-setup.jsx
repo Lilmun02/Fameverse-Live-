@@ -47,6 +47,11 @@ export function LiveSetup({data,user,onBroadcast}){
     if(saving.current||busy||!draft.title.trim())return;
     const controller=new AbortController();saving.current=controller;setBusy(true);setError('');
     try{
+      if(await data.policy(controller.signal)!=='accepted'){
+        if(!controller.signal.aborted){setConfirm(false);setState({restricted:true});}
+        return;
+      }
+      if(controller.signal.aborted)return;
       const value=await data.saveLiveDraft(draft,controller.signal);
       if(controller.signal.aborted)return;
       setConfirm(false);
