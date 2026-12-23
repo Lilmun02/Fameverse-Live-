@@ -84,6 +84,7 @@ export function LiveComments({client,data,room,user,activity,receive,profileRequ
     {error&&<p role="alert">{error}</p>}
     <form onSubmit={send}>
       <input aria-label="Comment" enterKeyHint="send" placeholder="Say something…" maxLength={160} value={text} onChange={event=>setText(event.target.value)}/>
+      <button type="submit" aria-label="Send comment" disabled={!text.trim()}>Send</button>
     </form>
   </section>;
 }
