@@ -13,3 +13,6 @@
 .fv-cohost-actions>strong,.fv-cohost-actions>div>strong {display:block;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .fv-cohost-actions p,.fv-host-options p {font-size:12px;color:#d6c6e0;padding:0 6px;}
 .fv-cohost-actions>div {border-top:1px solid #493052;padding:8px 0;}
+/* A visible, muted local video can decode while the existing profile fallback covers warmup.
+   Do not hide the video on transient waiting (particularly inline playback on phones). */
+.fv-live-canvas > video + .fv-live-wait {background:#09070b;}

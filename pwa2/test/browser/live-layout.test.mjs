@@ -200,6 +200,19 @@ test('isolated mobile Live components preserve responsive header, stage and call
   assert.equal(await page.locator('.fv-cohost-square').count(),0,'departure restores the solo stage');
   await open('host');
   await page.waitForFunction(()=>{const v=document.querySelector('.fv-live-canvas video');return v?.readyState>=2&&getComputedStyle(v).visibility==='visible';});
+  // Transient waiting must not hide a decoded local preview or restore loading.
+  const waiting=await page.evaluate(async()=>{
+    const video=document.querySelector('.fv-live-canvas video');
+    const frame=document.createElement('canvas');frame.width=video.videoWidth;frame.height=video.videoHeight;
+    const context=frame.getContext('2d');context.drawImage(video,0,0);
+    const pixels=context.getImageData(0,0,frame.width,frame.height).data;
+    let nonBlack=false;for(let i=0;i<pixels.length;i+=4)if(pixels[i]||pixels[i+1]||pixels[i+2]){nonBlack=true;break;}
+    video.dispatchEvent(new Event('waiting'));
+    await new Promise(requestAnimationFrame);
+    await new Promise(requestAnimationFrame);
+    return {nonBlack,visibility:getComputedStyle(video).visibility,fallback:!!document.querySelector('.fv-host-fallback')};
+  });
+  assert.deepEqual(waiting,{nonBlack:true,visibility:'visible',fallback:false});
   await page.getByLabel('Live controls').click();
   await page.getByRole('button',{name:'Flip camera'}).click();
   await page.locator('.fv-host-fallback').waitFor({state:'visible'});
