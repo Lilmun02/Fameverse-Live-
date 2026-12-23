@@ -84,7 +84,7 @@ test('isolated mobile Live components preserve responsive header, stage and call
       if(width===390){
         await page.screenshot({path:output+'/'+view+'.png'});
         await page.getByLabel('Open creator profile').click();
-        await page.getByRole('dialog',{name:'Mini profile'}).getByText(/Fixture Creator/).waitFor();
+        await page.getByRole('dialog',{name:'Mini profile'}).getByRole('img',{name:/Fixture Creator/}).waitFor();
         await page.getByRole('button',{name:'Close',exact:true}).click();
         if(view==='host'){
           await page.getByRole('button',{name:'Rose',exact:true}).click();
@@ -169,8 +169,10 @@ test('isolated mobile Live components preserve responsive header, stage and call
   await page.getByRole('button',{name:'Open Fixture Guest profile'}).click();
   const mini=page.getByRole('dialog',{name:'Mini profile'});
   await mini.getByLabel('Gifter level 3').waitFor();
+  await mini.getByRole('img',{name:'Fixture Guest'}).waitFor();
+  assert.equal(await mini.getByText(/Gifts Sent|Followers|Following|@fixtureguest/).count(),0);
   const panel=await mini.boundingBox(),stage=await page.locator('.fv-live-canvas').boundingBox(),composer=await page.locator('.fv-live-chat form').boundingBox();
-  assert.ok(panel.width>panel.height&&panel.height<=144,'compact horizontal mini-profile');
+  assert.ok(panel.width>panel.height&&panel.height<=88,'compact horizontal mini-profile');
   assert.ok(panel.y>=stage.y+stage.height*.6&&panel.y+panel.height<=composer.y+2,'mini-profile stays beside the chat near the bottom');
   await page.screenshot({path:output+'/mini-profile.png'});
   await mini.getByRole('button',{name:'Follow',exact:true}).click();
