@@ -1,3 +1,4 @@
+import {giftQuantity,giftTotal} from './live-gift-quantity.mjs';
 import {isCeoAccount} from './ceo-accounts.mjs';
 const integer=value=>typeof value==='string'&&/^\d+$/.test(value)?Number(value):value;
 export function normalizeGiftCatalog(rows){
@@ -43,14 +44,16 @@ export function createLiveGiftData({client,userId,room,policy,fetchImpl=fetch}){
     async balance(signal){const row=await read(()=>client.from('beta_coin_wallets').select('balance').eq('user_id',userId).maybeSingle(),signal);const n=integer(row?.balance);if(!Number.isSafeInteger(n)||n<0)throw Error('Wallet unavailable');return n;},
     async promoBalance(signal){const funding=await read(()=>client.rpc('get_my_coin_funding_breakdown'),signal);const row=Array.isArray(funding)?funding[0]:funding;const n=integer(row?.promo_coins);if(!Number.isSafeInteger(n)||n<0)throw Error('Promotional balance unavailable');return n;},
     async received(signal){if(userId!==room.host.id)return [];return rows(userId,signal);},
-    async send({gift,recipient,allowed,signal}){
+    async send({gift,recipient,allowed,quantity=1,signal}){
+      const n=giftQuantity(quantity);
+      if(n===null||giftTotal(gift?.cost,n)===null)throw Error('Invalid gift amount');
       if(!isCeoAccount(userId)||!allowed.includes(recipient)||(recipient===userId&&room.host.id!==userId)||!gift?.id||await policy(signal)!=='accepted')throw Error('Gift is not permitted');
       const token=await session(signal);
       const live=await read(()=>client.from('live_rooms').select('id,host_user_id,status').eq('id',room.id).maybeSingle(),signal);
       if(live?.id!==room.id||live.host_user_id!==room.host.id||live.status!=='live')throw Error('Live has ended');
       if(await session(signal)!==token)throw Error('Account changed');
       // Use exactly the existing native RPC. No automatic retry after an uncertain response.
-      const args={p_room_id:room.id,p_gift_id:gift.id,p_quantity:1};
+      const args={p_room_id:room.id,p_gift_id:gift.id,p_quantity:n};
       if(recipient!==room.host.id||recipient===userId)args.p_recipient_user_id=recipient;
       const response=await fetchImpl('/api/live-gift',{method:'POST',headers:{authorization:'Bearer '+token,'content-type':'application/json'},body:JSON.stringify(args),signal,redirect:'error'});
       const result=await response.json();
