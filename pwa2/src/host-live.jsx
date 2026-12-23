@@ -19,6 +19,7 @@ import {useLiveKeyboard} from './use-live-keyboard.jsx';
 import EndLiveSummaryPanel from './end-live-summary.jsx';
 import {loadEndLiveSummary} from './end-live-summary-data.mjs';
 import {createLiveTransitionGate} from './live-transition-gate.mjs';
+import {createHostEndAction} from './host-end-action.mjs';
 
 function SoloCamera({stream,profile,show}){
   const video=useRef(null),[playing,setPlaying]=useState(false),[error,setError]=useState(false);
@@ -51,29 +52,38 @@ export function HostStage({room,call,data,client,user,onEnd,ending,error}){
   const camera=useCameraState(),mic=useMicrophoneState();
   const cameraOn=!camera.isMute&&hasLiveTrack(camera.mediaStream,'video');
   const [menu,setMenu]=useState(false),[confirm,setConfirm]=useState(false),[controlError,setControlError]=useState('');
-  const lock=useRef(false);
+  const lock=useRef(false),endAction=useRef(null);
+  if(!endAction.current)endAction.current=createHostEndAction();
+  const [endPreparing,setEndPreparing]=useState(false);
   const [flipping,setFlipping]=useState(false);
   async function change(action,isFlip=false){
-    if(lock.current||ending)return;
+    if(lock.current||ending||endAction.current.busy())return;
     lock.current=true;setControlError('');if(isFlip)setFlipping(true);
     try{await action();}catch{setControlError('Could not change device setting.');}
     finally{if(isFlip)setFlipping(false);lock.current=false;}
   }
+  async function confirmEnd(){
+    if(lock.current||ending||endAction.current.busy()||cohost.busy||flipping)return;
+    setEndPreparing(true);setControlError('');
+    try{await endAction.current.run(async()=>{await cohost.dispose();await onEnd(count);});}
+    catch{setControlError('Could not finish live. Retry ending the live.');}
+    finally{setEndPreparing(false);}
+  }
   const count=session?.participants_count_by_role?.user??Math.max(0,new Set(participants.filter(p=>p.userId&&p.userId!==room.host.id).map(p=>p.userId)).size);
   return <div className="fv-live-canvas" ref={stage}>
     <CohostStage activeId={cohost.activeId} hostId={user.id} participants={participants} hostProfile={room.host} hostTransitioning={flipping||!cameraOn} guestCoins={cohost.coins}><SoloCamera stream={camera.mediaStream} profile={room.host} show={cameraOn&&!flipping}/></CohostStage>
-    <LiveHeader onProfile={()=>setProfileRequest({id:room.host.id})} host={room.host} count={count} taps={total} onExit={()=>setConfirm(true)} exitLabel="End live" exitDisabled={ending}/>
+    <LiveHeader onProfile={()=>setProfileRequest({id:room.host.id})} host={room.host} count={count} taps={total} onExit={()=>setConfirm(true)} exitLabel="End live" exitDisabled={ending||endPreparing}/>
     <LiveComments profileRequest={profileRequest} client={client} data={data} room={room} user={user} activity={activity} receive={receive}/>
     <LiveGifts key={room.id} client={client} data={data} room={room} user={user} participants={participants} activeId={cohost.activeId} activity={activity} receive={receive} open={giftOpen} setOpen={setGiftOpen}/>
     <LiveActionButtons setOpen={setGiftOpen} onMenu={()=>setMenu(v=>!v)}/>
     {menu&&<div className="fv-host-options">
       <button onClick={()=>change(()=>call.camera.toggle())}>{!camera.isMute?'Turn camera off':'Turn camera on'}</button>
       <button onClick={()=>change(()=>call.microphone.toggle())}>{!mic.isMute?'Mute microphone':'Unmute microphone'}</button>
-      <button disabled={flipping||ending} onClick={()=>change(()=>call.camera.flip(),true)}>{flipping?'Switching camera…':'Flip camera'}</button>
+      <button disabled={flipping||ending||endPreparing} onClick={()=>change(()=>call.camera.flip(),true)}>{flipping?'Switching camera…':'Flip camera'}</button>
       <HostCohostMenu cohost={cohost} participants={participants}/>
     </div>}
     {(error||controlError||cohost.error)&&<p className="fv-host-error" role="alert">{error||controlError||cohost.error}</p>}
-    {confirm&&<div className="fv-host-confirm" role="alertdialog" aria-modal="true" aria-label="End live"><p>End this live?</p><button disabled={ending||cohost.busy||flipping} onClick={async()=>{if(lock.current)return;await cohost.dispose();await onEnd(count);}}>{ending?'Ending…':'End Live'}</button><button disabled={ending} onClick={()=>setConfirm(false)}>Cancel</button></div>}
+    {confirm&&<div className="fv-host-confirm" role="alertdialog" aria-modal="true" aria-label="End live"><p>End this live?</p><button disabled={ending||endPreparing||cohost.busy||flipping} onClick={confirmEnd}>{ending||endPreparing?'Ending…':'End Live'}</button><button disabled={ending||endPreparing} onClick={()=>setConfirm(false)}>Cancel</button></div>}
   </div>;
 }
 
