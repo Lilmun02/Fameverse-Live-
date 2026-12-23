@@ -1,4 +1,5 @@
 import {publicAuthConfig} from '../src/config.mjs';
+import {giftQuantity} from '../src/live-gift-quantity.mjs';
 import {isCeoAccount} from '../src/ceo-accounts.mjs';
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const response=(status,body)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
@@ -14,7 +15,7 @@ export function makeLiveGiftHandler({env=process.env,fetchImpl=fetch}={}){
   try{
    const raw=await req.text();if(raw.length>1024)return response(400,{error:'Invalid gift'});
    const {p_room_id,p_gift_id,p_quantity,p_recipient_user_id}=JSON.parse(raw);
-   if(!uuid.test(p_room_id)||typeof p_gift_id!=='string'||!p_gift_id||p_gift_id.length>128||p_quantity!==1||p_recipient_user_id!==undefined&&!uuid.test(p_recipient_user_id))return response(400,{error:'Invalid gift'});
+   if(!uuid.test(p_room_id)||typeof p_gift_id!=='string'||!p_gift_id||p_gift_id.length>128||typeof p_quantity!=='number'||giftQuantity(p_quantity)===null||p_recipient_user_id!==undefined&&!uuid.test(p_recipient_user_id))return response(400,{error:'Invalid gift'});
    const auth=await request('/auth/v1/user');
    if(!auth.ok)return response(401,{error:'Sign in required'});
    const actor=(await auth.json()).id;
