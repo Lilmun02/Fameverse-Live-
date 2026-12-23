@@ -24,7 +24,7 @@ const channel={on(type,filter,callback){if(type==='broadcast'&&filter.event==='c
 window.fixtureGiftCalls=[];
 const originalFetch=window.fetch.bind(window);window.fetch=(url,options)=>{if(url==='/api/live-gift'){window.fixtureGiftCalls.push(JSON.parse(options.body));return Promise.resolve(Response.json([{wallet_balance:54,level:1}]));}return originalFetch(url,options);};
 const fixtureGifts=[
-  {gift_id:'rose',label:'Rose',cost_coins:1,category:'classic',symbol:'🌹',cinematic:false},
+  {gift_id:'rose',label:'Rose',cost_coins:1,category:'classic',symbol:'🌹',cinematic:false,...(new URLSearchParams(location.search).has('animatedRose')?{cinematic:true,video_url:'https://fixture.invalid/orbit.webm'}:{})},
   {gift_id:'fixture-orbit',label:'Orbit',cost_coins:5,category:'fameverse',cinematic:true,video_url:'https://fixture.invalid/orbit.webm'},
   {gift_id:'fixture-broken',label:'Broken',cost_coins:10,category:'fameverse',cinematic:true,video_url:'https://fixture.invalid/broken.webm'},
 ];

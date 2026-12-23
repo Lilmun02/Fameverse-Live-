@@ -56,6 +56,11 @@ test('both shortcuts use animations only; custom quantity, media and permissions
     await tray.getByRole('button',{name:/Orbit/}).click();
     assert.equal(await quantity.inputValue(),'1');
     assert.equal(await page.evaluate(()=>window.fixtureGiftCalls.length),1);
+    await page.goto(origin+'/test/fixtures/live-layout.html?view='+role+'&animatedRose=1');
+    await page.getByRole('button',{name:'Rose',exact:true}).click();
+    await tray.getByRole('button',{name:/Orbit/}).waitFor();
+    await tray.getByRole('button',{name:/Rose/}).waitFor();
+    assert.equal(await send.count(),0,'an animated Rose must not auto-select a gift');
     await page.close();
   }
 });
