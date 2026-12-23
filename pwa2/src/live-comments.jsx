@@ -67,7 +67,7 @@ export function LiveComments({client,data,room,user,activity,receive,profileRequ
       if(await current.channel.send({type:'broadcast',event:'comment',payload:message})!=='ok')throw Error('Send failed');
       if(!current.signal.aborted){current.append({...message,...(profile.gifterLevel>0?{gifterLevel:profile.gifterLevel}:{})});setText(previous=>previous.trim()===message.text?'':previous);}
     }catch{if(!current.signal.aborted)setError('Comment could not send.');}
-    finally{sending.current=false;}
+    finally{sending.current=false;setSubmitting(false);}
   }
   return <section className="fv-live-chat">
     <div ref={list} className="fv-live-messages" role="log" aria-label="Live comments" onScroll={trackScroll}>
