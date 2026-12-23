@@ -4,19 +4,33 @@ const integer=value=>typeof value==='string'&&/^\d+$/.test(value)?Number(value):
 export function normalizeGiftCatalog(rows){
   if(!Array.isArray(rows))throw Error('Gift catalog unavailable');
   return rows.flatMap(row=>{
+    if(!row||row.active===false||typeof row.gift_id!=='string'||!row.gift_id.trim()||
+       row.gift_id.length>128||typeof row.label!=='string'||!row.label.trim())return [];
     const cost=integer(row.cost_coins);
-    if(typeof row.gift_id!=='string'||typeof row.label!=='string'||!Number.isSafeInteger(cost)||cost<=0)return [];
+    if(!Number.isSafeInteger(cost)||cost<=0)return [];
     // No private QA preview or test-only gift is exposed by the public tray.
+    if(row.category!=null&&typeof row.category!=='string')return [];
     if(/test|private|qa/i.test(row.category||''))return [];
     let video=null;
-    if(row.cinematic&&row.video_url)try{const url=new URL(row.video_url);if(url.protocol==='https:')video=url.href;}catch{}
+    if(row.cinematic===true&&typeof row.video_url==='string'){
+      try{
+        const url=new URL(row.video_url);
+        if(url.protocol==='https:'&&!url.username&&!url.password&&
+          !/\.(?:png|jpe?g|webp|gif|svg|avif|bmp|ico|html?|pdf|mp3|wav|aac)$/i.test(url.pathname))video=url.href;
+      }catch{}
+    }
     return [{id:row.gift_id,label:row.label,cost,category:row.category||'classic',symbol:row.cinematic?null:row.symbol||null,video,cinematic:row.cinematic===true}];
   }).sort((a,b)=>a.cost-b.cost||a.label.localeCompare(b.label));
 }
-// The PWA tray and wishlist show registered media gifts, never emoji placeholders.
-// Keep the full catalog available for verified historical receipts and the quick Rose action.
+// Receipts keep their original labels. The active PWA catalog is shared by
+// both tray entry points, wishlist, playback and the same-origin send handler.
+const retired=new Set(['pocket-comet','fame-burst','fameburst']);
 export function giftTrayMediaCatalog(catalog){
-  return (catalog||[]).filter(g=>g.cinematic===true&&typeof g.video==='string'&&g.video.length>0);
+  if(!Array.isArray(catalog))return [];
+  const counts=new Map();
+  for(const gift of catalog)counts.set(gift.id,(counts.get(gift.id)||0)+1);
+  return catalog.filter(g=>counts.get(g.id)===1&&!retired.has(g.id.toLowerCase())&&
+    g.cinematic===true&&typeof g.video==='string'&&g.video.length>0);
 }
 export function giftRecipients(room,user,activeId,participants){
   const host=room.host.id;

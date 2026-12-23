@@ -1,6 +1,7 @@
 import {publicAuthConfig} from '../src/config.mjs';
 import {giftQuantity} from '../src/live-gift-quantity.mjs';
 import {isCeoAccount} from '../src/ceo-accounts.mjs';
+import {normalizeGiftCatalog,giftTrayMediaCatalog} from '../src/live-gifts-data.mjs';
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const response=(status,body)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
 export function makeLiveGiftHandler({env=process.env,fetchImpl=fetch}={}){
@@ -32,6 +33,12 @@ export function makeLiveGiftHandler({env=process.env,fetchImpl=fetch}={}){
    const recipient=p_recipient_user_id||live.host_user_id;
    const self=recipient===actor;
    if(self&&live.host_user_id!==actor)return response(403,{error:'Only CEO hosts may test their own gifts'});
+   // Ignore any client-supplied media flags. Re-check the current active
+   // catalog with the same authenticated session before either gift RPC.
+   const catalog=await request('/rest/v1/rpc/get_fameverse_gift_catalog',{});
+   if(!catalog.ok)return response(503,{error:'Gift catalog unavailable'});
+   const gifts=giftTrayMediaCatalog(normalizeGiftCatalog(await catalog.json()));
+   if(!gifts.some(g=>g.id===p_gift_id))return response(409,{error:'Gift no longer available'});
    const result=await request('/rest/v1/rpc/'+(self?'record_beta_gift':'send_fameverse_gift'),{p_room_id,p_gift_id,p_quantity,...(!self&&p_recipient_user_id?{p_recipient_user_id}:{})});
    return response(result.ok?200:409,result.ok?await result.json():{error:'Gift not confirmed'});
   }catch{return response(409,{error:'Gift not confirmed'});}
