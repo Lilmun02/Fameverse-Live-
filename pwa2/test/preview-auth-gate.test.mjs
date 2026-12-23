@@ -1,3 +1,4 @@
+import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
@@ -14,4 +15,9 @@ test('preview build refuses missing or malformed public auth configuration',()=>
 test('configured preview builds and local tests can proceed',()=>{
   assert.equal(run(valid).status,0);
   assert.equal(run({}).status,0);
+});
+
+test('PWA2 HTML identifies the client independently of deployment branch metadata',()=>{
+  const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  assert.match(html,/<meta name="fameverse-client" content="pwa2"\s*\/>/);
 });
