@@ -1,4 +1,4 @@
-import {giftQuantity,giftTotal} from './live-gift-quantity.mjs';
+import {giftQuantity} from './live-gift-quantity.mjs';
 import {isCeoAccount} from './ceo-accounts.mjs';
 const integer=value=>typeof value==='string'&&/^\d+$/.test(value)?Number(value):value;
 export function normalizeGiftCatalog(rows){
@@ -46,7 +46,7 @@ export function createLiveGiftData({client,userId,room,policy,fetchImpl=fetch}){
     async received(signal){if(userId!==room.host.id)return [];return rows(userId,signal);},
     async send({gift,recipient,allowed,quantity=1,signal}){
       const n=giftQuantity(quantity);
-      if(n===null||giftTotal(gift?.cost,n)===null)throw Error('Invalid gift amount');
+      if(n===null)throw Error('Invalid gift amount');
       if(!isCeoAccount(userId)||!allowed.includes(recipient)||(recipient===userId&&room.host.id!==userId)||!gift?.id||await policy(signal)!=='accepted')throw Error('Gift is not permitted');
       const token=await session(signal);
       const live=await read(()=>client.from('live_rooms').select('id,host_user_id,status').eq('id',room.id).maybeSingle(),signal);
