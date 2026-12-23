@@ -1,5 +1,5 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {StreamVideoClient,StreamVideo,StreamCall,ParticipantView,useCallStateHooks} from '@stream-io/video-react-sdk';
+import {StreamVideoClient,StreamVideo,StreamCall,useCallStateHooks} from '@stream-io/video-react-sdk';
 import '@stream-io/video-react-sdk/dist/css/styles.css';
 import {createHostTransport} from './host-transport.mjs';
 import {createHostRoomData} from './host-room-data.mjs';
