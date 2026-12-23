@@ -11,9 +11,9 @@ export function useLiveKeyboard(){
       cancelAnimationFrame(frame);
       frame=requestAnimationFrame(()=>{
         const focused=document.activeElement;
-        const editing=Boolean(focused?.matches('.fv-live-chat input')&&element.contains(focused));
+        const editing=Boolean(focused?.matches('.fv-live-chat input,.fv-gift-quantity input')&&element.contains(focused));
         // Keep a measured keyboard offset until the visual viewport actually recovers.
-        // Pointer/focus transfer can blur the composer before the keyboard closes.
+        // Pointer/focus transfer can blur the composer or gift quantity before the keyboard closes.
         const offset=liveKeyboardOffset(element.getBoundingClientRect().bottom,viewport.offsetTop,viewport.height,editing||covered>0);
         covered=offset;
         element.style.setProperty('--fv-live-keyboard-offset',`${offset}px`);
