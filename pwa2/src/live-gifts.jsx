@@ -2,6 +2,7 @@ import React,{useEffect,useRef,useState} from 'react';
 import {createLiveGiftData,giftRecipients,summarizeSupporters} from './live-gifts-data.mjs';
 import {acceptGiftReceipt,advanceGiftPlayback,watchGiftPlayback} from './live-gift-playback.mjs';
 import './live-gifts.css';
+import {MAX_GIFT_QUANTITY,giftQuantity,giftTotal} from './live-gift-quantity.mjs';
 import {isCeoAccount} from './ceo-accounts.mjs';
 
 function GiftThumbnail({gift}){
@@ -12,7 +13,7 @@ function GiftThumbnail({gift}){
 export function LiveGifts({client,data,room,user,participants,activeId,activity,receive,open,setOpen}){
   const [catalog,setCatalog]=useState(null),[balance,setBalance]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[selected,setSelected]=useState(null),[target,setTarget]=useState(null),[supporters,setSupporters]=useState([]),[queue,setQueue]=useState([]);
   const repo=useRef(null),generation=useRef(null),pending=useRef(false),seen=useRef(new Set()),hostBaseline=useRef(false);
-  const [category,setCategory]=useState('All'),[promo,setPromo]=useState(null);
+  const [category,setCategory]=useState('All'),[promo,setPromo]=useState(null),[quantity,setQuantity]=useState('1');
   const host=user.id===room.host.id;
   const canSend=isCeoAccount(user.id);
   const allowed=canSend?giftRecipients(room,user,activeId,participants):[];
@@ -20,6 +21,7 @@ export function LiveGifts({client,data,room,user,participants,activeId,activity,
   const spendable=recipient===user.id?promo:balance;
   const name=id=>id===user.id?'My live · QA preview':id===room.host.id?room.host.name:participants.find(p=>p.userId===id)?.name||'Co-host';
   const gift=catalog?.find(g=>g.id===(selected||open==='rose'&&'rose'));
+  const amount=giftQuantity(quantity),total=giftTotal(gift?.cost,amount);
   function enqueue(event){
     if(!acceptGiftReceipt(seen.current,event))return;
     setQueue(q=>[...q,event]);
@@ -61,24 +63,24 @@ export function LiveGifts({client,data,room,user,participants,activeId,activity,
   },[catalog,participants,host,user.id,receive]);
   useEffect(()=>{
     if(!open)return;
-    setSelected(open==='rose'?'rose':null);setCategory('All');setError('');setTarget(null);
+    setQuantity('1');setSelected(open==='rose'?'rose':null);setCategory('All');setError('');setTarget(null);
     const c=generation.current;if(!c)return;
     setPromo(null);if(host&&canSend)repo.current?.promoBalance(c.signal).then(n=>{if(!c.signal.aborted)setPromo(n);},()=>{if(!c.signal.aborted)setPromo(null);});
     repo.current?.balance(c.signal).then(n=>{if(!c.signal.aborted)setBalance(n);},()=>{if(!c.signal.aborted)setBalance(null);});
   },[open]);
   async function send(){
-    if(pending.current||!gift||!recipient||spendable===null||spendable<gift.cost)return;
+    if(pending.current||!gift||!recipient||spendable===null||total===null||spendable<total)return;
     if(!activity.current?.ready){setError('Live gifts are connecting. Try again.');return;}
     const c=generation.current;if(!c||c.signal.aborted)return;
     pending.current=true;setBusy(true);setError('');
     try{
-      const result=await repo.current.send({gift,recipient,allowed,signal:c.signal});
+      const result=await repo.current.send({gift,recipient,allowed,quantity:amount,signal:c.signal});
       if(c.signal.aborted)return;
       setBalance(result.balance);if(recipient===user.id)setPromo(null);const profile=await data.profile(user.id,c.signal).catch(()=>null);
       if(c.signal.aborted)return;
       const id=crypto.randomUUID(),sender=profile?.name||'Viewer';
-      enqueue({id,gift,sender,quantity:1});
-      await activity.current?.channel.send({type:'broadcast',event:'gift',payload:{id,sender,senderId:user.id,gifterLevel:result.level,giftId:gift.id,quantity:1,totalCoins:gift.cost,recipientId:recipient,qaHostPreview:recipient===user.id}}).catch(()=>{});
+      enqueue({id,gift,sender,quantity:amount});
+      await activity.current?.channel.send({type:'broadcast',event:'gift',payload:{id,sender,senderId:user.id,gifterLevel:result.level,giftId:gift.id,quantity:amount,totalCoins:total,recipientId:recipient,qaHostPreview:recipient===user.id}}).catch(()=>{});
       setOpen(null);
     }catch{if(!c.signal.aborted){setError('Gift not confirmed. Check your wallet before retrying.');setBalance(null);}}
     finally{pending.current=false;if(!c.signal.aborted)setBusy(false);}
@@ -100,10 +102,10 @@ export function LiveGifts({client,data,room,user,participants,activeId,activity,
       <p>Fame Coins: {balance===null?'Unavailable':balance.toLocaleString()}</p>
       {!canSend?<p>Gift sending is available to CEO test accounts only.</p>:allowed.length===0?<p>No eligible recipient in this room.</p>:<label>Send to <select value={recipient||''} disabled={busy} onChange={e=>setTarget(e.target.value)}>{allowed.map(id=><option value={id} key={id}>{name(id)}</option>)}</select></label>}
       {recipient===user.id&&<p>CEO gift test · promotional coins only. No creator earnings.<br/>Test coins: {promo===null?'Unavailable':promo.toLocaleString()}</p>}
-      {open==='all'&&catalog&&<div className="fv-gift-tabs" aria-label="Gift categories">{categories.map(c=><button key={c} type="button" aria-pressed={category===c} onClick={()=>{setCategory(c);setSelected(null);}}>{c==='All'?c:c.charAt(0).toUpperCase()+c.slice(1)}</button>)}</div>}
-      {catalog===null?<p>{error||'Loading gifts…'}</p>:<div className="fv-gift-grid">{visible.map(g=><button type="button" key={g.id} disabled={busy} aria-pressed={gift?.id===g.id} onClick={()=>setSelected(g.id)}><GiftThumbnail gift={g}/><b>{g.label}</b><small>{g.cost.toLocaleString()} coins</small></button>)}</div>}
+      {open==='all'&&catalog&&<div className="fv-gift-tabs" aria-label="Gift categories">{categories.map(c=><button key={c} type="button" aria-pressed={category===c} onClick={()=>{setCategory(c);setSelected(null);setQuantity('1');}}>{c==='All'?c:c.charAt(0).toUpperCase()+c.slice(1)}</button>)}</div>}
+      {catalog===null?<p>{error||'Loading gifts…'}</p>:<div className="fv-gift-grid">{visible.map(g=><button type="button" key={g.id} disabled={busy} aria-pressed={gift?.id===g.id} onClick={()=>{setSelected(g.id);setQuantity('1');}}><GiftThumbnail gift={g}/><b>{g.label}</b><small>{g.cost.toLocaleString()} coins</small></button>)}</div>}
       {error&&<p role="alert">{error}</p>}
-      {canSend&&gift&&<button className="fv-gift-send" disabled={busy||!recipient||spendable===null||spendable<gift.cost} onClick={send}>{busy?'Sending…':(recipient===user.id?'Test ':'Send ')+gift.label+' · '+gift.cost+' coins'}</button>}
+      {canSend&&gift&&<><label className="fv-gift-quantity">Custom amount<input aria-label="Gift quantity" inputMode="numeric" type="number" min="1" max={MAX_GIFT_QUANTITY} step="1" value={quantity} disabled={busy} onChange={e=>setQuantity(e.target.value)}/></label>{total===null&&<p role="status">Enter 1–{MAX_GIFT_QUANTITY.toLocaleString()} gifts.</p>}<button className="fv-gift-send" disabled={busy||!recipient||spendable===null||total===null||spendable<total} onClick={send}>{busy?'Sending…':(recipient===user.id?'Test ':'Send ')+gift.label+' · '+(total===null?'—':total.toLocaleString())+' coins'}</button></>}
     </section>}
   </>;
 }
