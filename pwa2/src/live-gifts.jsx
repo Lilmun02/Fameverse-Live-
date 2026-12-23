@@ -1,5 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {createLiveGiftData,giftRecipients,summarizeSupporters} from './live-gifts-data.mjs';
+import {advanceGiftPlayback,watchGiftPlayback} from './live-gift-playback.mjs';
 import './live-gifts.css';
 import {isCeoAccount} from './ceo-accounts.mjs';
 
@@ -86,11 +87,15 @@ export function LiveGifts({client,data,room,user,participants,activeId,activity,
   const categories=['All',...new Set((catalog||[]).map(g=>g.category))];
   const visible=(catalog||[]).filter(g=>open==='rose'?g.id==='rose':category==='All'||g.category===category);
   const current=queue[0];
-  useEffect(()=>{if(!current)return;const timer=setTimeout(()=>setQueue(q=>q.slice(1)),current.gift.video?15000:2000);return()=>clearTimeout(timer);},[current]);
-  const advance=()=>setQueue(q=>q[0]?.id===current?.id?q.slice(1):q);
+  const video=useRef(null);
+  useEffect(()=>{
+    if(!current)return;
+    return watchGiftPlayback(video.current,()=>setQueue(q=>advanceGiftPlayback(q,current.id)));
+  },[current]);
+  const advance=()=>setQueue(q=>advanceGiftPlayback(q,current?.id));
   return <>
     {host&&supporters.length>0&&<div className="fv-live-supporters" aria-label="Top supporters">{supporters.map(p=><div key={p.id} title={(p.name||'Supporter')+' · '+p.coins+' coins'}>{p.avatar?<img src={p.avatar} alt={p.name||'Supporter'}/>:<span>{(p.name||'S')[0]}</span>}</div>)}</div>}
-    {current&&<div className="fv-live-gift-playback" role="status" key={current.id}><div>{current.sender} sent {current.gift.label}{current.quantity>1?' ×'+current.quantity:''}</div>{current.gift.video?<video src={current.gift.video} autoPlay playsInline onEnded={advance} onError={advance}/>:<span className="fv-gift-symbol">{current.gift.symbol}</span>}</div>}
+    {current&&<div className="fv-live-gift-playback" role="status" key={current.id}><div>{current.sender} sent {current.gift.label}{current.quantity>1?' ×'+current.quantity:''}</div>{current.gift.video?<video ref={video} src={current.gift.video} autoPlay playsInline onEnded={advance} onError={advance}/>:<span className="fv-gift-symbol">{current.gift.symbol}</span>}</div>}
     {open&&<section className="fv-live-gift-sheet" role="dialog" aria-label="Gifts">
       <header><strong>{open==='rose'?'Rose':'Gifts'}</strong><button type="button" aria-label="Close gifts" disabled={busy} onClick={()=>setOpen(null)}>×</button></header>
       <p>Fame Coins: {balance===null?'Unavailable':balance.toLocaleString()}</p>
