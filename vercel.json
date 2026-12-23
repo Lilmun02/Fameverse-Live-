@@ -1,8 +1,9 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
-  "buildCommand": "npm run build",
-  "outputDirectory": "dist",
+  "installCommand": "npm install --prefix pwa2",
+  "buildCommand": "npm --prefix pwa2 run build",
+  "outputDirectory": "pwa2/dist",
   "headers": [
     {
       "source": "/sw.js",
