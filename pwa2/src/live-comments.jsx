@@ -5,7 +5,7 @@ import './live-comments.css';
 
 export function LiveComments({client,data,room,user,activity,receive,profileRequest}){
   const [messages,setMessages]=useState([]),[text,setText]=useState(''),[ready,setReady]=useState(false),[error,setError]=useState('');
-  const session=useRef(null),list=useRef(null),sending=useRef(false);
+  const session=useRef(null),list=useRef(null),sending=useRef(null);
   const atBottom=useRef(true);
   const [submitting,setSubmitting]=useState(false);
   const [mini,setMini]=useState(null);
@@ -17,6 +17,7 @@ export function LiveComments({client,data,room,user,activity,receive,profileRequ
     setMini({id,loading:true});
     try{
       const profile=await data.liveMiniProfile(id,request.signal);
+      if(profile?.id!==id)throw Error('Profile unavailable');
       if(!request.signal.aborted&&miniRequest.current===request)setMini({id,profile});
     }catch{if(!request.signal.aborted&&miniRequest.current===request)setMini({id,error:'Profile could not load.'});}
   }
@@ -31,7 +32,7 @@ export function LiveComments({client,data,room,user,activity,receive,profileRequ
   }
   useEffect(()=>{
     const controller=new AbortController();
-    atBottom.current=true;setMessages([]);setReady(false);setText('');setError('');closeMini();
+    atBottom.current=true;sending.current=null;setSubmitting(false);setMessages([]);setReady(false);setText('');setError('');closeMini();
     const append=message=>{if(!controller.signal.aborted)setMessages(previous=>previous.some(item=>item.id===message.id)?previous:[...previous.slice(-79),message]);};
     const receiver=createCommentReceiver({lookup:id=>data.liveCommentProfile(id,controller.signal),onComment:append});
     const channel=client.channel('live-activity:'+room.id,{config:{broadcast:{ack:true,self:false}}});
@@ -58,7 +59,7 @@ export function LiveComments({client,data,room,user,activity,receive,profileRequ
     const current=session.current;
     if(sending.current||!text.trim())return;
     if(!current||!ready){setError('Comments are connecting. Try again.');return;}
-    sending.current=true;setSubmitting(true);setError('');
+    sending.current=current;setSubmitting(true);setError('');
     try{
       const [profile,policy]=await Promise.all([data.liveCommentProfile(user.id,current.signal),data.policy(current.signal)]);
       if(current.signal.aborted)return;
@@ -67,7 +68,7 @@ export function LiveComments({client,data,room,user,activity,receive,profileRequ
       if(await current.channel.send({type:'broadcast',event:'comment',payload:message})!=='ok')throw Error('Send failed');
       if(!current.signal.aborted){current.append({...message,...(profile.gifterLevel>0?{gifterLevel:profile.gifterLevel}:{})});setText(previous=>previous.trim()===message.text?'':previous);}
     }catch{if(!current.signal.aborted)setError('Comment could not send.');}
-    finally{sending.current=false;setSubmitting(false);}
+    finally{if(sending.current===current){sending.current=null;if(!current.signal.aborted)setSubmitting(false);}}
   }
   return <section className="fv-live-chat">
     <div ref={list} className="fv-live-messages" role="log" aria-label="Live comments" onScroll={trackScroll}>
