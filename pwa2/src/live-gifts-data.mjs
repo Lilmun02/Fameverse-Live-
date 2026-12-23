@@ -13,6 +13,11 @@ export function normalizeGiftCatalog(rows){
     return [{id:row.gift_id,label:row.label,cost,category:row.category||'classic',symbol:row.cinematic?null:row.symbol||null,video,cinematic:row.cinematic===true}];
   }).sort((a,b)=>a.cost-b.cost||a.label.localeCompare(b.label));
 }
+// The PWA tray and wishlist show registered media gifts, never emoji placeholders.
+// Keep the full catalog available for verified historical receipts and the quick Rose action.
+export function giftTrayMediaCatalog(catalog){
+  return (catalog||[]).filter(g=>g.cinematic===true&&typeof g.video==='string'&&g.video.length>0);
+}
 export function giftRecipients(room,user,activeId,participants){
   const host=room.host.id;
   return [host,activeId].filter((id,index,all)=>id&&(id!==user.id||(id===host&&isCeoAccount(user.id)))&&all.indexOf(id)===index&&(id===host||participants.some(p=>p.userId===id)));
