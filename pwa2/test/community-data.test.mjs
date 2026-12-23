@@ -41,14 +41,14 @@ test('policy status cannot be attributed to another account', async () => {
   assert.equal(await data.policy(signal),'unavailable');
 });
 
-function miniFixture({level=7,policy='accepted',followed=true,badgeError=false}={}){
+function miniFixture({level=7,policy='accepted',followed=true,reciprocal=false,badgeError=false}={}){
   const calls=[];
   const client={auth:{async getSession(){return {data:{session}};}},
     from(table){const filters={};return {select(){return this;},eq(key,value){filters[key]=value;return this;},maybeSingle(){return this;},async abortSignal(){
       calls.push({table,filters});
       if(table==='profiles')return {data:{id:filters.id,display_name:'Real',username:'real',avatar_url:null}};
       if(table==='gifter_stats')return badgeError?{error:Error('unavailable')}:{data:{user_id:filters.user_id,level}};
-      if(table==='follows')return {data:followed?{following_id:filters.following_id}:null};
+      if(table==='follows')return {data:(filters.follower_id==='account-a'?followed:reciprocal)?{following_id:filters.following_id}:null};
       throw Error('Unexpected table');
     }};},
     rpc(){return {async abortSignal(){return {data:[{user_id:'account-a',policy_version:'2026-10',decision:policy}]};}};}
@@ -75,4 +75,13 @@ test('private profile lists reject other accounts and unsupported list types bef
   const api=createCommunityData({},'self');
   await assert.rejects(api.ownConnections('other','following',0,signal),/Private connection/);
   await assert.rejects(api.ownConnections('self','friends',0,signal),/Private connection/);
+});
+
+test('mini profile treats only two verified follow edges as friends',async()=>{
+  for(const [followed,reciprocal,friends] of [[true,true,true],[true,false,false],[false,true,false],[false,false,false]]){
+    const {data}=miniFixture({followed,reciprocal});
+    const profile=await data.liveMiniProfile('account-b',signal);
+    assert.equal(profile.friends,friends);
+    assert.equal(profile.following,followed);
+  }
 });

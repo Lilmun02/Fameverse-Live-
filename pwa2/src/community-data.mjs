@@ -195,7 +195,8 @@ export function createCommunityData(client, userId) {
     },
     async liveMiniProfile(id, signal) {
       const [profile,following,policy] = await Promise.all([this.liveCommentProfile(id,signal),relationship(id,signal),this.policy(signal)]);
-      return {...profile,following,canFollow:id!==userId&&policy==='accepted'};
+      const followsBack=id!==userId&&(await read(()=>client.from('follows').select('following_id').eq('follower_id',id).eq('following_id',userId).maybeSingle(),signal))?.following_id===userId;
+      return {...profile,following,followsBack,friends:following&&followsBack,canFollow:id!==userId&&policy==='accepted'};
     },
     async searchCreators(query, signal) {
       const needle = query.trim().replace(/^@/, '');

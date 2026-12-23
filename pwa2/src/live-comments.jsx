@@ -19,13 +19,13 @@ export function LiveComments({client,data,room,user,activity,receive,profileRequ
       if(!request.signal.aborted&&miniRequest.current===request)setMini({id,profile});
     }catch{if(!request.signal.aborted)setMini({id,error:'Profile could not load.'});}
   }
-  async function toggleMiniFollow(){
+  async function followFromMiniProfile(){
     const request=miniRequest.current,profile=mini?.profile;
-    if(!request||request.signal.aborted||!profile?.canFollow||mini.busy)return;
+    if(!request||request.signal.aborted||!profile?.canFollow||profile.following||mini.busy)return;
     setMini(previous=>({...previous,busy:true,error:''}));
     try{
-      await data.toggleFollow(profile.id,!profile.following,request.signal);
-      if(!request.signal.aborted)setMini(previous=>({...previous,profile:{...profile,following:!profile.following},busy:false}));
+      await data.toggleFollow(profile.id,true,request.signal);
+      if(!request.signal.aborted)setMini(previous=>({...previous,profile:{...profile,following:true,friends:profile.followsBack},busy:false}));
     }catch{if(!request.signal.aborted)setMini(previous=>({...previous,busy:false,error:'Follow could not be updated.'}));}
   }
   useEffect(()=>{
@@ -67,7 +67,7 @@ export function LiveComments({client,data,room,user,activity,receive,profileRequ
       {mini.loading&&<p role="status">Loading profile…</p>}
       {mini.profile&&<><div className="fv-mini-profile-identity">{mini.profile.avatar&&<img src={mini.profile.avatar} alt="" width="44" height="44"/>}<div><strong>{mini.profile.name}</strong><p>@{mini.profile.username}</p></div></div>
         {mini.profile.gifterLevel>0&&<span className="fv-gifter-badge" aria-label={'Gifter level '+mini.profile.gifterLevel}>Lv. {mini.profile.gifterLevel}</span>}
-        {mini.profile.canFollow&&<button type="button" disabled={mini.busy} onClick={toggleMiniFollow}>{mini.profile.following?'Following':'Follow'}</button>}</>}
+        {mini.profile.friends?<span>Friends</span>:mini.profile.canFollow&&<button type="button" disabled={mini.busy||mini.profile.following} onClick={followFromMiniProfile}>Follow</button>}</>}
       {mini.error&&<p role="alert">{mini.error}</p>}
       {mini.error&&!mini.profile&&<button type="button" onClick={()=>openMini(mini.id)}>Retry</button>}
       <button type="button" onClick={closeMini}>Close</button>
