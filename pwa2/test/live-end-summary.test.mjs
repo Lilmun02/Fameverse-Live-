@@ -11,7 +11,7 @@ test('ending an actual broadcast disables both capture devices before leaving',a
   const events=[],room={id:'room',title:'Live'},profile={id:'host'};
   const transport=createHostTransport({user:profile,profile,draft:{},roomData:{open:async()=>room,end:async()=>events.push('end')},getCredentials:async()=>({userId:'host',callId:'fv_room'}),makeClient:()=>({call:()=>({getOrCreate:async()=>{},camera:{enable:async()=>{},disable:async()=>events.push('camera-off')},microphone:{enable:async()=>{},disable:async()=>events.push('mic-off')},join:async()=>{},goLive:async()=>{},stopLive:async()=>events.push('stop'),leave:async()=>events.push('leave')}),disconnectUser:async()=>events.push('disconnect')}),probeMedia:async()=>{},onJoined:()=>{},onEnded:()=>events.push('ended'),onError:()=>{},scheduler:{setInterval:()=>1,clearInterval:()=>{}}});
   await transport.start();await transport.stop();
-  assert.deepEqual(events,['stop','camera-off','mic-off','leave','disconnect','end','ended']);
+  assert.deepEqual(events,['camera-off','mic-off','stop','camera-off','mic-off','leave','disconnect','end','ended']);
 });
 import {loadEndLiveSummary} from '../src/end-live-summary-data.mjs';
 function summaryFixture(rows){
@@ -33,7 +33,7 @@ test('repeated stop does not repeat summary or device shutdown',async()=>{
  const events=[];
  const call={getOrCreate:async()=>{},camera:{enable:async()=>{},disable:async()=>events.push('camera')},microphone:{enable:async()=>{},disable:async()=>events.push('mic')},join:async()=>{},goLive:async()=>{},stopLive:async()=>{},leave:async()=>{}};
  const profile={id:'host'},t=createHostTransport({user:profile,profile,draft:{},roomData:{open:async()=>({id:'room'}),end:async()=>{}},getCredentials:async()=>({userId:'host',callId:'fv_room'}),makeClient:()=>({call:()=>call,disconnectUser:async()=>{}}),probeMedia:async()=>{},onJoined:()=>{},onEnded:()=>events.push('ended'),onError:()=>{},scheduler:{setInterval:()=>1,clearInterval:()=>{}}});
- await t.start();await t.stop();await t.stop();assert.deepEqual(events,['camera','mic','ended']);
+ await t.start();await t.stop();await t.stop();assert.deepEqual(events,['camera','mic','camera','mic','ended']);
 });
 test('failed leave or disconnect remains retryable without a second stop-live or premature summary',async()=>{
  const events=[];let leaveAttempts=0,disconnectAttempts=0;
@@ -43,5 +43,5 @@ test('failed leave or disconnect remains retryable without a second stop-live or
  assert.equal(events.includes('ended'),false);
  await assert.rejects(t.stop(),/disconnect failed/);assert.equal(events.includes('ended'),false);
  await t.stop();await t.stop();
- assert.deepEqual(events,['stop-live','camera','mic','leave','room-end','leave','disconnect','disconnect','ended']);
+ assert.deepEqual(events,['camera','mic','stop-live','camera','mic','leave','room-end','leave','disconnect','disconnect','ended']);
 });

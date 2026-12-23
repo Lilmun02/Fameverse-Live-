@@ -36,8 +36,12 @@ export function createHostTransport({roomData,getCredentials,makeClient,user,dra
           if(credentials.userId!==user.id||credentials.callId!=='fv_'+room.id)throw Error('Wrong host credentials');
           client=makeClient(credentials,user);
           call=client.call('livestream',credentials.callId);
+          // SDK getOrCreate applies server default-on settings to pristine devices.
+          // Explicitly initialize them off, then make exactly one capture attempt below.
+          await call.camera.disable();assertActive();
+          await call.microphone.disable();assertActive();
           progress('create');await call.getOrCreate({data:{members:[{user_id:user.id,role:'host'}]}});assertActive();
-          progress('media');await call.camera.enable();await call.microphone.enable();assertActive();
+          progress('media');await call.camera.enable();assertActive();await call.microphone.enable();assertActive();
           progress('join');await call.join({create:false});assertActive();
           progress('capture');await verifyCapture(call);assertActive();
           progress('publish');attemptedLive=true;await call.goLive();live=true;assertActive();

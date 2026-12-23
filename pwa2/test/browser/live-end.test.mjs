@@ -30,7 +30,7 @@ test('actual PWA broadcast ends, releases both devices and shows summary before 
   assert.equal(await page.getByText('Verified fixture session',{exact:true}).count(),1);
   assert.equal(await page.getByText('Fixture Gifter',{exact:true}).count(),1);
   assert.deepEqual(await page.evaluate(()=>window.fixtureEndTracks.map(t=>t.readyState)),['ended','ended']);
-  assert.deepEqual(await page.evaluate(()=>window.fixtureEndEvents),['room-start','video-on','audio-on','join','broadcast','stop-live','video-off','audio-off','leave','disconnect','room-end']);
+  assert.deepEqual(await page.evaluate(()=>window.fixtureEndEvents),['room-start','video-off','audio-off','video-on','audio-on','join','broadcast','stop-live','video-off','audio-off','leave','disconnect','room-end']);
   assert.equal(await page.getByRole('navigation',{name:'Primary'}).count(),0);
   await page.getByRole('button',{name:'Done',exact:true}).click();
   await page.getByRole('navigation',{name:'Primary'}).getByRole('button',{name:'Home',exact:true}).waitFor();

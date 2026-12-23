@@ -11,7 +11,7 @@ import {LiveComments} from './live-comments.jsx';
 import {useCohost} from './use-cohost.jsx';
 import {CohostStage} from './cohost-stage.jsx';
 import {HostCohostMenu} from './cohost-menu.jsx';
-import {assertLiveCapture,hasLiveTrack,startupLabels,startupFailure} from './host-capture.mjs';
+import {assertLiveCapture,checkCapturePermission,hasLiveTrack,startupLabels,startupFailure} from './host-capture.mjs';
 import {LiveHeader} from './live-header.jsx';
 import {LiveGifts} from './live-gifts.jsx';
 import {LiveActionButtons} from './live-action-buttons.jsx';
@@ -92,6 +92,7 @@ export function HostLive({data,client,user,draft,profile,onExit}){
       probeMedia:async()=>{
         // SDK owns capture; do not open and then reopen a second stream.
         if(!navigator.mediaDevices?.getUserMedia)throw Error('Media access unavailable');
+        await checkCapturePermission();
       },
       verifyCapture:assertLiveCapture,
       onPhase:value=>{if(active)setPhase(value);},

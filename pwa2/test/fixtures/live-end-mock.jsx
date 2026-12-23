@@ -28,10 +28,10 @@ window.fetch=(input,init)=>{
 function device(kind){
   const state={};
   return {state,async enable(){
-    media[kind]=await navigator.mediaDevices.getUserMedia({audio:kind==='audio',video:kind==='video'});state.mediaStream=media[kind];tracks.push(...media[kind].getTracks());events.push(kind+'-on');
-  },async disable(){media[kind]?.getTracks().forEach(track=>track.stop());events.push(kind+'-off');}};
+    media[kind]=await navigator.mediaDevices.getUserMedia({audio:kind==='audio',video:kind==='video'});state.mediaStream=media[kind];state.status='enabled';tracks.push(...media[kind].getTracks());events.push(kind+'-on');
+  },async disable(){media[kind]?.getTracks().forEach(track=>track.stop());state.status='disabled';events.push(kind+'-off');}};
 }
-const call={camera:device('video'),microphone:device('audio'),getOrCreate:async()=>{},join:async()=>events.push('join'),goLive:async()=>events.push('broadcast'),stopLive:async()=>events.push('stop-live'),leave:async()=>events.push('leave')};
+const call={camera:device('video'),microphone:device('audio'),getOrCreate:async()=>{for(const device of [call.camera,call.microphone])if(device.state.status===undefined)await device.enable().catch(()=>{});},join:async()=>events.push('join'),goLive:async()=>events.push('broadcast'),stopLive:async()=>events.push('stop-live'),leave:async()=>events.push('leave')};
 export class StreamVideoClient {call(){return call;} async disconnectUser(){events.push('disconnect');}}
 export function StreamVideo({children}){return children;}
 export function StreamCall({children}){return children;}

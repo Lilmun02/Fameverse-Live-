@@ -1,3 +1,4 @@
+import {checkCapturePermission} from './host-capture.mjs';
 // Explicit guest consent is required before enabling camera or microphone.
 export function createCohostGuest({data,call,userId,hostId,notify,scheduler=globalThis,onLeaseLost=()=>{}}){
   let consent=false,active=false,busy=false,timer=null,renewing=null,stopping=null;
@@ -29,6 +30,8 @@ export function createCohostGuest({data,call,userId,hostId,notify,scheduler=glob
       busy=true;
       try{
         if(signal.aborted)throw Error('Cancelled');
+        await checkCapturePermission();
+        if(signal.aborted||!consent)throw Error('Cancelled');
         await call.camera.enable();
         if(signal.aborted||!consent)throw Error('Cancelled');
         await call.microphone.enable();

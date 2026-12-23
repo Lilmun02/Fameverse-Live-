@@ -27,3 +27,13 @@ test('lazy host and viewer failures preserve a recovery route',()=>{
   assert.match(read('live-error-boundary.jsx'),/onClick=\{this.props.onExit\}/);
   assert.match(read('host-live.jsx'),/verifyCapture:assertLiveCapture/);
 });
+test('denied browser permission fails closed while prompt/unknown never guesses or requests capture',async()=>{
+  const {checkCapturePermission}=await import('../src/host-capture.mjs');
+  const states=[];
+  const browser={permissions:{query:async({name})=>{states.push(name);return {state:name==='microphone'?'denied':'granted'};}}};
+  await assert.rejects(checkCapturePermission(browser),/Microphone permission denied/);
+  assert.deepEqual(states,['camera','microphone']);
+  await checkCapturePermission({permissions:{query:async()=>({state:'prompt'})}});
+  await checkCapturePermission({permissions:{query:async()=>{throw new TypeError('unsupported')}}});
+  await checkCapturePermission({});
+});

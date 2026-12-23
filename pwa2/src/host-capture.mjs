@@ -1,3 +1,12 @@
+// A denied permission is authoritative. Unsupported or prompt status is not a
+// grant: only the SDK capture can request access. Never open a preflight stream.
+export async function checkCapturePermission(browser=globalThis.navigator){
+  for(const name of ['camera','microphone']){
+    let result;
+    try{result=await browser?.permissions?.query({name});}catch{continue;}
+    if(result?.state==='denied')throw Object.assign(Error((name==='camera'?'Camera':'Microphone')+' permission denied'),{name:'NotAllowedError'});
+  }
+}
 // Validate SDK-owned capture, not a second getUserMedia stream.
 export function hasLiveTrack(stream,kind){
   return Boolean(stream?.getTracks?.().some(track=>track.kind===kind&&track.readyState==='live'&&track.enabled));

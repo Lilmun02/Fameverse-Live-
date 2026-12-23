@@ -5,7 +5,7 @@ const user={id:'host'},profile={id:'host'},draft={title:'Hello',goal:''},room={i
 function setup(overrides={}){
   const events=[];let beat;
   const roomData={open:async()=>{events.push('open');return room;},heartbeat:async()=>events.push('heartbeat'),end:async r=>{assert.equal(r.id,room.id);events.push('end');}};
-  const call={getOrCreate:async options=>{assert.deepEqual(options.data.members,[{user_id:'host',role:'host'}]);events.push('create');},camera:{enable:async()=>events.push('camera')},microphone:{enable:async()=>events.push('mic')},join:async()=>events.push('join'),goLive:async()=>events.push('live'),stopLive:async()=>events.push('stop'),leave:async()=>events.push('leave')};
+  const call={getOrCreate:async options=>{assert.deepEqual(options.data.members,[{user_id:'host',role:'host'}]);events.push('create');},camera:{disable:async()=>{},enable:async()=>events.push('camera')},microphone:{disable:async()=>{},enable:async()=>events.push('mic')},join:async()=>events.push('join'),goLive:async()=>events.push('live'),stopLive:async()=>events.push('stop'),leave:async()=>events.push('leave')};
   const transport=createHostTransport({roomData,user,profile,draft,probeMedia:async()=>events.push('permission'),getCredentials:async()=>({userId:'host',callId:'fv_room'}),makeClient:()=>({call:()=>call,disconnectUser:async()=>events.push('disconnect')}),onJoined:()=>events.push('joined'),onEnded:()=>events.push('ended'),onError:()=>events.push('error'),scheduler:{setInterval(fn,ms){assert.equal(ms,15000);beat=fn;return 1;},clearInterval(){events.push('clear');}},...overrides});
   return {transport,events,beat:()=>beat?.()};
 }
@@ -62,4 +62,21 @@ test('authoritative ended room or changed account stops without retry',async()=>
     await transport.start();beat();await settle();await transport.stop();
     assert.deepEqual(beats,[1]);assert.ok(events.includes('error'));assert.ok(events.includes('stop'));
   }
+});
+
+test('SDK default-on initialization cannot prompt before the single explicit capture attempt',async()=>{
+  let prompts=0;
+  const states={camera:undefined,mic:undefined};
+  const camera={disable:async()=>{states.camera='disabled';},enable:async()=>{prompts++;throw Object.assign(Error('Permission dismissed'),{name:'NotAllowedError'});}};
+  const microphone={disable:async()=>{states.mic='disabled';},enable:async()=>{prompts++;}};
+  const call={camera,microphone,getOrCreate:async()=>{
+    // SDK applies default-on settings for pristine devices, swallowing errors.
+    if(states.camera===undefined)await camera.enable().catch(()=>{});
+    if(states.mic===undefined)await microphone.enable().catch(()=>{});
+  },leave:async()=>{},join:async()=>{},goLive:async()=>{}};
+  const {transport,events}=setup({makeClient:()=>({call:()=>call,disconnectUser:async()=>{}})});
+  await transport.start();
+  assert.equal(prompts,1);
+  assert.ok(events.includes('error'));
+  assert.ok(!events.includes('joined'));
 });
