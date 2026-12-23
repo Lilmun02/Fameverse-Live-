@@ -10,8 +10,8 @@
 .fv-live-gift-sheet header button{width:36px;height:36px;min-height:36px;padding:0;background:transparent;font-size:24px}
 .fv-live-gift-sheet select{width:100%;margin:6px 0 10px}
 .fv-gift-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}
-.fv-gift-grid button{display:grid;justify-items:center;gap:4px;padding:8px 4px;min-width:0;background:#2a2036;text-decoration:none;font-size:11px;overflow-wrap:anywhere}
-.fv-gift-grid button[aria-pressed=true]{outline:2px solid #bf86ff}
+.fv-gift-grid button{display:grid;justify-items:center;gap:4px;padding:8px 4px;min-width:0;background:transparent;border:0;box-shadow:none;text-decoration:none;font-size:11px;overflow-wrap:anywhere}
+.fv-gift-grid button[aria-pressed=true]{outline:2px solid #bf86ff;outline-offset:-2px}
 .fv-gift-grid button span{font-size:25px}
 .fv-gift-send{margin-top:8px}
 .fv-live-gift-playback{position:absolute;inset:20% 8px 25%;z-index:2;display:grid;grid-template-rows:auto minmax(0,1fr);place-items:center;gap:6px;pointer-events:none;color:white;text-shadow:0 1px 5px #000;font-weight:700;background:transparent;text-decoration:none;border:0;box-shadow:none}
