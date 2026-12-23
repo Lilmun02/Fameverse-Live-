@@ -29,5 +29,5 @@ test('settings, inbox and selected profiles are independent detail routes',()=>{
 test('Studio navigation keeps all four routes and highlights the active tab',()=>{
   assert.match(shell,/\['home','Home'\],\['discover','Discover'\],\['live','Live'\],\['profile','Profile'\]/);
   assert.match(shell,/className="native-nav-indicator"/);
-  assert.match(css,/button\[aria-current="page"\].*background:#dfe6d8/);
+  assert.match(css,/button\[aria-current="page"\].*background:#21192a/);
 });

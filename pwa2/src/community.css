@@ -22,9 +22,9 @@ body:has(.community-app) { padding: 0; }
 .profile-card h2 { font-size: 22px; margin: 10px 0 0; overflow-wrap: anywhere; }
 .community-link { margin-top: 12px; background: #322340; text-align: left; }
 .community-search { font-size: 13px; margin: 18px 0 6px; }
-.community-nav { position: fixed; z-index: 3; bottom: 0; left: 50%; transform: translateX(-50%); width: min(100%, 640px); display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); padding:7px 4px calc(7px + env(safe-area-inset-bottom));border-top:1px solid #d7dacf;background:#b45fff;box-sizing:border-box; }
-.community-nav button { display: grid; place-items: center; gap:2px;min-width:44px;min-height:44px;padding:4px;background:transparent;color:#000;font:700 12px Arial,sans-serif;border-radius:10px; }
-.community-nav button[aria-current="page"] { color:#000;background:#dfe6d8; }
+.community-nav { position: fixed; z-index: 3; bottom: 0; left: 50%; transform: translateX(-50%); width: min(100%, 640px); display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); padding:7px 4px calc(7px + env(safe-area-inset-bottom));border-top:1px solid #36283f;background:#100d16;box-sizing:border-box; }
+.community-nav button { display: grid; place-items: center; gap:2px;min-width:44px;min-height:44px;padding:4px;background:transparent;color:#e1d6e9;font:700 12px Arial,sans-serif;border-radius:10px; }
+.community-nav button[aria-current="page"] { color:#d7b3ff;background:#21192a; }
 .community-nav svg { width:18px;height:18px; }
 
 .native-profile-heading {display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;}
