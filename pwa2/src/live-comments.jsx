@@ -86,7 +86,7 @@ export function LiveComments({client,data,room,user,activity,receive,profileRequ
     {error&&<p role="alert">{error}</p>}
     <form onSubmit={send}>
       <input aria-label="Comment" enterKeyHint="send" placeholder="Say something…" maxLength={160} value={text} onChange={event=>setText(event.target.value)}/>
-      <button type="submit" aria-label="Send comment" disabled={submitting||!ready||!text.trim()} aria-busy={submitting}>{submitting?'Sending…':'Send'}</button>
+      <button type="submit" aria-label="Send comment" disabled={submitting||!ready||!text.trim()} aria-busy={submitting} hidden={!text.trim()&&!submitting}>{submitting?'…':<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 2 9 15"/><path d="m22 2-7 20-6-7-7-6Z"/></svg>}</button>
     </form>
   </section>;
 }
