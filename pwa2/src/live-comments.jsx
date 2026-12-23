@@ -58,7 +58,7 @@ export function LiveComments({client,data,room,user,activity,receive,profileRequ
     const current=session.current;
     if(sending.current||!text.trim())return;
     if(!current||!ready){setError('Comments are connecting. Try again.');return;}
-    sending.current=true;setError('');
+    sending.current=true;setSubmitting(true);setError('');
     try{
       const [profile,policy]=await Promise.all([data.liveCommentProfile(user.id,current.signal),data.policy(current.signal)]);
       if(current.signal.aborted)return;
