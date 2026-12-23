@@ -32,3 +32,17 @@ test('late completion cannot skip the next gift; static gifts advance once', (t)
   assert.equal(advanceGiftPlayback(queue, 'first'), queue);
   stop();
 });
+
+test('unique receipt queue never evicts IDs or discards accepted queued gifts', async () => {
+  const {acceptGiftReceipt}=await import('../src/live-gift-playback.mjs');
+  const seen=new Set();
+  const queue=[];
+  for(let i=0;i<550;i++){
+    const event={id:'receipt-'+i};
+    if(acceptGiftReceipt(seen,event))queue.push(event);
+  }
+  assert.equal(queue.length,550);
+  assert.equal(acceptGiftReceipt(seen,{id:'receipt-0'}),false);
+  assert.equal(acceptGiftReceipt(seen,{id:'receipt-549'}),false);
+  assert.equal(acceptGiftReceipt(seen,{}),false);
+});

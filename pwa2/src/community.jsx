@@ -174,7 +174,7 @@ export function CommunityApp({ client, user }) {
   function watch(room,rooms=[]){setLiveLane(liveLaneIds(rooms,user.id));setWatching(room);}
   async function resolveNext(direction,signal){const rooms=await data.rooms(signal);return adjacentLiveRoom({lane:liveLane,currentId:watching?.id,direction,activeRooms:rooms,userId:user.id});}
   const [broadcasting,setBroadcasting]=useState(null);
-  const closeHost=React.useCallback(()=>setBroadcasting(null),[]);
+  const closeHost=React.useCallback(()=>{setBroadcasting(null);setWatching(null);setLiveLane([]);setSelected(null);setTab('home');},[]);
   const closeLive=React.useCallback(()=>setWatching(null),[]);
   const openCreator = profile => setSelected(profile);
   const navigate = page => { setSelected(null); setTab(page); };

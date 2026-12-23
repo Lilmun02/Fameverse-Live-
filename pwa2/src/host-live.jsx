@@ -16,6 +16,8 @@ import {LiveHeader} from './live-header.jsx';
 import {LiveGifts} from './live-gifts.jsx';
 import {LiveActionButtons} from './live-action-buttons.jsx';
 import {useLiveKeyboard} from './use-live-keyboard.jsx';
+import EndLiveSummaryPanel from './end-live-summary.jsx';
+import {loadEndLiveSummary} from './end-live-summary-data.mjs';
 import {createLiveTransitionGate} from './live-transition-gate.mjs';
 
 function SoloCamera({stream,profile,show}){
@@ -71,17 +73,19 @@ export function HostStage({room,call,data,client,user,onEnd,ending,error}){
       <HostCohostMenu cohost={cohost} participants={participants}/>
     </div>}
     {(error||controlError||cohost.error)&&<p className="fv-host-error" role="alert">{error||controlError||cohost.error}</p>}
-    {confirm&&<div className="fv-host-confirm" role="alertdialog" aria-modal="true" aria-label="End live"><p>End this live?</p><button disabled={ending||cohost.busy} onClick={async()=>{await cohost.dispose();await onEnd();}}>{ending?'Ending…':'End Live'}</button><button disabled={ending} onClick={()=>setConfirm(false)}>Cancel</button></div>}
+    {confirm&&<div className="fv-host-confirm" role="alertdialog" aria-modal="true" aria-label="End live"><p>End this live?</p><button disabled={ending||cohost.busy||flipping} onClick={async()=>{if(lock.current)return;await cohost.dispose();await onEnd(count);}}>{ending?'Ending…':'End Live'}</button><button disabled={ending} onClick={()=>setConfirm(false)}>Cancel</button></div>}
   </div>;
 }
 
 export function HostLive({data,client,user,draft,profile,onExit}){
   const [state,setState]=useState({loading:true}),[ending,setEnding]=useState(false),[error,setError]=useState('');
   const [phase,setPhase]=useState('permission');
-  const transport=useRef(null);
+  const transport=useRef(null),viewerCount=useRef(null);
+  const [summary,setSummary]=useState(null),[summarizing,setSummarizing]=useState(false);
   const gate=useRef(null);if(!gate.current)gate.current=createLiveTransitionGate();
   useEffect(()=>{
-    let active=true;
+    let active=true,session=null;
+    const summaryController=new AbortController();
     setState({loading:true});setError('');setPhase('permission');
     const t=createHostTransport({
       user,draft,profile,roomData:createHostRoomData({client,userId:user.id,policy:data.policy}),
@@ -93,15 +97,23 @@ export function HostLive({data,client,user,draft,profile,onExit}){
       onPhase:value=>{if(active)setPhase(value);},
       getCredentials:(roomId,signal)=>issueStreamCredentials({client,userId:user.id,roomId,role:'host',signal}),
       makeClient:credentials=>new StreamVideoClient({apiKey:credentials.apiKey,user:{id:credentials.userId,name:profile.name,image:profile.avatar||undefined},token:credentials.token}),
-      onJoined:value=>{if(active)setState(value);},
+      onJoined:value=>{if(active){session={room:value.room,startedAt:Date.now()};setState(value);}},
       onError:(_error,failedPhase)=>{if(active){setError(failedPhase?startupFailure(failedPhase):'Live connection or cleanup failed. Retry ending the live.');setState(s=>({...s,loading:false}));}},
-      onEnded:()=>{if(active)onExit();}
+      onEnded:()=>{
+        if(!active)return;
+        if(!session){onExit();return;}
+        setState({loading:false});setSummarizing(true);
+        const endedAt=Date.now();
+        void loadEndLiveSummary({client,data,userId:user.id,room:session.room,startedAt:session.startedAt,endedAt,viewerCount:viewerCount.current,signal:summaryController.signal}).then(value=>{if(active){setSummary(value);setSummarizing(false);}});
+      }
     });
     transport.current=t;
     const release=gate.current.enter({start:()=>t.start(),stop:()=>t.stop(),onBlocked:()=>{if(active){setError('Previous live cleanup was not confirmed. Return to setup before trying again.');setState({loading:false});}}});
-    return ()=>{active=false;if(transport.current===t)transport.current=null;void release().catch(()=>{});};
+    return ()=>{active=false;summaryController.abort();if(transport.current===t)transport.current=null;void release().catch(()=>{});};
   },[client,user.id,data,draft,profile,onExit]);
-  async function end(){if(ending)return;const current=transport.current;if(!current){onExit();return;}setEnding(true);try{await current.stop();}catch{setEnding(false);}}
+  async function end(count){if(ending)return;viewerCount.current=Number.isSafeInteger(count)&&count>=0?count:null;const current=transport.current;if(!current){onExit();return;}setEnding(true);try{await current.stop();}catch{setEnding(false);}}
+  if(summary)return <EndLiveSummaryPanel summary={summary} onDone={onExit}/>;
+  if(summarizing)return <p role="status">Preparing session summary…</p>;
   if(!state.call)return <div className="fv-live-canvas"><div className="fv-live-wait">{state.loading?<p role="status">{startupLabels[phase]||'Starting live…'}</p>:<p role="alert">{error}</p>}<button onClick={end} disabled={ending}>{ending?'Ending…':'Back'}</button></div></div>;
   return <StreamVideo client={state.client}><StreamCall call={state.call}><HostStage room={state.room} data={data} client={client} user={user} call={state.call} ending={ending} error={error} onEnd={end}/></StreamCall></StreamVideo>;
 }

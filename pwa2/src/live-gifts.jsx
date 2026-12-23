@@ -1,6 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {createLiveGiftData,giftRecipients,summarizeSupporters} from './live-gifts-data.mjs';
-import {advanceGiftPlayback,watchGiftPlayback} from './live-gift-playback.mjs';
+import {acceptGiftReceipt,advanceGiftPlayback,watchGiftPlayback} from './live-gift-playback.mjs';
 import './live-gifts.css';
 import {isCeoAccount} from './ceo-accounts.mjs';
 
@@ -21,9 +21,8 @@ export function LiveGifts({client,data,room,user,participants,activeId,activity,
   const name=id=>id===user.id?'My live · QA preview':id===room.host.id?room.host.name:participants.find(p=>p.userId===id)?.name||'Co-host';
   const gift=catalog?.find(g=>g.id===(selected||open==='rose'&&'rose'));
   function enqueue(event){
-    if(!event?.id||seen.current.has(event.id))return;
-    seen.current.add(event.id);if(seen.current.size>500)seen.current.delete(seen.current.values().next().value);
-    setQueue(q=>q.length>=30?q:[...q,event]);
+    if(!acceptGiftReceipt(seen.current,event))return;
+    setQueue(q=>[...q,event]);
   }
   useEffect(()=>{
     const c=new AbortController();generation.current=c;seen.current.clear();hostBaseline.current=false;setQueue([]);setSupporters([]);setCatalog(null);setBalance(null);setError('');
@@ -95,7 +94,7 @@ export function LiveGifts({client,data,room,user,participants,activeId,activity,
   const advance=()=>setQueue(q=>advanceGiftPlayback(q,current?.id));
   return <>
     {host&&supporters.length>0&&<div className="fv-live-supporters" aria-label="Top supporters">{supporters.map(p=><div key={p.id} title={(p.name||'Supporter')+' · '+p.coins+' coins'}>{p.avatar?<img src={p.avatar} alt={p.name||'Supporter'}/>:<span>{(p.name||'S')[0]}</span>}</div>)}</div>}
-    {current&&<div className="fv-live-gift-playback" role="status" key={current.id}><div>{current.sender} sent {current.gift.label}{current.quantity>1?' ×'+current.quantity:''}</div>{current.gift.video?<video ref={video} src={current.gift.video} autoPlay playsInline onEnded={advance} onError={advance}/>:<span className="fv-gift-symbol">{current.gift.symbol}</span>}</div>}
+    {current&&<div className="fv-live-gift-playback" role="status" key={current.id}><div>{current.sender} sent {current.gift.label}{current.quantity>1?' ×'+current.quantity:''}</div>{current.gift.video?<video ref={video} src={current.gift.video} autoPlay playsInline onEnded={advance} onError={advance}/>:<span className="fv-gift-symbol" data-compact={!current.gift.cinematic&&current.gift.cost<100}>{current.gift.symbol}</span>}</div>}
     {open&&<section className="fv-live-gift-sheet" role="dialog" aria-label="Gifts">
       <header><strong>{open==='rose'?'Rose':'Gifts'}</strong><button type="button" aria-label="Close gifts" disabled={busy} onClick={()=>setOpen(null)}>×</button></header>
       <p>Fame Coins: {balance===null?'Unavailable':balance.toLocaleString()}</p>

@@ -1,8 +1,8 @@
 // Native broadcaster lifecycle, dependency-injected for isolated regression tests.
 export function createHostTransport({roomData,getCredentials,makeClient,user,draft,profile,probeMedia,verifyCapture=()=>{},onPhase=()=>{},onJoined,onError,onEnded,scheduler=globalThis}){
-  let room=null,client=null,call=null,live=false,attemptedLive=false,timer=null,started=null,stopping=null,cancelled=false,heartbeat=null;
+  let room=null,client=null,call=null,live=false,attemptedLive=false,timer=null,started=null,stopping=null,cancelled=false,heartbeat=null,ended=false;
   const controller=new AbortController();
-  let phase='permission',heartbeatFailures=0;
+  let phase='permission',heartbeatFailures=0,cameraReleased=false,micReleased=false;
   const progress=value=>{phase=value;onPhase(value);};
   const assertActive=()=>{if(cancelled)throw Error('Broadcast cancelled');};
   async function release(){
@@ -10,11 +10,14 @@ export function createHostTransport({roomData,getCredentials,makeClient,user,dra
     if(heartbeat)await heartbeat.catch(()=>{});
     let failure=null;
     if(call){
-      if(attemptedLive)try{await call.stopLive();}catch(error){failure=error;}
-      try{await call.leave();}catch(error){failure??=error;}
-      call=null;
+      if(attemptedLive)try{await call.stopLive();attemptedLive=false;}catch(error){failure=error;}
+      if(!cameraReleased)try{await call.camera.disable?.();cameraReleased=true;}catch(error){failure??=error;}
+      if(!micReleased)try{await call.microphone.disable?.();micReleased=true;}catch(error){failure??=error;}
+      // Retain handles until each release step is confirmed so a retry never
+      // reports completion from discarded state or repeats successful shutdown.
+      if(!attemptedLive&&cameraReleased&&micReleased)try{await call.leave();call=null;}catch(error){failure??=error;}
     }
-    if(client){try{await client.disconnectUser();}catch(error){failure??=error;}client=null;}
+    if(client&&!call){try{await client.disconnectUser();client=null;}catch(error){failure??=error;}}
     if(room){
       try{await roomData.end(room,new AbortController().signal);room=null;}catch(error){failure??=error;}
     }
@@ -61,11 +64,12 @@ export function createHostTransport({roomData,getCredentials,makeClient,user,dra
     },
     stop(){
       if(stopping)return stopping;
+      if(ended)return Promise.resolve();
       cancelled=true;controller.abort();
       stopping=(async()=>{
         await started;
         await release();
-        onEnded();
+        ended=true;onEnded();
       })().catch(error=>{onError(error);throw error;}).finally(()=>{stopping=null;});
       return stopping;
     }

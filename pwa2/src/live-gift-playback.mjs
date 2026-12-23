@@ -1,3 +1,11 @@
+// A receipt is presented at most once during the room session. The caller
+// clears this set only when the room/account changes, not when media ends.
+export function acceptGiftReceipt(seen,event) {
+  if(typeof event?.id!=='string'||!event.id||seen.has(event.id))return false;
+  seen.add(event.id);
+  return true;
+}
+
 export function advanceGiftPlayback(queue, id) {
   return id && queue[0]?.id === id ? queue.slice(1) : queue;
 }
