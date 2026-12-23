@@ -1,5 +1,5 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {createLiveGiftData,giftRecipients,summarizeSupporters} from './live-gifts-data.mjs';
+import {createLiveGiftData,giftRecipients,summarizeSupporters,staffGiftSpendable} from './live-gifts-data.mjs';
 import {acceptGiftReceipt,advanceGiftPlayback,watchGiftPlayback} from './live-gift-playback.mjs';
 import './live-gifts.css';
 import {MAX_GIFT_QUANTITY,giftQuantity,giftTotal} from './live-gift-quantity.mjs';
@@ -18,7 +18,7 @@ export function LiveGifts({client,data,room,user,participants,activeId,activity,
   const canSend=isCeoAccount(user.id);
   const allowed=canSend?giftRecipients(room,user,activeId,participants):[];
   const recipient=allowed.includes(target)?target:allowed[0];
-  const spendable=recipient===user.id?promo:balance;
+  const spendable=staffGiftSpendable(promo);
   const name=id=>id===user.id?'My live · QA preview':id===room.host.id?room.host.name:participants.find(p=>p.userId===id)?.name||'Co-host';
   const gift=catalog?.find(g=>g.id===(selected||open==='rose'&&'rose'));
   const amount=giftQuantity(quantity),total=giftTotal(gift?.cost,amount);
@@ -65,7 +65,7 @@ export function LiveGifts({client,data,room,user,participants,activeId,activity,
     if(!open)return;
     setQuantity('1');setSelected(open==='rose'?'rose':null);setCategory('All');setError('');setTarget(null);
     const c=generation.current;if(!c)return;
-    setPromo(null);if(host&&canSend)repo.current?.promoBalance(c.signal).then(n=>{if(!c.signal.aborted)setPromo(n);},()=>{if(!c.signal.aborted)setPromo(null);});
+    setPromo(null);if(canSend)repo.current?.promoBalance(c.signal).then(n=>{if(!c.signal.aborted)setPromo(n);},()=>{if(!c.signal.aborted)setPromo(null);});
     repo.current?.balance(c.signal).then(n=>{if(!c.signal.aborted)setBalance(n);},()=>{if(!c.signal.aborted)setBalance(null);});
   },[open]);
   async function send(){
@@ -76,7 +76,7 @@ export function LiveGifts({client,data,room,user,participants,activeId,activity,
     try{
       const result=await repo.current.send({gift,recipient,allowed,quantity:amount,signal:c.signal});
       if(c.signal.aborted)return;
-      setBalance(result.balance);if(recipient===user.id)setPromo(null);const profile=await data.profile(user.id,c.signal).catch(()=>null);
+      setBalance(result.balance);setPromo(null);const profile=await data.profile(user.id,c.signal).catch(()=>null);
       if(c.signal.aborted)return;
       const id=crypto.randomUUID(),sender=profile?.name||'Viewer';
       enqueue({id,gift,sender,quantity:amount});
@@ -101,7 +101,7 @@ export function LiveGifts({client,data,room,user,participants,activeId,activity,
       <header><strong>{open==='rose'?'Rose':'Gifts'}</strong><button type="button" aria-label="Close gifts" disabled={busy} onClick={()=>setOpen(null)}>×</button></header>
       <p>Fame Coins: {balance===null?'Unavailable':balance.toLocaleString()}</p>
       {!canSend?<p>Gift sending is available to CEO test accounts only.</p>:allowed.length===0?<p>No eligible recipient in this room.</p>:<label>Send to <select value={recipient||''} disabled={busy} onChange={e=>setTarget(e.target.value)}>{allowed.map(id=><option value={id} key={id}>{name(id)}</option>)}</select></label>}
-      {recipient===user.id&&<p>CEO gift test · promotional coins only. No creator earnings.<br/>Test coins: {promo===null?'Unavailable':promo.toLocaleString()}</p>}
+      {canSend&&<p>CEO gift test · promotional coins only. No creator earnings.<br/>Test coins available: {promo===null?'Unavailable':promo.toLocaleString()}</p>}
       {open==='all'&&catalog&&<div className="fv-gift-tabs" aria-label="Gift categories">{categories.map(c=><button key={c} type="button" aria-pressed={category===c} onClick={()=>{setCategory(c);setSelected(null);setQuantity('1');}}>{c==='All'?c:c.charAt(0).toUpperCase()+c.slice(1)}</button>)}</div>}
       {catalog===null?<p>{error||'Loading gifts…'}</p>:<div className="fv-gift-grid">{visible.map(g=><button type="button" key={g.id} disabled={busy} aria-pressed={gift?.id===g.id} onClick={()=>{setSelected(g.id);setQuantity('1');}}><GiftThumbnail gift={g}/><b>{g.label}</b><small>{g.cost.toLocaleString()} coins</small></button>)}</div>}
       {error&&<p role="alert">{error}</p>}
