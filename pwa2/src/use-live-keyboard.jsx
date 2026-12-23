@@ -6,13 +6,16 @@ export function useLiveKeyboard(){
   useEffect(()=>{
     const element=stage.current,viewport=window.visualViewport;
     if(!element||!viewport)return;
-    let frame=0;
+    let frame=0,covered=0;
     const update=()=>{
       cancelAnimationFrame(frame);
       frame=requestAnimationFrame(()=>{
         const focused=document.activeElement;
         const editing=Boolean(focused?.matches('.fv-live-chat input')&&element.contains(focused));
-        const offset=liveKeyboardOffset(element.getBoundingClientRect().bottom,viewport.offsetTop,viewport.height,editing);
+        // Keep a measured keyboard offset until the visual viewport actually recovers.
+        // Pointer/focus transfer can blur the composer before the keyboard closes.
+        const offset=liveKeyboardOffset(element.getBoundingClientRect().bottom,viewport.offsetTop,viewport.height,editing||covered>0);
+        covered=offset;
         element.style.setProperty('--fv-live-keyboard-offset',`${offset}px`);
       });
     };

@@ -43,6 +43,15 @@ export function LiveComments({client,data,room,user,activity,receive,profileRequ
   useEffect(()=>{if(profileRequest?.id)void openMini(profileRequest.id);},[profileRequest]);
   function trackScroll(event){const node=event.currentTarget;atBottom.current=node.scrollHeight-node.scrollTop-node.clientHeight<=24;}
   useLayoutEffect(()=>{if(list.current&&atBottom.current)list.current.scrollTop=list.current.scrollHeight;},[messages]);
+  useLayoutEffect(()=>{
+    const node=list.current;
+    if(!node||typeof ResizeObserver==='undefined')return;
+    // The keyboard can shrink the comment log even when no new message arrives.
+    // Keep the latest comment pinned only if the reader was already at the bottom.
+    const observer=new ResizeObserver(()=>{if(atBottom.current)node.scrollTop=node.scrollHeight;});
+    observer.observe(node);
+    return ()=>observer.disconnect();
+  },[]);
   async function send(event){
     event.preventDefault();
     const current=session.current;

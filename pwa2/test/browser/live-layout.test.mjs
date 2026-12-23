@@ -139,6 +139,13 @@ test('isolated mobile Live components preserve responsive header, stage and call
     const keyboardMenu=await page.getByLabel('Live controls').boundingBox();
     assert.ok(keyboardMenu.y+keyboardMenu.height<=500,'F menu is above the simulated keyboard');
     if(view==='viewer')await page.screenshot({path:output+'/simulated-keyboard-occlusion.png'});
+    // Blurring the input does not instantly dismiss a mobile keyboard.
+    // The controls must not jump under it while the visual viewport is still covered.
+    await page.getByLabel('Comment',{exact:true}).blur();
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+    assert.equal(await page.locator('.fv-live-canvas').evaluate(el=>el.style.getPropertyValue('--fv-live-keyboard-offset')),'344px','blur must keep the controls above the still-open keyboard');
+    const blurredMenu=await page.getByLabel('Live controls').boundingBox();
+    assert.ok(blurredMenu.y+blurredMenu.height<=500,'blurred F menu stays accessible');
     await page.evaluate(()=>{
       delete window.visualViewport.height;delete window.visualViewport.offsetTop;
       window.visualViewport.dispatchEvent(new Event('resize'));
@@ -178,10 +185,38 @@ test('isolated mobile Live components preserve responsive header, stage and call
   await page.evaluate(()=>window.fixtureEmitComment({id:'history-older',userId:'guest',text:'New comment while reading older history'}));
   await page.getByText('New comment while reading older history').waitFor();
   assert.ok(await history.evaluate(el=>el.scrollTop<=1),'new comments do not interrupt reading older history');
+  await page.getByLabel('Comment',{exact:true}).focus();
+  await page.evaluate(()=>{
+    Object.defineProperty(window.visualViewport,'height',{configurable:true,value:300});
+    Object.defineProperty(window.visualViewport,'offsetTop',{configurable:true,value:0});
+    window.visualViewport.dispatchEvent(new Event('resize'));
+  });
+  await page.waitForFunction(()=>document.querySelector('.fv-live-canvas').style.getPropertyValue('--fv-live-keyboard-offset')==='544px');
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  assert.ok(await history.evaluate(el=>el.scrollTop<=1),'keyboard resize does not interrupt reading older history');
+  await page.evaluate(()=>{
+    delete window.visualViewport.height;delete window.visualViewport.offsetTop;
+    window.visualViewport.dispatchEvent(new Event('resize'));
+  });
+  await page.waitForFunction(()=>document.querySelector('.fv-live-canvas').style.getPropertyValue('--fv-live-keyboard-offset')==='0px');
   await history.evaluate(el=>{el.scrollTop=el.scrollHeight;el.dispatchEvent(new Event('scroll'));});
   await page.evaluate(()=>window.fixtureEmitComment({id:'history-bottom',userId:'guest',text:'New comment at the bottom'}));
   await page.getByText('New comment at the bottom').waitFor();
   assert.ok(await history.evaluate(el=>el.scrollHeight-el.clientHeight-el.scrollTop<=1),'new comments stay in view when already at the bottom');
+  // A keyboard can shrink the scrollable log without adding any new message.
+  await page.getByLabel('Comment',{exact:true}).focus();
+  await page.evaluate(()=>{
+    Object.defineProperty(window.visualViewport,'height',{configurable:true,value:300});
+    Object.defineProperty(window.visualViewport,'offsetTop',{configurable:true,value:0});
+    window.visualViewport.dispatchEvent(new Event('resize'));
+  });
+  await page.waitForFunction(()=>document.querySelector('.fv-live-canvas').style.getPropertyValue('--fv-live-keyboard-offset')==='544px');
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  assert.ok(await history.evaluate(el=>el.scrollHeight-el.clientHeight-el.scrollTop<=1),'keyboard resize keeps newest comments visible at the bottom');
+  await page.evaluate(()=>{
+    delete window.visualViewport.height;delete window.visualViewport.offsetTop;
+    window.visualViewport.dispatchEvent(new Event('resize'));
+  });
   await page.goto(`${origin}${fixturePath}?view=viewer&chat=connecting`);
   const pendingInput=page.getByLabel('Comment',{exact:true});
   await pendingInput.fill('Keep this unsent');
