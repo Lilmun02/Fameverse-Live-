@@ -18,7 +18,7 @@ export function LiveComments({client,data,room,user,activity,receive,profileRequ
     try{
       const profile=await data.liveMiniProfile(id,request.signal);
       if(!request.signal.aborted&&miniRequest.current===request)setMini({id,profile});
-    }catch{if(!request.signal.aborted)setMini({id,error:'Profile could not load.'});}
+    }catch{if(!request.signal.aborted&&miniRequest.current===request)setMini({id,error:'Profile could not load.'});}
   }
   async function followFromMiniProfile(){
     const request=miniRequest.current,profile=mini?.profile;
