@@ -39,6 +39,10 @@ test('both shortcuts use animations only; custom quantity, media and permissions
     assert.ok(await send.isDisabled());
     await quantity.fill('0');assert.ok(await send.isDisabled());
     await quantity.fill('8');assert.ok(await send.isEnabled());
+    // The alternate shortcut must not reset an open tray's selection or amount.
+    await page.getByRole('button',{name:entry==='Rose'?'Gifts':'Rose',exact:true}).evaluate(button=>button.click());
+    assert.equal(await quantity.inputValue(),'8');
+    assert.ok(await send.isEnabled());
     await page.evaluate(()=>{
       Object.defineProperty(window.visualViewport,'height',{configurable:true,value:300});
       window.visualViewport.dispatchEvent(new Event('resize'));
