@@ -5,33 +5,48 @@ import './live-gifts.css';
 import {MAX_GIFT_QUANTITY,giftQuantity,giftTotal} from './live-gift-quantity.mjs';
 import {isCeoAccount} from './ceo-accounts.mjs';
 
-function GiftThumbnail({gift}){
+function GiftThumbnail({gift,onFailure}){
   const [failed,setFailed]=useState(false);
-  if(gift.cinematic)return gift.video&&!failed?<video src={gift.video+'#t=0.1'} preload="metadata" muted playsInline onError={()=>setFailed(true)}/>:<span className="fv-gift-preview-unavailable">Preview unavailable</span>;
+  if(gift.cinematic)return gift.video&&!failed?<video src={gift.video+'#t=0.1'} preload="metadata" muted playsInline onError={()=>{setFailed(true);onFailure(gift.id);}}/>:<span className="fv-gift-preview-unavailable">Preview unavailable</span>;
   return null;
 }
 export function LiveGifts({client,data,room,user,participants,activeId,activity,receive,open,setOpen}){
   const [catalog,setCatalog]=useState(null),[balance,setBalance]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[selected,setSelected]=useState(null),[target,setTarget]=useState(null),[supporters,setSupporters]=useState([]),[queue,setQueue]=useState([]);
   const repo=useRef(null),generation=useRef(null),pending=useRef(false),seen=useRef(new Set()),hostBaseline=useRef(false);
   const [category,setCategory]=useState('All'),[promo,setPromo]=useState(null),[quantity,setQuantity]=useState('1');
+  const [failedMedia,setFailedMedia]=useState(new Set());
+  const [catalogFailed,setCatalogFailed]=useState(false),[revision,setRevision]=useState(0);
   const host=user.id===room.host.id;
   const canSend=isCeoAccount(user.id);
   const allowed=canSend?giftRecipients(room,user,activeId,participants):[];
   const recipient=allowed.includes(target)?target:allowed[0];
   const spendable=recipient===user.id?promo:balance;
   const name=id=>id===user.id?'My live · QA preview':id===room.host.id?room.host.name:participants.find(p=>p.userId===id)?.name||'Co-host';
-  const gift=catalog?.find(g=>g.id===(selected||open==='rose'&&'rose'));
+  // A static rose must never bypass the same filter as the full tray.
+  const quickRose=open==='rose'&&catalog?.find(g=>g.id==='rose');
+  const categories=['All',...new Set((catalog||[]).map(g=>g.category))];
+  const visible=quickRose?[quickRose]:(catalog||[]).filter(g=>category==='All'||g.category===category);
+  const gift=visible.find(g=>g.id===(quickRose?.id||selected)&&!failedMedia.has(g.id));
+  function mediaFailed(id){
+    setFailedMedia(previous=>new Set(previous).add(id));
+    setSelected(previous=>previous===id?null:previous);
+  }
   const amount=giftQuantity(quantity),total=giftTotal(gift?.cost,amount);
   function enqueue(event){
     if(!acceptGiftReceipt(seen.current,event))return;
     setQueue(q=>[...q,event]);
   }
   useEffect(()=>{
-    const c=new AbortController();generation.current=c;seen.current.clear();hostBaseline.current=false;setQueue([]);setSupporters([]);setCatalog(null);setBalance(null);setError('');
+    const c=new AbortController();generation.current=c;seen.current.clear();hostBaseline.current=false;setQueue([]);setSupporters([]);setCatalog(null);setCatalogFailed(false);setBalance(null);setError('');
     repo.current=createLiveGiftData({client,userId:user.id,room,policy:data.policy});
     const service=repo.current;
     let catalogCache=null,pollBusy=false;
-    service.catalog(c.signal).then(items=>{if(!c.signal.aborted){catalogCache=items;setCatalog(items);}},()=>{if(!c.signal.aborted)setError('Gift catalog unavailable.');});
+    service.catalog(c.signal).then(items=>{
+      if(c.signal.aborted)return;
+      catalogCache=giftTrayMediaCatalog(items);
+      setCatalog(catalogCache);
+      void refresh();
+    },()=>{if(!c.signal.aborted)setCatalogFailed(true);});
     const refresh=async()=>{
       if(!host||pollBusy||!catalogCache)return;pollBusy=true;
       try{
@@ -49,9 +64,9 @@ export function LiveGifts({client,data,room,user,participants,activeId,activity,
         hostBaseline.current=true;
       }catch{}finally{pollBusy=false;}
     };
-    void refresh();const timer=host?setInterval(refresh,3000):null;
+    const timer=host?setInterval(refresh,3000):null;
     return()=>{c.abort();clearInterval(timer);repo.current=null;receive.current=null;};
-  },[client,data,room.id,user.id,host]);
+  },[client,data,room.id,user.id,host,revision]);
   // Native broadcast is a presentation signal only. Host uses verified receipts instead.
   useEffect(()=>{
     receive.current=payload=>{
@@ -62,12 +77,13 @@ export function LiveGifts({client,data,room,user,participants,activeId,activity,
     return()=>{receive.current=null;};
   },[catalog,participants,host,user.id,receive]);
   useEffect(()=>{
+    setQuantity('1');setSelected(null);setCategory('All');setError('');setTarget(null);
+    setFailedMedia(new Set());
     if(!open)return;
-    setQuantity('1');setSelected(open==='rose'?'rose':null);setCategory('All');setError('');setTarget(null);
     const c=generation.current;if(!c)return;
     setPromo(null);if(host&&canSend)repo.current?.promoBalance(c.signal).then(n=>{if(!c.signal.aborted)setPromo(n);},()=>{if(!c.signal.aborted)setPromo(null);});
     repo.current?.balance(c.signal).then(n=>{if(!c.signal.aborted)setBalance(n);},()=>{if(!c.signal.aborted)setBalance(null);});
-  },[open]);
+  },[open,revision]);
   async function send(){
     if(pending.current||!gift||!recipient||spendable===null||total===null||spendable<total)return;
     if(!activity.current?.ready){setError('Live gifts are connecting. Try again.');return;}
@@ -85,9 +101,6 @@ export function LiveGifts({client,data,room,user,participants,activeId,activity,
     }catch{if(!c.signal.aborted){setError('Gift not confirmed. Check your wallet before retrying.');setBalance(null);}}
     finally{pending.current=false;if(!c.signal.aborted)setBusy(false);}
   }
-  const media=giftTrayMediaCatalog(catalog);
-  const categories=['All',...new Set(media.map(g=>g.category))];
-  const visible=open==='rose'?(catalog||[]).filter(g=>g.id==='rose'):media.filter(g=>category==='All'||g.category===category);
   const current=queue[0];
   const video=useRef(null);
   useEffect(()=>{
@@ -99,13 +112,14 @@ export function LiveGifts({client,data,room,user,participants,activeId,activity,
     {host&&supporters.length>0&&<div className="fv-live-supporters" aria-label="Top supporters">{supporters.map(p=><div key={p.id} title={(p.name||'Supporter')+' · '+p.coins+' coins'}>{p.avatar?<img src={p.avatar} alt={p.name||'Supporter'}/>:<span>{(p.name||'S')[0]}</span>}</div>)}</div>}
     {current&&<div className="fv-live-gift-playback" role="status" key={current.id}><div>{current.sender} sent {current.gift.label}{current.quantity>1?' ×'+current.quantity:''}</div>{current.gift.video?<video ref={video} src={current.gift.video} autoPlay playsInline onEnded={advance} onError={advance}/>:null}</div>}
     {open&&<section className="fv-live-gift-sheet" role="dialog" aria-label="Gifts">
-      <header><strong>{open==='rose'?'Rose':'Gifts'}</strong><button type="button" aria-label="Close gifts" disabled={busy} onClick={()=>setOpen(null)}>×</button></header>
+      <header><strong>{quickRose?quickRose.label:'Gifts'}</strong><button type="button" aria-label="Close gifts" disabled={busy} onClick={()=>setOpen(null)}>×</button></header>
       <div className="fv-gift-scroll" aria-label="Gift selection">
       <p>Fame Coins: {balance===null?'Unavailable':balance.toLocaleString()}</p>
       {!canSend?<p>Gift sending is available to CEO test accounts only.</p>:allowed.length===0?<p>No eligible recipient in this room.</p>:<label>Send to <select value={recipient||''} disabled={busy} onChange={e=>setTarget(e.target.value)}>{allowed.map(id=><option value={id} key={id}>{name(id)}</option>)}</select></label>}
       {recipient===user.id&&<p>CEO gift test · promotional coins only. No creator earnings.<br/>Test coins: {promo===null?'Unavailable':promo.toLocaleString()}</p>}
-      {open==='all'&&catalog&&<div className="fv-gift-tabs" aria-label="Gift categories">{categories.map(c=><button key={c} type="button" aria-pressed={category===c} onClick={()=>{setCategory(c);setSelected(null);setQuantity('1');}}>{c==='All'?c:c.charAt(0).toUpperCase()+c.slice(1)}</button>)}</div>}
-      {catalog===null?<p role="status">{error?'Gift catalog unavailable.':'Loading gifts…'}</p>:<div className="fv-gift-grid">{visible.length===0&&<p role="status">No registered gifts in this category.</p>}{visible.map(g=><button type="button" key={g.id} disabled={busy} aria-pressed={gift?.id===g.id} onClick={()=>{setSelected(g.id);setQuantity('1');}}><GiftThumbnail gift={g}/><b>{g.label}</b><small>{g.cost.toLocaleString()} coins</small></button>)}</div>}
+      {!quickRose&&catalog&&categories.length>1&&<div className="fv-gift-tabs" aria-label="Gift categories">{categories.map(c=><button key={c} type="button" disabled={busy} aria-pressed={category===c} onClick={()=>{setCategory(c);setSelected(null);setQuantity('1');}}>{c==='All'?c:c.charAt(0).toUpperCase()+c.slice(1)}</button>)}</div>}
+      {catalogFailed?<button type="button" onClick={()=>setRevision(n=>n+1)}>Retry loading gifts</button>:
+        catalog===null?<p role="status">Loading gifts…</p>:<div className="fv-gift-grid">{visible.length===0&&<p role="status">No registered gifts in this category.</p>}{visible.map(g=><button type="button" key={g.id} disabled={busy||failedMedia.has(g.id)} aria-pressed={gift?.id===g.id} onClick={()=>{setSelected(g.id);setQuantity('1');}}><GiftThumbnail gift={g} onFailure={mediaFailed}/><b>{g.label}</b><small>{g.cost.toLocaleString()} coins</small></button>)}</div>}
       </div>
       {(error||canSend&&gift)&&<footer className="fv-gift-footer">
       {error&&<p role="alert">{error}</p>}

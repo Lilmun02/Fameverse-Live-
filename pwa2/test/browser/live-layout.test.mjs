@@ -4,6 +4,7 @@ import {createRequire} from 'node:module';
 import {mkdir} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {createServer} from 'vite';
+import {execFileSync} from 'node:child_process';
 
 const require=createRequire(import.meta.url);
 const {chromium}=require('playwright');
@@ -24,12 +25,16 @@ test('isolated mobile Live components preserve responsive header, stage and call
   t.after(()=>browser.close());
   const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,permissions:['camera'],serviceWorkers:'block'});
   await context.route('https://**/*',route=>route.abort());
+  // Decode a local test clip. No remote catalog, camera or wallet service.
+  const clip=execFileSync('ffmpeg',['-loglevel','error','-f','lavfi','-i','testsrc2=size=64x64:rate=12','-t','1','-c:v','libvpx','-f','webm','pipe:1']);
+  await context.route('https://fixture.invalid/orbit.webm',route=>route.fulfill({contentType:'video/webm',body:clip}));
   const page=await context.newPage();
   const open=async view=>{await page.goto(`${origin}${fixturePath}?view=${view}`);await page.locator(view==='setup'?'.fv-live-setup':'.fv-live-header').waitFor();};
   await open('viewer&ordinary=1');
   await page.getByRole('button',{name:'Rose',exact:true}).click();
   await page.getByText('Gift sending is available to CEO test accounts only.').waitFor();
-  assert.equal(await page.getByRole('button',{name:/^(Send|Test) Rose/}).count(),0);
+  assert.equal(await page.getByRole('dialog',{name:'Gifts'}).getByText('Rose',{exact:true}).count(),0);
+  assert.equal(await page.locator('.fv-gift-send').count(),0);
   assert.deepEqual(await page.evaluate(()=>window.fixtureGiftCalls),[]);
   await open('setup');
   assert.equal(await page.getByRole('button',{name:'Preview camera'}).count(),0);
@@ -89,9 +94,12 @@ test('isolated mobile Live components preserve responsive header, stage and call
         if(view==='host'){
           await page.getByRole('button',{name:'Rose',exact:true}).click();
           await page.getByText(/CEO gift test · promotional coins only/).waitFor();
-          await page.getByRole('button',{name:'Test Rose · 1 coins'}).click();
+          assert.equal(await page.locator('.fv-gift-send').count(),0,'no silent substitute for a static Rose');
+          await page.getByRole('button',{name:/Orbit/}).click();
+          await page.getByLabel('Gift quantity').fill('8');
+          await page.getByRole('button',{name:'Test Orbit · 40 coins'}).click();
           await page.getByRole('dialog',{name:'Gifts'}).waitFor({state:'detached'});
-          assert.deepEqual(await page.evaluate(()=>window.fixtureGiftCalls),[{p_room_id:'fixture-room',p_gift_id:'rose',p_quantity:1,p_recipient_user_id:'7380401f-ee3a-4d06-a2e9-5248c56c9d6c'}]);
+          assert.deepEqual(await page.evaluate(()=>window.fixtureGiftCalls),[{p_room_id:'fixture-room',p_gift_id:'fixture-orbit',p_quantity:8,p_recipient_user_id:'7380401f-ee3a-4d06-a2e9-5248c56c9d6c'}]);
           assert.equal(await page.evaluate(()=>window.fixtureSent.some(e=>e.event==='gift'&&e.payload.qaHostPreview===true)),true);
           await page.getByLabel('Live controls').click();
           assert.equal(await page.getByRole('button',{name:'Flip camera'}).count(),1);
@@ -103,10 +111,13 @@ test('isolated mobile Live components preserve responsive header, stage and call
         }
         if(view==='viewer'){
           await page.getByRole('button',{name:'Rose',exact:true}).click();
-          const send=page.getByRole('button',{name:'Send Rose · 1 coins'});
+          await page.getByRole('button',{name:/Orbit/}).click();
+          const send=page.getByRole('button',{name:'Send Orbit · 5 coins'});
           await send.click();
-          assert.deepEqual(await page.evaluate(()=>window.fixtureGiftCalls),[{p_room_id:'fixture-room',p_gift_id:'rose',p_quantity:1}]);
+          assert.deepEqual(await page.evaluate(()=>window.fixtureGiftCalls),[{p_room_id:'fixture-room',p_gift_id:'fixture-orbit',p_quantity:1}]);
           await page.getByRole('dialog',{name:'Gifts'}).waitFor({state:'detached'});
+          await page.waitForFunction(()=>document.querySelector('.fv-live-gift-playback video')?.currentTime>0);
+          await page.locator('.fv-live-gift-playback').waitFor({state:'detached'});
           await page.getByRole('button',{name:'Send a heart'}).click({position:{x:180,y:250}});
           const effect=page.locator('.fv-tap-effect');
           await effect.waitFor();
