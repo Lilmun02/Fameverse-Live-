@@ -34,7 +34,7 @@ const client={channel:()=>channel,removeChannel:async()=>{},auth:{getSession:asy
   rpc:(method,args)=>{if(method==='get_my_coin_funding_breakdown')return fixtureQuery([{promo_coins:50}]);if(method==='get_fameverse_gift_catalog')return fixtureQuery(fixtureGifts);if(method==='send_fameverse_gift'){window.fixtureGiftCalls.push(args);return fixtureQuery([{wallet_balance:54,level:1}]);}throw Error('Unexpected fixture RPC');}};
 const commentProfile=id=>({id,name:id==='guest'?'Fixture Guest':id===hostId?profile.name:'Fixture Viewer',gifterLevel:id==='guest'?3:0});
 const data={wishlistOptions:async()=>({gifts:[],selected:[]}),policy:async()=> 'accepted',profile:async id=>id===hostId?profile:{id,name:'Fixture Viewer'},
-  liveCommentProfile:async id=>commentProfile(id),liveMiniProfile:async id=>({...commentProfile(id),username:'fixtureguest',avatar:'/icon.svg',canFollow:id!==user.id,following:false}),
+  liveCommentProfile:async id=>commentProfile(id),liveMiniProfile:async id=>({...commentProfile(id),username:'fixtureguest',avatar:'/icon.svg',bio:'Fixture bio',recognition:{verified:true,pioneer:true},canFollow:id!==user.id,following:false,friends:new URLSearchParams(location.search).has('friends')}),
   liveDraft:async()=>({title:'A fixture live title',goal:'Fixture goal'}),saveLiveDraft:async value=>value,
   liveTapTotal:async()=>137,recordLiveTaps:async()=>137,relationship:async()=>false,toggleFollow:async(id,following)=>{window.fixtureFollowCalls.push({id,following});}};
 window.fixtureFlipCalls=0;

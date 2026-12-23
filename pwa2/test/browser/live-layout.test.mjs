@@ -89,7 +89,15 @@ test('isolated mobile Live components preserve responsive header, stage and call
       if(width===390){
         await page.screenshot({path:output+'/'+view+'.png'});
         await page.getByLabel('Open creator profile').click();
-        await page.getByRole('dialog',{name:'Mini profile'}).getByText(/Fixture Creator/).waitFor();
+        const headerMini=page.getByRole('dialog',{name:'Mini profile'});
+        await headerMini.getByText(/Fixture Creator/).waitFor();
+        await headerMini.getByText('Fixture bio').waitFor();
+        assert.equal(await headerMini.getByLabel('Verified badge').count(),1);
+        assert.equal(await headerMini.getByText(/Followers|Following|Friends|Gifts Sent|@fixtureguest/).count(),0);
+        assert.equal(await headerMini.getByRole('button',{name:'Follow',exact:true}).count(),view==='host'?0:1);
+        assert.equal(await headerMini.getByLabel(/Gifter level/).count(),view==='host'?0:1);
+        const card=await headerMini.boundingBox();
+        assert.ok(card.width>card.height&&card.height<=116,'shared compact header mini-profile');
         await page.getByRole('button',{name:'Close',exact:true}).click();
         if(view==='host'){
           await page.getByRole('button',{name:'Rose',exact:true}).click();
@@ -182,7 +190,7 @@ test('isolated mobile Live components preserve responsive header, stage and call
   await mini.getByLabel('Gifter level 3').waitFor();
   const panel=await mini.boundingBox(),stage=await page.locator('.fv-live-canvas').boundingBox(),composer=await page.locator('.fv-live-chat form').boundingBox();
   assert.ok(panel.width>panel.height&&panel.height<=144,'compact horizontal mini-profile');
-  assert.ok(panel.y>=stage.y+stage.height*.6&&panel.y+panel.height<=composer.y+2,'mini-profile stays beside the chat near the bottom');
+  assert.ok(panel.y>=stage.y+stage.height*.6&&panel.y+panel.height<=composer.y-3,'mini-profile stays beside the chat near the bottom');
   await page.screenshot({path:output+'/mini-profile.png'});
   await mini.getByRole('button',{name:'Follow',exact:true}).click();
   await page.waitForFunction(()=>Array.from(document.querySelectorAll('[aria-label="Mini profile"] button')).some(button=>button.textContent==='Follow'&&button.disabled));
