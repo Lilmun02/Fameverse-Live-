@@ -76,12 +76,12 @@ export function LiveComments({client,data,room,user,activity,receive,profileRequ
     </div>
     {mini&&list.current?.closest('.fv-live-canvas')&&createPortal(<div className="fv-live-mini-profile" role="dialog" aria-label="Mini profile">
       {mini.loading&&<p role="status">Loading profile…</p>}
-      {mini.profile&&<><div className="fv-mini-profile-identity">{mini.profile.avatar&&<img src={mini.profile.avatar} alt="" width="44" height="44"/>}<div><strong>{mini.profile.name}</strong>{mini.profile.username&&<p>@{mini.profile.username}</p>}{mini.profile.bio&&<p>{mini.profile.bio}</p>}</div></div>
-        {mini.profile.gifterLevel>0&&<span className="fv-gifter-badge" aria-label={'Gifter level '+mini.profile.gifterLevel}>Lv. {mini.profile.gifterLevel}</span>}
+      {mini.profile&&<><div className="fv-mini-profile-identity" aria-label={mini.profile.name}>{mini.profile.avatar?<img src={mini.profile.avatar} alt={mini.profile.name} width="44" height="44"/>:<span role="img" aria-label={mini.profile.name}>{mini.profile.name?.slice(0,1).toUpperCase()||''}</span>}</div>
+        {Number.isSafeInteger(mini.profile.gifterLevel)&&mini.profile.gifterLevel>=0&&<span className="fv-gifter-badge" aria-label={'Gifter level '+mini.profile.gifterLevel}>Lv. {mini.profile.gifterLevel}</span>}
         {mini.profile.friends?<span>Friends</span>:mini.profile.canFollow&&<button type="button" disabled={mini.busy||mini.profile.following} onClick={followFromMiniProfile}>Follow</button>}</>}
       {mini.error&&<p role="alert">{mini.error}</p>}
       {mini.error&&!mini.profile&&<button type="button" onClick={()=>openMini(mini.id)}>Retry</button>}
-      <button type="button" onClick={closeMini}>Close</button>
+      <button type="button" aria-label="Close" onClick={closeMini}>×</button>
     </div>,list.current.closest('.fv-live-canvas'))}
     {error&&<p role="alert">{error}</p>}
     <form onSubmit={send}>
