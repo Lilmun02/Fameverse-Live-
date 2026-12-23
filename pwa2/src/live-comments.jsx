@@ -7,6 +7,7 @@ export function LiveComments({client,data,room,user,activity,receive,profileRequ
   const [messages,setMessages]=useState([]),[text,setText]=useState(''),[ready,setReady]=useState(false),[error,setError]=useState('');
   const session=useRef(null),list=useRef(null),sending=useRef(false);
   const atBottom=useRef(true);
+  const [submitting,setSubmitting]=useState(false);
   const [mini,setMini]=useState(null);
   const miniRequest=useRef(null);
   function closeMini(){miniRequest.current?.abort();miniRequest.current=null;setMini(null);}
