@@ -38,12 +38,13 @@ test('failed profile lookup releases pending dedupe reservation',async()=>{
   const msg={id:'a',userId:'u',text:'hi'};assert.equal(await receiver.receive(msg),false);assert.equal(await receiver.receive(msg),true);
 });
 
-test('live composer uses the keyboard send action without a separate send button',()=>{
+test('live composer retains keyboard send and offers a guarded explicit submit action',()=>{
   const source=readFileSync(new URL('../src/live-comments.jsx',import.meta.url),'utf8');
   const form=source.match(/<form onSubmit=\{send\}>[\s\S]*?<\/form>/)?.[0];
   assert.ok(form);
   assert.match(form,/enterKeyHint="send"/);
-  assert.doesNotMatch(form,/<button/);
+  assert.match(form,/<button type="submit" aria-label="Send comment"/);
+  assert.match(form,/disabled=\{submitting\|\|!ready\|\|!text\.trim\(\)\}/);
 });
 
 test('new comments do not force someone reading older history to the bottom',()=>{
@@ -51,4 +52,11 @@ test('new comments do not force someone reading older history to the bottom',()=
   assert.match(source,/const atBottom=useRef\(true\)/);
   assert.match(source,/if\(list\.current&&atBottom\.current\)list\.current\.scrollTop=list\.current\.scrollHeight/);
   assert.match(source,/onScroll=\{trackScroll\}/);
+});
+
+test('pending sends are scoped to their originating live session',()=>{
+  const source=readFileSync(new URL('../src/live-comments.jsx',import.meta.url),'utf8');
+  assert.match(source,/sending\.current=current/);
+  assert.match(source,/if\(sending\.current===current\)\{sending\.current=null;if\(!current\.signal\.aborted\)setSubmitting\(false\)/);
+  assert.match(source,/sending\.current=null;setSubmitting\(false\);setMessages\(\[\]\)/);
 });
