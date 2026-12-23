@@ -1,6 +1,6 @@
 import {createLiveGiftData} from './live-gifts-data.mjs';
 export async function loadEndLiveSummary({client,data,userId,room,startedAt,endedAt,viewerCount,signal}){
-  const summary={title:room.title,durationMs:Math.max(0,endedAt-startedAt),viewerCount,giftCount:null,totalGiftCoins:null,giftBreakdown:[],gifters:[],giftsAvailable:false};
+  const summary={title:room.title,durationMs:Number.isFinite(startedAt)&&Number.isFinite(endedAt)&&endedAt>=startedAt?endedAt-startedAt:null,viewerCount,giftCount:null,totalGiftCoins:null,giftBreakdown:[],gifters:[],giftsAvailable:false};
   let timer;
   const request=new AbortController(),abort=()=>request.abort();
   if(signal?.aborted)abort();else signal?.addEventListener('abort',abort,{once:true});

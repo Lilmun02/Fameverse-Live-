@@ -28,6 +28,8 @@ test('actual PWA broadcast ends, releases both devices and shows summary before 
   await page.getByRole('alertdialog',{name:'End live'}).getByRole('button',{name:'End Live',exact:true}).click();
   await page.getByRole('heading',{name:'Session summary'}).waitFor();
   assert.equal(await page.getByText('Verified fixture session',{exact:true}).count(),1);
+  assert.equal(await page.getByText('1m 3s',{exact:true}).count(),1);
+  assert.equal(await page.getByText('Viewers at end',{exact:true}).count(),1);
   assert.equal(await page.getByText('Fixture Gifter',{exact:true}).count(),1);
   assert.deepEqual(await page.evaluate(()=>window.fixtureEndTracks.map(t=>t.readyState)),['ended','ended']);
   assert.deepEqual(await page.evaluate(()=>window.fixtureEndEvents),['room-start','video-off','audio-off','video-on','audio-on','join','broadcast','stop-live','video-off','audio-off','leave','disconnect','room-end']);

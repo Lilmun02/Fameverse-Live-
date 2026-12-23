@@ -96,14 +96,13 @@ export function HostLive({data,client,user,draft,profile,onExit}){
       verifyCapture:assertLiveCapture,
       getCredentials:(roomId,signal)=>issueStreamCredentials({client,userId:user.id,roomId,role:'host',signal}),
       makeClient:credentials=>new StreamVideoClient({apiKey:credentials.apiKey,user:{id:credentials.userId,name:profile.name,image:profile.avatar||undefined},token:credentials.token}),
-      onJoined:value=>{if(active){session={room:value.room,startedAt:Date.now()};setState(value);}},
+      onJoined:value=>{if(active){session={room:value.room};setState(value);}},
       onError:(_error,failedPhase)=>{if(active){setError(failedPhase?startupFailure(failedPhase):'Live connection or cleanup failed. Retry ending the live.');setState(s=>({...s,loading:false}));}},
-      onEnded:()=>{
+      onEnded:({startedAt,endedAt})=>{
         if(!active)return;
         if(!session){onExit();return;}
         setState({loading:false});setSummarizing(true);
-        const endedAt=Date.now();
-        void loadEndLiveSummary({client,data,userId:user.id,room:session.room,startedAt:session.startedAt,endedAt,viewerCount:viewerCount.current,signal:summaryController.signal}).then(value=>{if(active){setSummary(value);setSummarizing(false);}});
+        void loadEndLiveSummary({client,data,userId:user.id,room:session.room,startedAt,endedAt,viewerCount:viewerCount.current,signal:summaryController.signal}).then(value=>{if(active){setSummary(value);setSummarizing(false);}});
       }
     });
     transport.current=t;

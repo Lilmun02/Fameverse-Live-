@@ -45,3 +45,17 @@ test('failed leave or disconnect remains retryable without a second stop-live or
  await t.stop();await t.stop();
  assert.deepEqual(events,['camera','mic','stop-live','camera','mic','leave','room-end','leave','disconnect','disconnect','ended']);
 });
+
+test('session duration uses matched Stream timestamps, not cleanup or client clock',async()=>{
+ const start='2026-12-23T00:00:00.000Z',end='2026-12-23T00:01:03.000Z';
+ const call={getOrCreate:async()=>{},camera:{enable:async()=>{},disable:async()=>{}},microphone:{enable:async()=>{},disable:async()=>{}},join:async()=>{},goLive:async()=>({call:{session:{id:'session',live_started_at:start}}}),stopLive:async()=>({call:{session:{id:'session',live_started_at:start,live_ended_at:end}}}),leave:async()=>{}};
+ const profile={id:'host'};let timing;
+ const t=createHostTransport({user:profile,profile,draft:{},roomData:{open:async()=>({id:'room'}),end:async()=>{}},getCredentials:async()=>({userId:'host',callId:'fv_room'}),makeClient:()=>({call:()=>call,disconnectUser:async()=>{}}),probeMedia:async()=>{},onJoined:()=>{},onEnded:result=>{timing=result;},onError:()=>{},scheduler:{setInterval:()=>1,clearInterval:()=>{}}});
+ await t.start();await t.stop();
+ assert.deepEqual(timing,{startedAt:Date.parse(start),endedAt:Date.parse(end)});
+ const summary=await loadEndLiveSummary({...summaryFixture([]),...timing});
+ assert.equal(summary.durationMs,63000);
+ const unknown=await loadEndLiveSummary({...summaryFixture([]),startedAt:null,endedAt:null});
+ assert.equal(unknown.durationMs,null);
+ assert.equal((await loadEndLiveSummary({...summaryFixture([]),startedAt:2100,endedAt:100})).durationMs,null);
+});

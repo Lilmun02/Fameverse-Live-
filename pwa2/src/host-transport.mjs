@@ -3,6 +3,7 @@ export function createHostTransport({roomData,getCredentials,makeClient,user,dra
   let room=null,client=null,call=null,live=false,attemptedLive=false,timer=null,started=null,stopping=null,cancelled=false,heartbeat=null,ended=false;
   const controller=new AbortController();
   let phase='permission',heartbeatFailures=0,cameraReleased=false,micReleased=false;
+  let liveSession=null,timing={startedAt:null,endedAt:null};
   const progress=value=>{phase=value;onPhase(value);};
   const assertActive=()=>{if(cancelled)throw Error('Broadcast cancelled');};
   async function release(){
@@ -10,7 +11,12 @@ export function createHostTransport({roomData,getCredentials,makeClient,user,dra
     if(heartbeat)await heartbeat.catch(()=>{});
     let failure=null;
     if(call){
-      if(attemptedLive)try{await call.stopLive();attemptedLive=false;}catch(error){failure=error;}
+      if(attemptedLive)try{
+        const result=await call.stopLive();attemptedLive=false;
+        const session=result?.call?.session,start=typeof session?.live_started_at==='string'?Date.parse(session.live_started_at):NaN,end=typeof session?.live_ended_at==='string'?Date.parse(session.live_ended_at):NaN;
+        // The matching provider session, not teardown latency or local wall time, defines the broadcast.
+        if(liveSession?.id&&session?.id===liveSession.id&&start===Date.parse(liveSession.live_started_at)&&Number.isFinite(start)&&Number.isFinite(end)&&end>=start)timing={startedAt:start,endedAt:end};
+      }catch(error){failure=error;}
       if(!cameraReleased)try{await call.camera.disable?.();cameraReleased=true;}catch(error){failure??=error;}
       if(!micReleased)try{await call.microphone.disable?.();micReleased=true;}catch(error){failure??=error;}
       // Retain handles until each release step is confirmed so a retry never
@@ -44,7 +50,7 @@ export function createHostTransport({roomData,getCredentials,makeClient,user,dra
           progress('media');await call.camera.enable();assertActive();await call.microphone.enable();assertActive();
           progress('join');await call.join({create:false});assertActive();
           progress('capture');await verifyCapture(call);assertActive();
-          progress('publish');attemptedLive=true;await call.goLive();live=true;assertActive();
+          progress('publish');attemptedLive=true;const published=await call.goLive();liveSession=published?.call?.session??null;live=true;assertActive();
           timer=scheduler.setInterval(()=>{
             if(cancelled||!live||heartbeat)return;
             heartbeat=roomData.heartbeat(room,controller.signal).then(()=>{heartbeatFailures=0;}).catch(error=>{
@@ -73,7 +79,7 @@ export function createHostTransport({roomData,getCredentials,makeClient,user,dra
       stopping=(async()=>{
         await started;
         await release();
-        ended=true;onEnded();
+        ended=true;onEnded(timing);
       })().catch(error=>{onError(error);throw error;}).finally(()=>{stopping=null;});
       return stopping;
     }

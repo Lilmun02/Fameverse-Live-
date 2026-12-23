@@ -1,6 +1,7 @@
 import React from 'react';
 import './end-live-summary.css';
 function formatDuration(durationMs) {
+  if(!Number.isFinite(durationMs)) return '—'
   const totalSeconds = Math.max(0, Math.floor(durationMs / 1000))
   const minutes = Math.floor(totalSeconds / 60)
   const seconds = totalSeconds % 60
@@ -23,7 +24,7 @@ export default function EndLiveSummaryPanel({ summary, onDone }) {
 
       <div className="fv-live-summary-stats">
         <div><strong>{formatDuration(summary.durationMs)}</strong><small>Duration</small></div>
-        <div><strong>{summary.viewerCount??'—'}</strong><small>Viewers</small></div>
+        <div><strong>{summary.viewerCount??'—'}</strong><small>Viewers at end</small></div>
         <div><strong>{summary.giftCount??'—'}</strong><small>Gifts</small></div>
         <div><strong>{summary.totalGiftCoins?.toLocaleString()??'—'}</strong><small>Gift coins</small></div>
       </div>
