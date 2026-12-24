@@ -97,7 +97,9 @@ test('isolated mobile Live components preserve responsive header, stage and call
         assert.equal(await headerMini.getByRole('button',{name:'Follow',exact:true}).count(),view==='host'?0:1);
         assert.equal(await headerMini.getByLabel(/Gifter level/).count(),view==='host'?0:1);
         const card=await headerMini.boundingBox();
-        assert.ok(card.width>card.height&&card.height<=116,'shared compact header mini-profile');
+        assert.ok(card.width===300&&card.width>card.height&&card.height>=100&&card.height<=144,'original horizontal header mini-profile proportions');
+        const avatar=await headerMini.locator('.fv-mini-profile-identity img,.fv-mini-avatar').boundingBox();
+        assert.ok(avatar.width===44&&avatar.height===44,'original profile portrait dimensions');
         await page.getByRole('button',{name:'Close',exact:true}).click();
         if(view==='host'){
           await page.getByRole('button',{name:'Rose',exact:true}).click();
@@ -189,7 +191,8 @@ test('isolated mobile Live components preserve responsive header, stage and call
   const mini=page.getByRole('dialog',{name:'Mini profile'});
   await mini.getByLabel('Gifter level 3').waitFor();
   const panel=await mini.boundingBox(),stage=await page.locator('.fv-live-canvas').boundingBox(),composer=await page.locator('.fv-live-chat form').boundingBox();
-  assert.ok(panel.width>panel.height&&panel.height<=144,'compact horizontal mini-profile');
+  assert.ok(panel.width===300&&panel.width>panel.height&&panel.height>=100&&panel.height<=144,'original horizontal mini-profile proportions');
+  assert.ok(panel.x===stage.x+10&&Math.abs(stage.y+stage.height-(panel.y+panel.height)-65)<1,'left anchor and safe clearance above the composer');
   assert.ok(panel.y>=stage.y+stage.height*.6&&panel.y+panel.height<=composer.y-3,'mini-profile stays beside the chat near the bottom');
   await page.screenshot({path:output+'/mini-profile.png'});
   await mini.getByRole('button',{name:'Follow',exact:true}).click();
