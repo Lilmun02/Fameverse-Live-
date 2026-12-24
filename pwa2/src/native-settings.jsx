@@ -108,12 +108,13 @@ function useBalances(client,user){
     };
     const token=await session();
     const [coins,earnings,payout]=await Promise.allSettled([
-      client.from('beta_coin_wallets').select('balance').eq('user_id',user.id).maybeSingle().abortSignal(signal),
+      client.from('beta_coin_wallets').select('user_id,balance').eq('user_id',user.id).maybeSingle().abortSignal(signal),
       client.rpc('get_creator_payout_summary').abortSignal(signal),
       payoutAction(client,user.id,{action:'status'},signal)
     ]);
     if(await session()!==token)throw Error();
-    const balance=coins.value?.error?null:coins.value?.data?.balance;
+    const coinRow=coins.status==='fulfilled'&&!coins.value?.error?coins.value?.data:null;
+    const balance=coinRow?.user_id===user.id?nonnegativeInteger(coinRow.balance):null;
     const summary=earnings.value?.error?null:earnings.value?.data;
     const row=Array.isArray(summary)?summary[0]:summary;
     const cents=nonnegativeInteger(row?.withdrawable_cents);

@@ -117,6 +117,10 @@ test('Settings contains both Coin Shop paths and denies withdrawal actions to an
   assert.equal(await button('Withdraw $25.00').count(),0);
   assert.equal(await button('Connect bank account').count(),0);
   assert.equal(await button('Withdraw $1.00 owner test').count(),0);
+  await page.goto(origin+fixture+'?settings&string-balance');
+  await page.locator('.pw-coins').getByText('55 coins',{exact:true}).waitFor({timeout:2000});
+  await page.goto(origin+fixture+'?settings&wrong-balance');
+  await page.locator('.pw-coins').getByText('Unavailable',{exact:true}).waitFor({timeout:2000});
   await page.goto(origin+fixture+'?settings&unsigned');
   await page.locator('.pw-coins').click();
   await button('Coin Shop · Recharge').click();
