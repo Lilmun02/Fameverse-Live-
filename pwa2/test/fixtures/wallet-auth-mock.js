@@ -4,7 +4,7 @@ export const auth={
     get_my_coin_funding_breakdown:[{total_balance:55,cash_backed_coins:40,promo_coins:15}],
     get_creator_payout_summary:[{withdrawable_cents:2700}],
     get_creator_coin_exchange_history:[],
-    get_my_fameverse_policy_status:[{user_id:'fixture',policy_version:'2026-10',decision:'accepted'}],
+    get_my_fameverse_policy_status:[{user_id:'fixture',policy_version:'2026-10',decision:new URLSearchParams(location.search).has('unsigned')?'unsigned':'accepted'}],
   }[name]}),
   from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:{user_id:'fixture',balance:55}})})})}),
   functions:{invoke:async (name,{body})=>{

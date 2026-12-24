@@ -21,7 +21,7 @@ function statusLabel(record) {
   return 'Awaiting your signature.'
 }
 
-export default function PolicyReview({ userId, onBack, onDecisionVerified }) {
+export default function PolicyReview({ userId, onBack, onDecisionVerified, backLabel='Back to Settings' }) {
   const lock=useRef(false)
   const [record, setRecord] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -95,7 +95,7 @@ export default function PolicyReview({ userId, onBack, onDecisionVerified }) {
   const needsDecision = record && !['accepted', 'not-started'].includes(record.decision) && !record.requires_support
   return (
     <section className="fv-legal-screen fv-policy-review">
-      <header className="fv-legal-bar"><button type="button" onClick={onBack} aria-label="Back to Settings">‹</button><h2>Safety &amp; legal</h2><span /></header>
+      <header className="fv-legal-bar"><button type="button" onClick={onBack} aria-label={backLabel}>‹</button><h2>Safety &amp; legal</h2><span /></header>
       <div className="fv-legal-hero">
         <i aria-hidden="true">⛨</i>
         <div><strong>Know the rules before you go live</strong><small>Fameverse policy, privacy, community safety and creator terms live here.</small></div>

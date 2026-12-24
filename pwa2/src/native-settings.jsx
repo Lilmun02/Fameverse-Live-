@@ -146,11 +146,13 @@ function SettingsHome({data,client,user,onBack,initialPage=''}){
   const [page,setPage]=useState(()=>rows.some(row=>row[0]===initialPage)||initialPage==='payout'?initialPage:'');
   const [query,setQuery]=useState('');
   const [shopOrigin,setShopOrigin]=useState('');
+  const [legalOrigin,setLegalOrigin]=useState('');
   const [state,retry]=useBalances(client,user);
   const pilot=state.value?.pilot===true;
   const close=()=>setPage('');
   function openShop(origin){setShopOrigin(origin);setPage('shop');}
   function leaveShop(){retry();setPage(shopOrigin);}
+  function leaveLegal(){setPage(legalOrigin);setLegalOrigin('');}
   const needle=query.trim().toLowerCase();
   const visible=rows.filter(([key,label,detail,group])=>
     [label,detail,group,key==='earnings'&&pilot?'withdrawals bank':''].some(v=>v.toLowerCase().includes(needle)));
@@ -158,21 +160,21 @@ function SettingsHome({data,client,user,onBack,initialPage=''}){
   useEffect(()=>{window.scrollTo(0,0);},[page]);
   const money=key=>state.loading?'Loading…':state.value?.[key]??'Unavailable';
   return <div className="pw-settings">
-    {page!=='shop'&&<button className="community-back" onClick={()=>page==='payout'?(retry(),setPage('earnings')):page?close():onBack()}>‹ {page==='payout'?'Earnings':page?'Settings':'Profile'}</button>}
+    {page!=='shop'&&<button className="community-back" onClick={()=>page==='payout'?(retry(),setPage('earnings')):page==='legal'?leaveLegal():page?close():onBack()}>‹ {page==='payout'?'Earnings':page==='legal'&&legalOrigin==='shop'?'Coin Shop':page?'Settings':'Profile'}</button>}
     <h1>{title}</h1>
     {page==='payout'&&<USWithdrawal client={client} user={user}/>}
     {page==='payout'&&<OwnerWithdrawal client={client} user={user}/>}
     {page==='account'&&<AccountSecurity client={client} user={user}/>}
     {page==='notifications'&&<NotificationSettings client={client} user={user}/>}
     {page==='privacy'&&<Permissions/>}
-    {page==='legal'&&<PolicyReview userId={user.id} onBack={close} onDecisionVerified={retry}/>}
+    {page==='legal'&&<PolicyReview userId={user.id} onBack={leaveLegal} backLabel={legalOrigin==='shop'?'Back to Coin Shop':'Back to Settings'} onDecisionVerified={retry}/>}
     {page==='help'&&<>
       <details><summary>My balance is unavailable</summary><p>Check your connection and refresh your balance before retrying a purchase.</p>
       <button onClick={()=>{retry();setPage('coins');}}>Check balance</button></details>
       <details><summary>Camera or microphone issues</summary><button onClick={()=>setPage('privacy')}>Check permissions</button></details>
 
     </>}
-    {page==='shop'&&<CoinStore userId={user.id} onBack={leaveShop} backLabel={shopOrigin==='coins'?'Wallet':'Settings'} onReviewPolicy={()=>setPage('legal')}/>}
+    {page==='shop'&&<CoinStore userId={user.id} onBack={leaveShop} backLabel={shopOrigin==='coins'?'Wallet':'Settings'} onReviewPolicy={()=>{setLegalOrigin('shop');setPage('legal');}}/>}
     {page==='coins'&&<WalletCard client={client} userId={user.id} onRecharge={()=>openShop('coins')}/>}
     {page==='earnings'&&<><section className="pw-detail">
       <p>{rows.find(r=>r[0]===page)[2]}</p><h2 role="status">{money(page)}</h2>

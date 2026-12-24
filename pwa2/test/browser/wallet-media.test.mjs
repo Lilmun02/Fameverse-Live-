@@ -117,6 +117,14 @@ test('Settings contains both Coin Shop paths and denies withdrawal actions to an
   assert.equal(await button('Withdraw $25.00').count(),0);
   assert.equal(await button('Connect bank account').count(),0);
   assert.equal(await button('Withdraw $1.00 owner test').count(),0);
+  await page.goto(origin+fixture+'?settings&unsigned');
+  await page.locator('.pw-coins').click();
+  await button('Coin Shop · Recharge').click();
+  await button('Review Fameverse policy').click();
+  await button('Back to Coin Shop').click({timeout:2000});
+  await heading('Buy Fame Coins').waitFor();
+  await button('Wallet').click();
+  await heading('Wallet').waitFor();
   await page.goto(origin+fixture+'?settings&owner');
   await page.locator('.pw-earnings').click();
   await page.getByText('Reserved for existing withdrawals:').getByText('$25.00').waitFor();
