@@ -16,7 +16,7 @@ const historyRows={
   beta_coin_ledger:[{id:'coin-1',user_id:user.id,delta:10,event_type:'recharge',created_at:'2026-12-20'}],
   creator_payout_requests:[{id:'payout-1',creator_user_id:user.id,amount_cents:2500,status:'processing',requested_at:'2026-12-20'}],
 };
-const query=table=>({select(){return this;},eq(){return this;},order(){return this;},limit(){return this;},in(){return this;},maybeSingle(){return scopedCoin;},abortSignal:async()=>({data:historyRows[table]||[]})});
+const query=table=>({select(){return this;},eq(){return this;},order(){return this;},limit(){return this;},in(){return this;},maybeSingle(){return scopedCoin;},abortSignal:async()=>{if(table==='gift_events')window.fixtureGiftReads=(window.fixtureGiftReads||0)+1;return {data:historyRows[table]||[]};}});
 const client={
   auth:{getSession:async()=>({data:{session:{user,access_token:user.id}}})},
   from:query,

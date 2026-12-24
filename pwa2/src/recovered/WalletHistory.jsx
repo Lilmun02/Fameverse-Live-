@@ -33,13 +33,13 @@ export async function readWalletHistory(client,userId,kind,signal){
 const date=value=>{const d=new Date(value);return Number.isFinite(d.getTime())?d.toLocaleDateString():'';};
 const title=value=>String(value||'Transaction').replace(/[-_]/g,' ').replace(/^./,s=>s.toUpperCase());
 const usd=value=>{const n=nonnegativeInteger(value);return n===null?'Unavailable':(n/100).toLocaleString('en-US',{style:'currency',currency:'USD'});};
-export function WalletHistory({client,userId}){
+export function WalletHistory({client,userId,refresh=0}){
   const [kind,setKind]=useState('received'),[state,setState]=useState(null),[revision,retry]=useState(0);
   useEffect(()=>{
     const c=new AbortController();setState(null);
     readWalletHistory(client,userId,kind,c.signal).then(data=>{if(!c.signal.aborted)setState({data,kind,userId});},()=>{if(!c.signal.aborted)setState({error:true,kind,userId});});
     return()=>c.abort();
-  },[client,userId,kind,revision]);
+  },[client,userId,kind,revision,refresh]);
   const current=state?.kind===kind&&state.userId===userId?state:null;
   const list=current?.data;
   return <section className="fv-wallet-history">

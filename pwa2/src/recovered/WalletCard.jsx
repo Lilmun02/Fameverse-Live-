@@ -39,7 +39,7 @@ export default function WalletCard({userId,onRecharge,client}) {
     {wallet?.purchased===null&&<p className="fv-settings-note">Purchased coin balance is temporarily unavailable.</p>}
     <p className="fv-settings-note">Available creator earnings are not yet included in spendable coins.</p>
     {current?.error&&<p role="alert">Wallet information could not load.</p>}
-    {client&&<WalletHistory client={client} userId={userId}/>}
+    {client&&<WalletHistory client={client} userId={userId} refresh={refresh}/>}
     <button type="button" className="fv-settings-secondary" onClick={()=>setRefresh(n=>n+1)}>Refresh wallet</button>
   </div>
 }
