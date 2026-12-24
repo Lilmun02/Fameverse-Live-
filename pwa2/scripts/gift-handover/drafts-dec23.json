@@ -1,0 +1,415 @@
+{
+  "version": 1,
+  "source": "fameverse-live-gift-handover",
+  "publishable": false,
+  "drafts": [
+    {
+      "source_id": "purple_crystal_butterfly",
+      "name": "Purple Crystal Butterfly",
+      "proposed_coins": 100,
+      "duration_seconds": 5.008,
+      "resolution": "1280x720",
+      "files": {
+        "transparentWebM": {
+          "path": "purple_crystal_butterfly/purple_crystal_butterfly.webm",
+          "bytes": 18503281,
+          "sha256": "ca52ee1def5c30acfa93f83a9e3131cf08096f8861e00e2c7ffcef338d1c63a6"
+        },
+        "originalVideo": {
+          "path": "purple_crystal_butterfly/purple_crystal_butterfly_original.mp4",
+          "bytes": 8896898,
+          "sha256": "b3d1b7f006c0771a071fad25c6c33960a330aed8acd977003b81fed3c2eb9c81"
+        },
+        "iphonePreview": {
+          "path": "purple_crystal_butterfly/purple_crystal_butterfly_preview_iphone.mp4",
+          "bytes": 3652015,
+          "sha256": "18ffe45f8beb039467a84d7bb83d8814eb01cd6fce84acefe77638d65f6b5b4c"
+        },
+        "originalAudio": {
+          "path": "purple_crystal_butterfly/purple_crystal_butterfly_audio.m4a",
+          "bytes": 85095,
+          "sha256": "19be80ca738bb5eb4fece669f9987e95d0ed20671b7d496c3eae28f047963879"
+        },
+        "thumbnail": {
+          "path": "purple_crystal_butterfly/purple_crystal_butterfly_thumbnail.png",
+          "bytes": 89998,
+          "sha256": "9012fbc7eb15c8df79e4ca97c47487dfee751be098ce99807bbd18e6a46d767f"
+        },
+        "fallbackColor": {
+          "path": "purple_crystal_butterfly/fallback/purple_crystal_butterfly_color.mp4",
+          "bytes": 4127998,
+          "sha256": "e73610f53e89beb29f92aa97f9bb1c67e47b1416c8231247fd8bc95b3be8c68b"
+        },
+        "fallbackAlphaMatte": {
+          "path": "purple_crystal_butterfly/fallback/purple_crystal_butterfly_alpha_matte.mp4",
+          "bytes": 3024947,
+          "sha256": "97084b39e8989a7d9c5be4b0cebf03e43455e203c26ab7182e341dee67b78e4d"
+        }
+      },
+      "catalog_id": null,
+      "approved_coins": null,
+      "active": false,
+      "visibility": "CEO_REVIEW_ONLY",
+      "status": "DRAFT",
+      "audio_source": "embedded_webm_only",
+      "ios_transparency": "REQUIRES_ENGINE_ACCEPTANCE"
+    },
+    {
+      "source_id": "amethyst_rose",
+      "name": "Amethyst Rose",
+      "proposed_coins": 50,
+      "duration_seconds": 5.008,
+      "resolution": "1280x720",
+      "files": {
+        "transparentWebM": {
+          "path": "amethyst_rose/amethyst_rose.webm",
+          "bytes": 14242643,
+          "sha256": "7cfe0b39714109773bf82424b9a2424d7498759532dd802c850a60a9219d0172"
+        },
+        "originalVideo": {
+          "path": "amethyst_rose/amethyst_rose_original.mp4",
+          "bytes": 5719210,
+          "sha256": "b8d2d5c7ab8e685c11d190c2b67514eeac4d77329bc627be60a84817f6cc62fe"
+        },
+        "iphonePreview": {
+          "path": "amethyst_rose/amethyst_rose_preview_iphone.mp4",
+          "bytes": 1936125,
+          "sha256": "401c2a6850ca08d67b531d583e53a578fbc8c5ba4299b1e996af2a4beb9ddee0"
+        },
+        "originalAudio": {
+          "path": "amethyst_rose/amethyst_rose_audio.m4a",
+          "bytes": 84659,
+          "sha256": "cd8e41b3b01ba322b1d8180c754d705c86b5f66966849c10c9bdcb35912d4129"
+        },
+        "thumbnail": {
+          "path": "amethyst_rose/amethyst_rose_thumbnail.png",
+          "bytes": 127253,
+          "sha256": "c16d47dd7c7cd721e867c120b6ecc744fbfab876c4e97c1346a3bd4a0eec91cc"
+        },
+        "fallbackColor": {
+          "path": "amethyst_rose/fallback/amethyst_rose_color.mp4",
+          "bytes": 2155749,
+          "sha256": "43b270a779c1894e8d83d14685ec7be1ee97998776111b7051d8f3349892dec4"
+        },
+        "fallbackAlphaMatte": {
+          "path": "amethyst_rose/fallback/amethyst_rose_alpha_matte.mp4",
+          "bytes": 1601011,
+          "sha256": "7b07a7425734d91427b9c7721281fb486744450e286682a93610b7dfac927039"
+        }
+      },
+      "catalog_id": null,
+      "approved_coins": null,
+      "active": false,
+      "visibility": "CEO_REVIEW_ONLY",
+      "status": "DRAFT",
+      "audio_source": "embedded_webm_only",
+      "ios_transparency": "REQUIRES_ENGINE_ACCEPTANCE"
+    },
+    {
+      "source_id": "crystal_heart",
+      "name": "Crystal Heart",
+      "proposed_coins": 50,
+      "duration_seconds": 5.008,
+      "resolution": "1280x720",
+      "files": {
+        "transparentWebM": {
+          "path": "crystal_heart/crystal_heart.webm",
+          "bytes": 18199921,
+          "sha256": "dcbd146f77e473e922645a404797a51053bb74d0adf372bd99d9074dd10bb113"
+        },
+        "originalVideo": {
+          "path": "crystal_heart/crystal_heart_original.mp4",
+          "bytes": 6305425,
+          "sha256": "4676f9c22e505ffa4fa818e7b1482c7e4a8b777370c04868e5766d96074dcc97"
+        },
+        "iphonePreview": {
+          "path": "crystal_heart/crystal_heart_preview_iphone.mp4",
+          "bytes": 2038052,
+          "sha256": "1e43d8ca9d55024779a9b14d11825f2a21535b36f610f5eefff35c32efb38680"
+        },
+        "originalAudio": {
+          "path": "crystal_heart/crystal_heart_audio.m4a",
+          "bytes": 84557,
+          "sha256": "e56f3ebf9042786ae354d33132b34ed48464b1cfcf64298ba29b418d09f0143e"
+        },
+        "thumbnail": {
+          "path": "crystal_heart/crystal_heart_thumbnail.png",
+          "bytes": 147307,
+          "sha256": "c86ba380c676d54ba25ef6f24d8f337c98f4ed3deedaa86654b3a0f5078fa042"
+        },
+        "fallbackColor": {
+          "path": "crystal_heart/fallback/crystal_heart_color.mp4",
+          "bytes": 2365197,
+          "sha256": "09e9062ab14d39d27c2eb867c5713c030a71ba59e5e4c2becc99b05dca8053b5"
+        },
+        "fallbackAlphaMatte": {
+          "path": "crystal_heart/fallback/crystal_heart_alpha_matte.mp4",
+          "bytes": 2604596,
+          "sha256": "ef7f7a2ed4a2254c4adecbd55dd7123b0607b5e96733c40b5f2dce4bd2968317"
+        }
+      },
+      "catalog_id": null,
+      "approved_coins": null,
+      "active": false,
+      "visibility": "CEO_REVIEW_ONLY",
+      "status": "DRAFT",
+      "audio_source": "embedded_webm_only",
+      "ios_transparency": "REQUIRES_ENGINE_ACCEPTANCE"
+    },
+    {
+      "source_id": "purple_shooting_star",
+      "name": "Purple Shooting Star",
+      "proposed_coins": 50,
+      "duration_seconds": 5.008,
+      "resolution": "1280x720",
+      "files": {
+        "transparentWebM": {
+          "path": "purple_shooting_star/purple_shooting_star.webm",
+          "bytes": 13860846,
+          "sha256": "6f1edfc2e44bce852d9d3e5142867c3955381fc318ed502054c81c88df14a009"
+        },
+        "originalVideo": {
+          "path": "purple_shooting_star/purple_shooting_star_original.mp4",
+          "bytes": 5066527,
+          "sha256": "ebbf78bcb037a6d7d5116bded59a7b234f2479f3fddde7d857f1bef365d30164"
+        },
+        "iphonePreview": {
+          "path": "purple_shooting_star/purple_shooting_star_preview_iphone.mp4",
+          "bytes": 1194938,
+          "sha256": "6755f482db4b8f25d38b09219a86abad06771fcfa0794376d7a6306dd062eabb"
+        },
+        "originalAudio": {
+          "path": "purple_shooting_star/purple_shooting_star_audio.m4a",
+          "bytes": 84775,
+          "sha256": "89ca26ea9cadf5db0832a08a88a37f34ef74de0e8c2fd549e012a00321ac6ed7"
+        },
+        "thumbnail": {
+          "path": "purple_shooting_star/purple_shooting_star_thumbnail.png",
+          "bytes": 93920,
+          "sha256": "e3cee4a69fb54ea2fba3d69b5e25fe8522bba5f4f740c163708d0ba8a9487415"
+        },
+        "fallbackColor": {
+          "path": "purple_shooting_star/fallback/purple_shooting_star_color.mp4",
+          "bytes": 1559984,
+          "sha256": "bd890e6acc7e948549f3447d714ec7074a04e3b368b2a53d8929ddcbd6ea7f92"
+        },
+        "fallbackAlphaMatte": {
+          "path": "purple_shooting_star/fallback/purple_shooting_star_alpha_matte.mp4",
+          "bytes": 1172327,
+          "sha256": "37ccd9d4217241839152540c3b8c87fd32d789a2e107892f159fbbe3c04a16a2"
+        }
+      },
+      "catalog_id": null,
+      "approved_coins": null,
+      "active": false,
+      "visibility": "CEO_REVIEW_ONLY",
+      "status": "DRAFT",
+      "audio_source": "embedded_webm_only",
+      "ios_transparency": "REQUIRES_ENGINE_ACCEPTANCE"
+    },
+    {
+      "source_id": "royal_crown",
+      "name": "Royal Crown",
+      "proposed_coins": 200,
+      "duration_seconds": 5.008,
+      "resolution": "1280x720",
+      "files": {
+        "transparentWebM": {
+          "path": "royal_crown/royal_crown.webm",
+          "bytes": 12843919,
+          "sha256": "ccb547640b415665a8030b6fff4fa504f13e97a98d6d459fab77a4316bf9f64b"
+        },
+        "originalVideo": {
+          "path": "royal_crown/royal_crown_original.mp4",
+          "bytes": 6049317,
+          "sha256": "d4a038669cee966bea95db8c252c652bf4ce8ec3a8989b9470ee33d19030c3ce"
+        },
+        "iphonePreview": {
+          "path": "royal_crown/royal_crown_preview_iphone.mp4",
+          "bytes": 1906711,
+          "sha256": "6af5dacd439dfedb9338daef392ae43cea769a7c2f82e41c7a3db2b004bd25ae"
+        },
+        "originalAudio": {
+          "path": "royal_crown/royal_crown_audio.m4a",
+          "bytes": 84680,
+          "sha256": "f06f8fe9ecc0490d3e2284a42423cd4fdf94c9e2abe30ea7227a8ecfd2e359ac"
+        },
+        "thumbnail": {
+          "path": "royal_crown/royal_crown_thumbnail.png",
+          "bytes": 129122,
+          "sha256": "0b51b4cd908e945d80f7a57d5d2d18a7628f9fe4902f034fccfcb8f1896839f8"
+        },
+        "fallbackColor": {
+          "path": "royal_crown/fallback/royal_crown_color.mp4",
+          "bytes": 2265236,
+          "sha256": "f85fda7e619cd929f56eed8d997c63f55048b31494e49bd83f4aba7343d5b70b"
+        },
+        "fallbackAlphaMatte": {
+          "path": "royal_crown/fallback/royal_crown_alpha_matte.mp4",
+          "bytes": 1758848,
+          "sha256": "1aed3188e1e5508af304abf29b78435fb83c8a3b66c4c94513e8165cf733167c"
+        }
+      },
+      "catalog_id": null,
+      "approved_coins": null,
+      "active": false,
+      "visibility": "CEO_REVIEW_ONLY",
+      "status": "DRAFT",
+      "audio_source": "embedded_webm_only",
+      "ios_transparency": "REQUIRES_ENGINE_ACCEPTANCE"
+    },
+    {
+      "source_id": "mystic_dolphin",
+      "name": "Mystic Dolphin",
+      "proposed_coins": 300,
+      "duration_seconds": 5.008,
+      "resolution": "1280x720",
+      "files": {
+        "transparentWebM": {
+          "path": "mystic_dolphin/mystic_dolphin.webm",
+          "bytes": 13298782,
+          "sha256": "a3f66a21dd9e1cebee4ceee2ef21cb0855bf6c63bba026c2758ad17f15d55522"
+        },
+        "originalVideo": {
+          "path": "mystic_dolphin/mystic_dolphin_original.mp4",
+          "bytes": 4941728,
+          "sha256": "47b289ab2c5b76d60dbb8adf150167f8c9c9d403d343f50ed4c1e3d5e5f3bbbb"
+        },
+        "iphonePreview": {
+          "path": "mystic_dolphin/mystic_dolphin_preview_iphone.mp4",
+          "bytes": 2032264,
+          "sha256": "fdd6a74d6a7cd92a016b157cae86a069760dd099886c93da5e1c67271c68248b"
+        },
+        "originalAudio": {
+          "path": "mystic_dolphin/mystic_dolphin_audio.m4a",
+          "bytes": 85297,
+          "sha256": "87ebc1f15dc6b5dc54b7fc2c651c2ad88e870fab749ba443cc482c40e41ca14f"
+        },
+        "thumbnail": {
+          "path": "mystic_dolphin/mystic_dolphin_thumbnail.png",
+          "bytes": 64525,
+          "sha256": "8dfce37c2e070da9d91cce4d928fd58c1061b29f41fb1467a313cdc31bc00d43"
+        },
+        "fallbackColor": {
+          "path": "mystic_dolphin/fallback/mystic_dolphin_color.mp4",
+          "bytes": 2352932,
+          "sha256": "a2b42446f10d0cbf19fcdc848f9532fd5657701817ea68bb35a785ac04542e4f"
+        },
+        "fallbackAlphaMatte": {
+          "path": "mystic_dolphin/fallback/mystic_dolphin_alpha_matte.mp4",
+          "bytes": 2127199,
+          "sha256": "9f1fac80df5e09ce79e496102c469c73f6cada869bce188bdb25abca9866d9c1"
+        }
+      },
+      "catalog_id": null,
+      "approved_coins": null,
+      "active": false,
+      "visibility": "CEO_REVIEW_ONLY",
+      "status": "DRAFT",
+      "audio_source": "embedded_webm_only",
+      "ios_transparency": "REQUIRES_ENGINE_ACCEPTANCE"
+    },
+    {
+      "source_id": "amethyst_dragon",
+      "name": "Amethyst Dragon",
+      "proposed_coins": 400,
+      "duration_seconds": 5.008,
+      "resolution": "1280x720",
+      "files": {
+        "transparentWebM": {
+          "path": "amethyst_dragon/amethyst_dragon.webm",
+          "bytes": 17895610,
+          "sha256": "d1cd1df164fc3aef9c57b3e69f2dec539b4471291c79ad84ca7c601b674b9c9c"
+        },
+        "originalVideo": {
+          "path": "amethyst_dragon/amethyst_dragon_original.mp4",
+          "bytes": 6304253,
+          "sha256": "231f9ac2a333d16c14a3ee0c4a8feb2aaa6fa2c09bbbdafb47dd7de8f0c2115e"
+        },
+        "iphonePreview": {
+          "path": "amethyst_dragon/amethyst_dragon_preview_iphone.mp4",
+          "bytes": 2459315,
+          "sha256": "d61bcb1f0509f6be92dc927c4c3228c00fdaa4c401dd076e00f10844df65e629"
+        },
+        "originalAudio": {
+          "path": "amethyst_dragon/amethyst_dragon_audio.m4a",
+          "bytes": 84170,
+          "sha256": "a1f609bef2bec32d47906135e85d4e6b5ec3c85c2a5ae53ce569ba0b251cbc59"
+        },
+        "thumbnail": {
+          "path": "amethyst_dragon/amethyst_dragon_thumbnail.png",
+          "bytes": 54663,
+          "sha256": "e337f10384126b9e7b77be0b8ba147feab3e26e5b3c7aa76549e87766af1c78f"
+        },
+        "fallbackColor": {
+          "path": "amethyst_dragon/fallback/amethyst_dragon_color.mp4",
+          "bytes": 2856502,
+          "sha256": "c02fb2d3d464f1b0fd532bfe524f472b4a97088dcbdb4f653dce1bba60393d0e"
+        },
+        "fallbackAlphaMatte": {
+          "path": "amethyst_dragon/fallback/amethyst_dragon_alpha_matte.mp4",
+          "bytes": 2545118,
+          "sha256": "f08dddac437fd92f54c2e5add4bb173bc80dd88095e6cb6e7b2b08abeb01e590"
+        }
+      },
+      "catalog_id": null,
+      "approved_coins": null,
+      "active": false,
+      "visibility": "CEO_REVIEW_ONLY",
+      "status": "DRAFT",
+      "audio_source": "embedded_webm_only",
+      "ios_transparency": "REQUIRES_ENGINE_ACCEPTANCE"
+    },
+    {
+      "source_id": "royal_phoenix",
+      "name": "Royal Phoenix",
+      "proposed_coins": 500,
+      "duration_seconds": 5.008,
+      "resolution": "1280x720",
+      "files": {
+        "transparentWebM": {
+          "path": "royal_phoenix/royal_phoenix.webm",
+          "bytes": 25105845,
+          "sha256": "3f1f257eac786b148dd8ca7495b1c496765c7710d804f6c49aaff02c98496bc7"
+        },
+        "originalVideo": {
+          "path": "royal_phoenix/royal_phoenix_original.mp4",
+          "bytes": 8250662,
+          "sha256": "c8fe050e5658e9acc4624948033fe2c2f002a06ba1ff54dd37a13a32e5f9d318"
+        },
+        "iphonePreview": {
+          "path": "royal_phoenix/royal_phoenix_preview_iphone.mp4",
+          "bytes": 2993923,
+          "sha256": "093cfb2a1897f2a3d89393c4f1f38e4ba59b428eaf9f8fe9db2e0c025e383c0d"
+        },
+        "originalAudio": {
+          "path": "royal_phoenix/royal_phoenix_audio.m4a",
+          "bytes": 84835,
+          "sha256": "cccb85537a51e1d5012c611cd62540ddf3feaa675a8679c97d74e93e04c1f7df"
+        },
+        "thumbnail": {
+          "path": "royal_phoenix/royal_phoenix_thumbnail.png",
+          "bytes": 73702,
+          "sha256": "67afae6df2fed6c1c9814000452d0375bb90061feb8fa409cafb3bb3a18aff8e"
+        },
+        "fallbackColor": {
+          "path": "royal_phoenix/fallback/royal_phoenix_color.mp4",
+          "bytes": 3528661,
+          "sha256": "da8c93dbd1ad21e0d339ac6094e1be466815100cecb5b6142001894ee0c97265"
+        },
+        "fallbackAlphaMatte": {
+          "path": "royal_phoenix/fallback/royal_phoenix_alpha_matte.mp4",
+          "bytes": 3689931,
+          "sha256": "e975f3c11aceefe37e8e77f585a49037921644baf079aa27ed6a20254cbbcd30"
+        }
+      },
+      "catalog_id": null,
+      "approved_coins": null,
+      "active": false,
+      "visibility": "CEO_REVIEW_ONLY",
+      "status": "DRAFT",
+      "audio_source": "embedded_webm_only",
+      "ios_transparency": "REQUIRES_ENGINE_ACCEPTANCE"
+    }
+  ]
+}
