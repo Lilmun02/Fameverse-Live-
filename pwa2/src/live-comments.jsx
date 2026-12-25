@@ -3,7 +3,7 @@ import {createPortal} from 'react-dom';
 import {createCommentReceiver,makeComment} from './live-comments.mjs';
 import './live-comments.css';
 
-export function LiveComments({client,data,room,user,activity,receive,profileRequest,roomFollow}){
+export function LiveComments({client,data,room,user,activity,receive,profileRequest,roomFollow,profileBlocked}){
   const [messages,setMessages]=useState([]),[text,setText]=useState(''),[ready,setReady]=useState(false),[error,setError]=useState('');
   const session=useRef(null),list=useRef(null),sending=useRef(null);
   const atBottom=useRef(true);
@@ -15,7 +15,9 @@ export function LiveComments({client,data,room,user,activity,receive,profileRequ
     ?miniHostFollow.following===true:mini?.profile?.following===true;
   const miniFriends=miniFollowing&&mini?.profile?.followsBack===true;
   function closeMini(){miniRequest.current?.abort();miniRequest.current=null;setMini(null);}
+  useLayoutEffect(()=>{if(profileBlocked)closeMini();},[profileBlocked]);
   async function openMini(id){
+    if(profileBlocked)return;
     miniRequest.current?.abort();
     const request=new AbortController();miniRequest.current=request;
     setMini({id,loading:true});

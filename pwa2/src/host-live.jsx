@@ -74,9 +74,9 @@ export function HostStage({room,call,data,client,user,onEnd,ending,error}){
   return <div className="fv-live-canvas" ref={stage}>
     <CohostStage activeId={cohost.activeId} hostId={user.id} participants={participants} hostProfile={room.host} hostTransitioning={flipping||!cameraOn} guestCoins={cohost.coins}><SoloCamera stream={camera.mediaStream} profile={room.host} show={cameraOn&&!flipping}/></CohostStage>
     <LiveHeader supporters={supporters} data={data} participants={participants} onProfile={()=>setProfileRequest({id:room.host.id})} host={room.host} count={count} taps={total} onExit={()=>setConfirm(true)} exitLabel="End live" exitDisabled={ending||endPreparing}/>
-    <LiveComments profileRequest={profileRequest} client={client} data={data} room={room} user={user} activity={activity} receive={receive}/>
+    <LiveComments profileBlocked={Boolean(giftOpen||menu||confirm)} profileRequest={profileRequest} client={client} data={data} room={room} user={user} activity={activity} receive={receive}/>
     <LiveGifts onSupporters={setSupporters} key={room.id} client={client} data={data} room={room} user={user} participants={participants} activeId={cohost.activeId} activity={activity} receive={receive} open={giftOpen} setOpen={setGiftOpen}/>
-    <LiveActionButtons setOpen={setGiftOpen} onMenu={()=>setMenu(v=>!v)}/>
+    <LiveActionButtons setOpen={value=>{setMenu(false);setGiftOpen(value);}} onMenu={()=>setMenu(v=>!v)}/>
     {menu&&<div className="fv-host-options">
       <button onClick={()=>change(()=>call.camera.toggle())}>{!camera.isMute?'Turn camera off':'Turn camera on'}</button>
       <button onClick={()=>change(()=>call.microphone.toggle())}>{!mic.isMute?'Mute microphone':'Unmute microphone'}</button>

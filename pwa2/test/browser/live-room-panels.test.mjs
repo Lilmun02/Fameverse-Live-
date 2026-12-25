@@ -53,6 +53,19 @@ test('HTML Live header opens real room panels and existing Ranks without remount
     await ranks.getByRole('button',{name:'Taps'}).click();
     assert.deepEqual(await page.evaluate(()=>window.fixtureRankCalls),[['creators','daily'],['creators','weekly'],['pulse','weekly'],['taps','weekly']]);
     await button('Close rankings').click();
+    await button('Open creator profile').click();
+    const mini=page.getByRole('dialog',{name:'Mini profile'});
+    await mini.getByText('Fixture bio').waitFor();
+    if(view==='viewer'){
+      await mini.getByRole('button',{name:'Follow',exact:true}).click();
+      await page.waitForFunction(()=>window.fixtureFollowCalls.length===1);
+      assert.equal(await button('Following').count(),1,'confirmed mini-profile follow updates the header');
+      assert.deepEqual(await page.evaluate(()=>window.fixtureFollowCalls.map(c=>c.following)),[true]);
+    }
+    await button('Gifts').click();
+    await page.getByRole('dialog',{name:'Gifts'}).waitFor();
+    assert.equal(await mini.count(),0,'the mini profile cannot cover gift selection');
+    await button('Close gifts').click();
     assert.equal(await page.evaluate(()=>window.fixtureExited),0);
     assert.ok(await page.evaluate(()=>window.fixtureStream.getVideoTracks().every(t=>t.readyState==='live')));
     assert.equal(await page.getByRole('dialog').count(),0);
