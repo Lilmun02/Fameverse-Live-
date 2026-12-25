@@ -30,7 +30,12 @@ export async function readWalletHistory(client,userId,kind,signal){
   if(await verify()!==token)throw Error('Account changed');
   return {gifts:rows.map(row=>({...row,person:profiles.find(p=>p.id===row[other])}))};
 }
-const date=value=>{const d=new Date(value);return Number.isFinite(d.getTime())?d.toLocaleDateString():'';};
+const signedCoins=value=>{
+  if(typeof value!=='number'&&(typeof value!=='string'||! /^-?\d+$/.test(value)))return '—';
+  const n=Number(value);
+  return Number.isSafeInteger(n)?n.toLocaleString():'—';
+};
+const date=value=>{if(!value)return '';const d=new Date(value);return Number.isFinite(d.getTime())?d.toLocaleDateString():'';};
 const title=value=>String(value||'Transaction').replace(/[-_]/g,' ').replace(/^./,s=>s.toUpperCase());
 const usd=value=>{const n=nonnegativeInteger(value);return n===null?'Unavailable':(n/100).toLocaleString('en-US',{style:'currency',currency:'USD'});};
 export function WalletHistory({client,userId,refresh=0}){
@@ -50,7 +55,7 @@ export function WalletHistory({client,userId,refresh=0}){
       {!list.gifts.length?<p>No {kind} gifts.</p>:list.gifts.map(row=><article key={row.id}><div><strong>{kind==='received'?'From':'To'} {row.person?.display_name||row.person?.username||'Fameverse user'}</strong><small>{title(row.gift_id)} · {row.quantity} × · {date(row.created_at)}</small></div><b>{nonnegativeInteger(row.coins_spent)?.toLocaleString()??'—'} coins</b></article>)}
     </>:<>
       <h3>Withdrawals</h3>{list.payouts===null?<p>Withdrawal history unavailable.</p>:!list.payouts.length?<p>No withdrawals.</p>:list.payouts.map(row=><article key={row.id}><div><strong>{title(row.status)}</strong><small>{date(row.requested_at)}</small></div><b>{usd(row.amount_cents)}</b></article>)}
-      <h3>Coin transactions</h3>{list.coins===null?<p>Coin history unavailable.</p>:!list.coins.length?<p>No coin transactions.</p>:list.coins.map(row=><article key={row.id}><div><strong>{title(row.event_type)}</strong><small>{date(row.created_at)}</small></div><b>{Number.isSafeInteger(Number(row.delta))?Number(row.delta).toLocaleString():'—'} coins</b></article>)}
+      <h3>Coin transactions</h3>{list.coins===null?<p>Coin history unavailable.</p>:!list.coins.length?<p>No coin transactions.</p>:list.coins.map(row=><article key={row.id}><div><strong>{title(row.event_type)}</strong><small>{date(row.created_at)}</small></div><b>{signedCoins(row.delta)} coins</b></article>)}
     </>}
   </section>;
 }
