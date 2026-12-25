@@ -1,9 +1,6 @@
 .fv-live-canvas .fv-live-action {width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;display:grid;place-items:center;background:#332044;background-clip:padding-box;border:4px solid transparent;box-sizing:border-box;flex:0 0 44px;color:#d4a0ff}
 .fv-live-canvas .fv-live-action[aria-label="Gifts"] {background-color:#8a5cf62e;color:#c6aaff}
 .fv-live-action svg {width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.fv-live-supporters {position:absolute;right:10px;top:calc(env(safe-area-inset-top) + 68px);z-index:2;display:flex;gap:3px}
-.fv-live-supporters>div {width:34px;height:34px;border:1px solid #b68cff;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:#2b173e;color:white;font-size:11px}
-.fv-live-supporters img{width:100%;height:100%;object-fit:cover}
 .fv-live-gift-sheet {position:absolute;inset:auto 0 var(--fv-live-keyboard-offset,0px);max-height:min(65dvh,max(0px,calc(100dvh - var(--fv-live-keyboard-offset,0px) - 14px)));display:flex;flex-direction:column;overflow:hidden;background:#1c1427;border:1px solid #583878;border-radius:22px 22px 0 0;padding:14px 12px calc(12px + env(safe-area-inset-bottom));z-index:8;color:white}
 .fv-live-gift-sheet header{display:flex;justify-content:space-between;align-items:center;flex:none}
 .fv-gift-scroll{min-height:0;flex:1 1 auto;overflow:auto;overscroll-behavior:contain;scrollbar-width:none}

@@ -21,8 +21,8 @@ function GiftThumbnail({gift,onFailure,onReady}){
   if(gift.cinematic)return gift.video&&!failed?<video src={gift.video+'#t=0.1'} preload="metadata" muted playsInline onLoadedMetadata={metadata} onLoadedData={decoded} onSeeked={decoded} onError={()=>{setFailed(true);onFailure(gift.id);}}/>:<span className="fv-gift-preview-unavailable">Preview unavailable</span>;
   return null;
 }
-export function LiveGifts({client,data,room,user,participants,activeId,activity,receive,open,setOpen}){
-  const [catalog,setCatalog]=useState(null),[balance,setBalance]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[selected,setSelected]=useState(null),[target,setTarget]=useState(null),[supporters,setSupporters]=useState([]),[queue,setQueue]=useState([]);
+export function LiveGifts({client,data,room,user,participants,activeId,activity,receive,open,setOpen,onSupporters}){
+  const [catalog,setCatalog]=useState(null),[balance,setBalance]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[selected,setSelected]=useState(null),[target,setTarget]=useState(null),[queue,setQueue]=useState([]);
   const repo=useRef(null),generation=useRef(null),pending=useRef(false),seen=useRef(new Set()),hostBaseline=useRef(false);
   const [category,setCategory]=useState('All'),[promo,setPromo]=useState(null),[quantity,setQuantity]=useState('1');
   const [failedMedia,setFailedMedia]=useState(new Set()),[readyMedia,setReadyMedia]=useState(new Set());
@@ -49,7 +49,7 @@ export function LiveGifts({client,data,room,user,participants,activeId,activity,
     setQueue(q=>[...q,event]);
   }
   useEffect(()=>{
-    const c=new AbortController();generation.current=c;seen.current.clear();hostBaseline.current=false;setQueue([]);setVisibleGift(null);setSupporters([]);setCatalog(null);setCatalogFailed(false);setBalance(null);setError('');
+    const c=new AbortController();generation.current=c;seen.current.clear();hostBaseline.current=false;setQueue([]);setVisibleGift(null);onSupporters?.([]);setCatalog(null);setCatalogFailed(false);setBalance(null);setError('');
     repo.current=createLiveGiftData({client,userId:user.id,room,policy:data.policy});
     const service=repo.current;
     let catalogCache=null,pollBusy=false;
@@ -64,7 +64,7 @@ export function LiveGifts({client,data,room,user,participants,activeId,activity,
       try{
         const rows=await service.received(c.signal);if(c.signal.aborted)return;
         const next=await Promise.all(summarizeSupporters(rows).map(async item=>{try{return {...item,...await data.profile(item.id,c.signal)};}catch{return item;}}));
-        if(c.signal.aborted)return;setSupporters(next);
+        if(c.signal.aborted)return;onSupporters?.(next);
         for(const row of [...rows].reverse()){
           const item=catalogCache.find(g=>g.id===row.gift_id);
           if(!item||seen.current.has(row.id))continue;
@@ -78,7 +78,7 @@ export function LiveGifts({client,data,room,user,participants,activeId,activity,
     };
     const timer=host?setInterval(refresh,3000):null;
     return()=>{c.abort();clearInterval(timer);repo.current=null;receive.current=null;};
-  },[client,data,room.id,user.id,host,revision]);
+  },[client,data,room.id,user.id,host,revision,onSupporters]);
   // Native broadcast is a presentation signal only. Host uses verified receipts instead.
   useEffect(()=>{
     receive.current=payload=>{
@@ -125,7 +125,6 @@ export function LiveGifts({client,data,room,user,participants,activeId,activity,
   },[current]);
   const advance=()=>setQueue(q=>advanceGiftPlayback(q,current?.id));
   return <>
-    {host&&supporters.length>0&&<div className="fv-live-supporters" aria-label="Top supporters">{supporters.map(p=><div key={p.id} title={(p.name||'Supporter')+' · '+p.coins+' coins'}>{p.avatar?<img src={p.avatar} alt={p.name||'Supporter'}/>:<span>{(p.name||'S')[0]}</span>}</div>)}</div>}
     {current&&<div className="fv-live-gift-playback" role="status" key={current.id}><div>{current.sender} sent {current.gift.label}{current.quantity>1?' ×'+current.quantity:''}</div>{current.gift.video?<video ref={video} src={current.gift.video} autoPlay playsInline data-frame-ready={visibleGift===current.id} onPlaying={event=>{const media=event.currentTarget;if(media.readyState>=2&&media.videoWidth>0&&media.videoHeight>0)setVisibleGift(current.id);}} onEnded={advance} onError={advance}/>:null}</div>}
     {open&&<section className="fv-live-gift-sheet" role="dialog" aria-label="Gifts">
       <header><strong>Gifts</strong><button type="button" aria-label="Close gifts" disabled={busy} onClick={()=>setOpen(null)}>×</button></header>

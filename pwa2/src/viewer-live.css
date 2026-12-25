@@ -4,14 +4,17 @@
 /* Solo video must occupy the stage itself, including portrait SDK tracks. Never affect A/B squares. */
 .fv-live-canvas > video,.fv-live-canvas > .str-video__participant-view {position:absolute;inset:0;display:block;width:100%;height:100%;min-width:0;min-height:0;max-width:none;max-height:none;aspect-ratio:auto;border-radius:0;}
 .fv-live-canvas > video,.fv-live-canvas > .str-video__participant-view video {position:absolute;inset:0;display:block;width:100%;height:100%;max-width:none;max-height:none;object-fit:cover;object-position:center;}
-.fv-live-header {position:absolute;z-index:2;top:calc(env(safe-area-inset-top) + 12px);left:8px;right:6px;display:flex;gap:3px;align-items:center;}
+.fv-live-top {position:absolute;z-index:2;top:calc(env(safe-area-inset-top) + 12px);left:8px;right:6px;pointer-events:none}
+.fv-live-header {display:flex;gap:4px;align-items:center}
+.fv-live-top button,.fv-live-identity {pointer-events:auto}
+.fv-live-identity-main {display:flex;align-items:center;gap:4px;min-width:0;width:auto;min-height:0;padding:0;background:transparent;text-align:left;border:0;border-radius:999px}
 .fv-live-identity {display:flex;align-items:center;gap:4px;min-width:0;max-width:55%;flex:0 1 auto;border:1px solid #ffffff17;border-radius:999px;padding:3px;background:rgba(20,12,31,.68);}
-.fv-live-avatar {width:36px;height:36px;flex:0 0 36px;display:grid;place-items:center;overflow:hidden;border-radius:50%;background:#392649;box-shadow:0 0 0 1.5px #eab64a;font-size:12px;font-weight:800;}
+.fv-live-avatar {width:26px;height:26px;flex:0 0 26px;display:grid;place-items:center;overflow:hidden;border-radius:50%;background:#392649;box-shadow:0 0 0 1.5px #eab64a;font-size:12px;font-weight:800;}
 .fv-live-avatar img {width:100%;height:100%;object-fit:cover;}
 .fv-live-identity-copy {display:flex;flex:1 1 auto;flex-direction:column;align-items:flex-start;min-width:0;}
 .fv-live-identity strong {min-width:0;max-width:9ch;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-decoration:none;font-size:12px;line-height:14px;}
 .fv-live-count {margin-left:auto;}
-.fv-live-count,.fv-live-taps {display:flex;align-items:center;gap:2px;min-width:0;max-width:24%;border:1px solid #ffffff17;border-radius:999px;padding:3px 4px;background:rgba(20,12,31,.68);font:10px/15px system-ui;white-space:nowrap;}
+.fv-live-count,.fv-live-taps {display:flex;width:auto;min-height:0;backdrop-filter:blur(10px);align-items:center;gap:2px;min-width:0;max-width:24%;border:1px solid #ffffff17;border-radius:999px;padding:3px 4px;background:rgba(20,12,31,.68);font:10px/15px system-ui;white-space:nowrap;}
 .fv-live-taps b {color:#eab64a;}
 .fv-live-count svg {width:11px;height:11px;flex:0 0 11px;color:#b98cff;}
 .fv-live-count-value {min-width:0;overflow:hidden;text-overflow:ellipsis;}
@@ -24,21 +27,16 @@
 .fv-live-hearts {max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#b98cff;font-size:10px;font-weight:800;line-height:11px;text-shadow:0 1px 4px black;pointer-events:none;}
 .fv-live-feedback {position:absolute;bottom:calc(100px + var(--fv-live-keyboard-offset,0px));left:12px;right:12px;z-index:4;background:#291729;border-radius:8px;padding:8px;}
 
-.fv-live-header {gap:6px;left:10px;right:8px}
-.fv-live-identity {gap:4px;max-width:61%;padding:4px}
-.fv-live-identity-main {display:flex;align-items:center;gap:6px;min-width:0;width:auto;min-height:0;padding:0;background:transparent;text-align:left;border:0;border-radius:999px}
-.fv-live-avatar {width:36px;height:36px;flex-basis:36px;font-size:15px}
-.fv-live-identity strong {max-width:12ch;font-size:15px;line-height:18px}
-.fv-live-hearts {font-size:13px;line-height:14px}
-.fv-live-count,.fv-live-taps {gap:4px;padding:6px 8px;font-size:13px;line-height:18px}
-.fv-live-count svg {width:15px;height:15px;flex-basis:15px}
-.fv-live-exit {width:32px;height:36px;min-height:36px;flex-basis:32px;font-size:28px}
-.fv-live-follow {font-size:12px;padding:7px 8px}
+.fv-live-supporters {display:flex;align-items:center;height:25px;min-height:0;width:auto;flex:none;padding:0 1px 0 4px;background:transparent}
+.fv-live-supporters > span {width:21px;height:21px;margin-left:-4px;flex:none;border:1px solid #b68cff;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:#2b173e;color:white;font-size:11px}
+.fv-live-supporters img {width:100%;height:100%;object-fit:cover}
+.fv-rank-trigger {display:flex;align-items:center;gap:3px;margin-top:4px;padding:3px 7px;background:rgba(20,12,31,.68);border:1px solid #ffffff17;border-radius:999px;font-size:10px;line-height:14px;color:#f2edf7;width:max-content;min-height:0}
 @media(max-width:365px){
-  .fv-live-header {left:5px;right:4px;gap:3px}
-  .fv-live-avatar {width:30px;height:30px;flex-basis:30px}
-  .fv-live-identity strong {max-width:8ch;font-size:13px}
-  .fv-live-follow {padding:6px;font-size:11px}
-  .fv-live-count,.fv-live-taps {font-size:12px;padding:5px 6px;gap:3px}
-  .fv-live-exit {width:28px;flex-basis:28px}
+  .fv-live-top {left:5px;right:3px}
+  .fv-live-header {gap:3px}
+  .fv-live-avatar {width:22px;height:22px;flex-basis:22px}
+  .fv-live-identity strong {max-width:6ch;font-size:11px}
+  .fv-live-follow {padding:4px 5px;font-size:10px}
+  .fv-live-supporters > span {width:18px;height:18px}
+  .fv-live-count,.fv-live-taps {font-size:9px;padding:3px;gap:1px}
 }

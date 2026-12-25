@@ -1,0 +1,18 @@
+.fv-room-panel {inset:auto 0 0;width:100%;max-width:none;max-height:75dvh;margin:0;border:1px solid #ffffff17;border-radius:20px 20px 0 0;padding:9px 16px max(18px,env(safe-area-inset-bottom));background:#171020;color:white;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
+.fv-room-panel::backdrop {background:#06030b88}
+.fv-room-panel::before {content:'';display:block;margin:0 auto 12px;width:32px;height:4px;background:#ffffff40;border-radius:9px}
+.fv-room-panel header,.fv-room-panel li,.fv-room-panel [role=group] {display:flex;align-items:center;justify-content:space-between;gap:9px}
+.fv-room-panel header {margin-bottom:12px}
+.fv-room-panel h2 {font:700 17px system-ui;margin:0}
+.fv-room-panel button {min-height:40px;background:#332044;border-radius:999px;padding:5px 10px;font-size:14px}
+.fv-room-panel header button {width:40px;font-size:20px}
+.fv-room-panel button[aria-pressed=true] {background:#743ac2}
+.fv-room-panel ol,.fv-room-panel ul {list-style:none;padding:0;margin:0}
+.fv-room-panel li {padding:10px 0;border-bottom:1px solid #ffffff17;font-size:14px}
+.fv-room-panel li span {min-width:0;overflow-wrap:anywhere}
+.fv-room-panel b {font-size:12px;color:#eab64a;white-space:nowrap}
+.fv-room-panel small {color:#c6bace}
+@media(prefers-reduced-motion:no-preference){
+  .fv-room-panel[open] {animation:fv-room-up .22s ease-out}
+  @keyframes fv-room-up {from{transform:translateY(100%)}to{transform:translateY(0)}}
+}

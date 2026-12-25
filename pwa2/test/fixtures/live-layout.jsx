@@ -30,11 +30,18 @@ const fixtureGifts=[
   {gift_id:'fixture-broken',label:'Broken',cost_coins:10,category:'fameverse',cinematic:true,video_url:'https://fixture.invalid/broken.webm'},
 ];
 const fixtureQuery=value=>({select(){return this;},eq(){return this;},order(){return this;},limit(){return this;},maybeSingle(){return this;},abortSignal:async()=>({data:value})});
+const supporterRows=new URLSearchParams(location.search).has('supporters')
+  ?[25,12,8,3].map((coins,i)=>({id:'receipt-'+i,sender_user_id:'creator-'+i,recipient_user_id:hostId,gift_id:'fixture-orbit',quantity:1,coins_spent:coins}))
+  :null;
 const client={channel:()=>channel,removeChannel:async()=>{},auth:{getSession:async()=>({data:{session:{user,access_token:'fixture'}}})},
-  from:table=>fixtureQuery(table==='beta_coin_wallets'?{balance:55}:table==='live_rooms'?{id:room.id,host_user_id:profile.id,status:'live'}:table==='gift_events'?[{id:'fixture-receipt',sender_user_id:'guest',recipient_user_id:hostId,gift_id:'rose',quantity:1,coins_spent:1}]:[]),
+  from:table=>fixtureQuery(table==='beta_coin_wallets'?{balance:55}:table==='live_rooms'?{id:room.id,host_user_id:profile.id,status:'live'}:table==='gift_events'?supporterRows||[{id:'fixture-receipt',sender_user_id:'guest',recipient_user_id:hostId,gift_id:'rose',quantity:1,coins_spent:1}]:[]),
   rpc:(method,args)=>{if(method==='get_my_coin_funding_breakdown')return fixtureQuery([{promo_coins:50}]);if(method==='get_fameverse_gift_catalog')return fixtureQuery(fixtureGifts);if(method==='send_fameverse_gift'){window.fixtureGiftCalls.push(args);return fixtureQuery([{wallet_balance:54,level:1}]);}throw Error('Unexpected fixture RPC');}};
 const commentProfile=id=>({id,name:id==='guest'?'Fixture Guest':id===hostId?profile.name:'Fixture Viewer',gifterLevel:id==='guest'?3:0});
-const data={wishlistOptions:async()=>({gifts:[],selected:[]}),policy:async()=> 'accepted',profile:async id=>id===hostId?profile:{id,name:'Fixture Viewer'},
+window.fixtureRankCalls=[];
+const data={rankings:async(category,period)=>{
+    window.fixtureRankCalls.push([category,period]);
+    return [{rank:1,name:'Fixture Leader',id:'winner',score:'14'}];
+  },wishlistOptions:async()=>({gifts:[],selected:[]}),policy:async()=> 'accepted',profile:async id=>id===hostId?profile:{id,name:'Fixture Viewer'},
   liveCommentProfile:async id=>commentProfile(id),liveMiniProfile:async id=>({...commentProfile(id),username:'fixtureguest',avatar:'/icon.svg',bio:'Fixture bio',recognition:{verified:true,pioneer:true},canFollow:id!==user.id,following:followedIds.has(id),followsBack:new URLSearchParams(location.search).has('friends'),friends:followedIds.has(id)&&new URLSearchParams(location.search).has('friends')}),
   liveDraft:async()=>({title:'A fixture live title',goal:'Fixture goal'}),saveLiveDraft:async value=>value,
   liveTapTotal:async()=>137,recordLiveTaps:async()=>137,relationship:async id=>new URLSearchParams(location.search).has('lateRelation')?new Promise(resolve=>{window.fixtureReleaseRelation=()=>resolve(false);}):followedIds.has(id),toggleFollow:async(id,following)=>{window.fixtureFollowCalls.push({id,following});if(window.fixtureFailFollow)throw Error('Fixture follow failure');if(window.fixturePauseFollow)await new Promise(resolve=>{window.fixtureReleaseFollow=resolve;});if(following)followedIds.add(id);else followedIds.delete(id);}};
