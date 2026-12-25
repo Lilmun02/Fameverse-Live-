@@ -18,6 +18,7 @@ test('actual PWA broadcast ends, releases both devices and shows summary before 
   const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,permissions:['camera','microphone'],serviceWorkers:'block'});
   await context.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
   const page=await context.newPage();
+  await page.addInitScript(()=>{window.fixtureDisposals=0;});
   await page.goto(origin+'/test/fixtures/live-end.html');
   await page.getByRole('navigation',{name:'Primary'}).getByRole('button',{name:'Live',exact:true}).click();
   await page.getByRole('button',{name:'Go Live',exact:true}).click();
@@ -25,7 +26,15 @@ test('actual PWA broadcast ends, releases both devices and shows summary before 
   await page.getByRole('button',{name:'End live',exact:true}).waitFor();
   assert.deepEqual(await page.evaluate(()=>window.fixtureEndTracks.map(t=>[t.kind,t.readyState])),[['video','live'],['audio','live']]);
   await page.getByRole('button',{name:'End live',exact:true}).click();
-  await page.getByRole('alertdialog',{name:'End live'}).getByRole('button',{name:'End Live',exact:true}).click();
+  const dialog=page.getByRole('alertdialog',{name:'End live'});
+  await dialog.getByRole('button',{name:'Cancel'}).click();
+  assert.equal(await page.evaluate(()=>window.fixtureEndEvents.includes('stop-live')),false);
+  await page.getByRole('button',{name:'End live',exact:true}).click();
+  await dialog.getByRole('button',{name:'End Live',exact:true}).evaluate(button=>{button.click();button.click();});
+  await page.waitForFunction(()=>window.fixtureDisposals>0);
+  assert.equal(await page.evaluate(()=>window.fixtureDisposals),1,'cohost cleanup runs once before transport shutdown');
+  assert.ok(await dialog.getByRole('button',{name:'Cancel'}).isDisabled());
+  await page.evaluate(()=>window.fixtureResolveDisposal());
   await page.getByRole('heading',{name:'Session summary'}).waitFor();
   assert.equal(await page.getByText('Verified fixture session',{exact:true}).count(),1);
   assert.equal(await page.getByText('1m 3s',{exact:true}).count(),1);
