@@ -9,16 +9,17 @@ export default function WalletCard({userId,onRecharge,client}) {
   const [result,setResult]=useState(null)
   const [refresh,setRefresh]=useState(0)
   useEffect(()=>{
-    let active=true
+    const controller=new AbortController()
+    const active=()=>!controller.signal.aborted
     const load=async()=>{
       setResult(null)
       try {
-        const value=await loadWalletOverview(userId)
-        if(active)setResult({userId,value})
-      } catch {if(active)setResult({userId,error:true})}
+        const value=await loadWalletOverview(userId,{signal:controller.signal,onProgress:value=>{if(active())setResult({userId,value})}})
+        if(active())setResult({userId,value})
+      } catch {if(active())setResult({userId,error:true})}
     }
     void load()
-    return ()=>{active=false}
+    return ()=>controller.abort()
   },[userId,refresh])
   const current=result?.userId===userId?result:null
   const wallet=current?.value

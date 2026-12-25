@@ -35,3 +35,45 @@ test('a missing funding record or account change never renders a balance',async(
   await assert.rejects(loadWalletOverview(denied,'me'),/Account changed/);
   assert.deepEqual(denied.reads,[]);
 });
+
+test('progressive wallet reads require funding, preserve unknown purchase provenance and verify account each time',async()=>{
+  let releaseHistory,awaitFunding;
+  const history=new Promise(resolve=>releaseHistory=resolve);
+  const published=new Promise(resolve=>awaitFunding=resolve);
+  const updates=[];
+  const client={auth:{getUser:async()=>({data:{user:{id:'me'}}})},
+    rpc(name){
+      if(name==='get_my_coin_funding_breakdown')return Promise.resolve(funding);
+      if(name==='get_creator_payout_summary')return Promise.resolve({data:[{withdrawable_cents:2700}]});
+      assert.equal(name,'get_creator_coin_exchange_history');
+      return history;
+    }};
+  const pending=loadWalletOverview(client,'me',{onProgress:value=>{updates.push(value);awaitFunding()}});
+  await published;
+  assert.deepEqual(updates[0],{total:15,purchased:null,cash:10,promo:5,earnings:2700});
+  releaseHistory({data:[{id:'exchange'}]});
+  assert.equal((await pending).purchased,null);
+  assert.equal(updates.at(-1).purchased,null);
+});
+
+test('wallet progress never publishes after a different signed-in account is verified',async()=>{
+  let account='me',releaseHistory,awaitFunding;
+  const history=new Promise(resolve=>releaseHistory=resolve);
+  const published=new Promise(resolve=>awaitFunding=resolve);
+  const updates=[];
+  const client={auth:{getUser:async()=>({data:{user:{id:account}}})},
+    rpc(name){
+      if(name==='get_my_coin_funding_breakdown')return Promise.resolve(funding);
+      if(name==='get_creator_payout_summary')return Promise.resolve({data:[{withdrawable_cents:2700}]});
+      return history;
+    }};
+  const pending=loadWalletOverview(client,'me',{onProgress:value=>{updates.push(value);awaitFunding()}});
+  await published;
+  // Allow the two initial reads to settle before modeling a switched session.
+  await new Promise(resolve=>setImmediate(resolve));
+  const count=updates.length;
+  account='other';
+  releaseHistory({data:[]});
+  await assert.rejects(pending,/Account changed/);
+  assert.equal(updates.length,count);
+});
