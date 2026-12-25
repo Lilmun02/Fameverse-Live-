@@ -4,6 +4,7 @@ import { normalizeTapReceipt } from './live-taps.mjs';
 import { publishStory } from './story-publish.mjs';
 import { uploadProfileAvatar } from './recovered/profileAvatars.js';
 import {createHighlights} from './recovered/highlight-data.mjs';
+import {collectFollowIds} from './follow-pagination.mjs';
 
 import { validCount, profileFromRow, normalizeRooms, filterCreators, normalizeLiveDraft, normalizeProfileEdit } from './community-normalizers.mjs';
 export { profileFromRow, normalizeRooms, filterCreators, normalizeLiveDraft, normalizeProfileEdit } from './community-normalizers.mjs';
@@ -32,19 +33,8 @@ export function createCommunityData(client, userId) {
   }
   async function connections(id, signal) {
     // Page explicitly; PostgREST's default row cap must not undercount large profiles.
-    async function collect(column, filter) {
-      const ids = new Set();
-      for (let offset = 0; offset < 100000; offset += 500) {
-        const rows = await read(() => client.from('follows').select(column).eq(filter, id).order(column).range(offset, offset + 499), signal);
-        if (!Array.isArray(rows)) throw Error('Connections unavailable');
-        for (const row of rows) {
-          if (typeof row[column] !== 'string') throw Error('Invalid connection');
-          ids.add(row[column]);
-        }
-        if (rows.length < 500) return ids;
-      }
-      throw Error('Connection count exceeds safe limit');
-    }
+    const collect=(column,filter)=>collectFollowIds({client,read,column,filter,id,signal,
+      unavailable:'Connections unavailable',exceeds:'Connection count exceeds safe limit'});
     const [followers, following] = await Promise.all([collect('follower_id','following_id'), collect('following_id','follower_id')]);
     return { followers: followers.size, following: following.size, friends: [...followers].filter(id => following.has(id)).length };
   }
@@ -71,14 +61,8 @@ export function createCommunityData(client, userId) {
     },
 
     async followingIds(signal) {
-      const ids=new Set();
-      for(let offset=0;offset<100000;offset+=500){
-        const rows=await read(()=>client.from('follows').select('following_id').eq('follower_id',userId).order('following_id').range(offset,offset+499),signal);
-        if(!Array.isArray(rows))throw Error('Following unavailable');
-        for(const row of rows){if(typeof row.following_id!=='string')throw Error('Invalid connection');ids.add(row.following_id);}
-        if(rows.length<500)return ids;
-      }
-      throw Error('Following exceeds safe limit');
+      return collectFollowIds({client,read,column:'following_id',filter:'follower_id',id:userId,signal,
+        unavailable:'Following unavailable',exceeds:'Following exceeds safe limit'});
     },
     async discoverCreators(query,signal) {
       if(!query){
