@@ -84,8 +84,8 @@ export function LiveComments({client,data,room,user,activity,receive,profileRequ
     </div>,list.current.closest('.fv-live-canvas'))}
     {error&&<p role="alert">{error}</p>}
     <form onSubmit={send}>
-      <input aria-label="Comment" enterKeyHint="send" placeholder="Say something…" maxLength={160} value={text} onChange={event=>setText(event.target.value)}/>
-      <button type="submit" aria-label="Send comment" disabled={submitting||!ready||!text.trim()} aria-busy={submitting}>{submitting?'Sending…':'Send'}</button>
+      <input aria-label="Comment" enterKeyHint="send" placeholder="Type…" autoComplete="off" maxLength={160} value={text} onChange={event=>setText(event.target.value)}/>
+      {text.trim()&&<button type="submit" aria-label="Send comment" disabled={submitting||!ready||!text.trim()} aria-busy={submitting}>{submitting?'…':'Send'}</button>}
     </form>
   </section>;
 }

@@ -68,7 +68,26 @@ test('isolated mobile Live components preserve responsive header, stage and call
       assert.equal(await page.getByLabel('Viewers').innerText(),'42');
       assert.match(await page.getByLabel('Hearts').innerText(),/137/);
       assert.match(await page.getByLabel('FameTaps').innerText(),/137/);
-      assert.equal(await page.getByRole('button',{name:'Send comment'}).count(),1,'explicit send control');
+      const draft=page.getByLabel('Comment',{exact:true});
+      const submit=page.getByRole('button',{name:'Send comment'});
+      assert.equal(await submit.count(),0,'no spare send control for an empty comment');
+      const field=await draft.boundingBox();
+      assert.ok(Math.abs(field.width-(width-153))<1&&field.x===10,'HTML editor composer width and anchor');
+      const quick=await page.locator('.fv-host-toolbar button').evaluateAll(nodes=>nodes.map(el=>el.getBoundingClientRect().toJSON()));
+      assert.equal(quick.length,3);
+      for(const [i,r] of quick.entries()){
+        assert.equal(r.width,44);assert.equal(r.height,44);
+        assert.equal(width-r.left-r.width/2,[115,71,27][i],'HTML editor quick-action centers');
+        assert.equal(r.top,field.y);
+      }
+      await draft.fill('   ');
+      assert.equal(await submit.count(),0);
+      await draft.fill('Test');
+      assert.ok(await submit.isEnabled());
+      const inline=await submit.boundingBox();
+      assert.ok(inline.x>=field.x+90&&inline.x+inline.width<=quick[0].x,'send stays in the composer');
+      await draft.fill('');
+      await draft.blur();
       assert.equal(await page.getByLabel('Comment',{exact:true}).getAttribute('enterkeyhint'),'send');
       if(view!=='cohost'){
         const video=page.locator('.fv-live-canvas video').first();
@@ -185,6 +204,10 @@ test('isolated mobile Live components preserve responsive header, stage and call
   await page.waitForFunction(()=>window.fixtureSent.some(event=>event.event==='comment'));
   assert.equal(await page.getByLabel('Comment',{exact:true}).inputValue(),'');
   assert.equal(await page.evaluate(()=>window.fixtureSent.filter(event=>event.event==='comment').length),1);
+  await page.getByLabel('Comment',{exact:true}).fill('Second comment');
+  await page.getByLabel('Comment',{exact:true}).press('Enter');
+  await page.waitForFunction(()=>window.fixtureSent.filter(event=>event.event==='comment').length===2);
+  assert.equal(await page.getByRole('button',{name:'Send comment'}).count(),0);
   await page.setViewportSize({width:390,height:844});
   await page.evaluate(()=>window.fixtureEmitComment({id:'fixture-guest-comment',userId:'guest',text:'A fixture comment'}));
   await page.getByRole('button',{name:'Open Fixture Guest profile'}).click();
