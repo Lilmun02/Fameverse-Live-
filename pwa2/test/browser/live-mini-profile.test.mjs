@@ -23,13 +23,15 @@ test('creator header and comment mini-profiles retain original card geometry at 
     await page.getByLabel('Open creator profile').click();
     const card=page.getByRole('dialog',{name:'Mini profile'});
     await card.getByText('Fixture bio').waitFor();
-    const assertGeometry=async()=>{
+    const assertGeometry=async(keyboard=0)=>{
       const panel=await card.boundingBox(),stage=await page.locator('.fv-live-canvas').boundingBox();
+      const composer=await page.locator('.fv-live-chat form').boundingBox();
       const avatar=await card.locator('.fv-mini-profile-identity img,.fv-mini-avatar').boundingBox();
       assert.equal(panel.width,Math.min(300,width-76));
       assert.ok(panel.height>=100&&panel.height<=Math.min(144,height*.24)+1);
       assert.equal(panel.x,stage.x+10);
-      assert.ok(Math.abs(stage.y+stage.height-panel.y-panel.height-65)<1);
+      assert.ok(Math.abs(stage.y+stage.height-panel.y-panel.height-58-keyboard)<1,'original card origin from the pre-compaction CTO source');
+      assert.ok(composer.y-panel.y-panel.height>=3,'card clears the whole composer hit area');
       assert.equal(avatar.width,44);assert.equal(avatar.height,44);
       assert.equal(await card.getByText(/Followers|Following|Friends|Gifts Sent|@fixtureguest/).count(),0);
     };
@@ -39,6 +41,22 @@ test('creator header and comment mini-profiles retain original card geometry at 
     await page.getByRole('button',{name:'Open Fixture Guest profile'}).click();
     await card.getByText('Fixture bio').waitFor();
     await assertGeometry();
+    // Preserve the same origin (plus the existing keyboard offset) when the
+    // visual viewport shrinks; the card must not overlap the real 44px composer.
+    await page.getByLabel('Comment',{exact:true}).focus();
+    await page.evaluate(()=>{
+      Object.defineProperty(window.visualViewport,'height',{configurable:true,value:300});
+      Object.defineProperty(window.visualViewport,'offsetTop',{configurable:true,value:0});
+      window.visualViewport.dispatchEvent(new Event('resize'));
+    });
+    const keyboard=height-300;
+    await page.waitForFunction(k=>document.querySelector('.fv-live-canvas').style.getPropertyValue('--fv-live-keyboard-offset')===k+'px',keyboard);
+    await assertGeometry(keyboard);
+    await page.evaluate(()=>{
+      delete window.visualViewport.height;delete window.visualViewport.offsetTop;
+      window.visualViewport.dispatchEvent(new Event('resize'));
+    });
+    await page.waitForFunction(()=>document.querySelector('.fv-live-canvas').style.getPropertyValue('--fv-live-keyboard-offset')==='0px');
     await card.getByRole('button',{name:'Close',exact:true}).click();
   }
 });
