@@ -55,7 +55,7 @@ export function LiveVideo({room,data,client,user,call,onExit,onSwipe}){
     <button type="button" className="fv-live-tap-stage" aria-label="Send a heart" onTouchStart={startGesture} onTouchEnd={endGesture} onTouchCancel={()=>{gesture.current=null;suppressTap.current=true;}} onClick={tapStage}/>
     <TapEffects effects={effects} removeEffect={removeEffect}/>
     <LiveHeader onProfile={()=>setProfileRequest({id:room.host.id})} host={room.host} count={count} taps={total} follow={follow} onExit={leave} exitLabel="Leave live"/>
-    <LiveComments profileRequest={profileRequest} client={client} data={data} room={room} user={user} activity={activity} receive={receive}/>
+    <LiveComments roomFollow={follow} profileRequest={profileRequest} client={client} data={data} room={room} user={user} activity={activity} receive={receive}/>
     <LiveGifts key={room.id} client={client} data={data} room={room} user={user} participants={participants} activeId={cohost.activeId} activity={activity} receive={receive} open={giftOpen} setOpen={setGiftOpen}/>
     {(menu||cohost.invite)&&<div className="fv-host-options">{cohost.ownActive&&<><button onClick={()=>device(()=>call.camera.toggle())}>{camera.status==='enabled'?'Turn camera off':'Turn camera on'}</button><button onClick={()=>device(()=>call.microphone.toggle())}>{mic.status==='enabled'?'Mute microphone':'Unmute microphone'}</button><button disabled={flipping} onClick={()=>device(()=>call.camera.flip(),true)}>Flip camera</button></>}<ViewerCohostMenu cohost={cohost} call={call}/></div>}
     <LiveActionButtons setOpen={setGiftOpen} onMenu={()=>setMenu(v=>!v)}/>

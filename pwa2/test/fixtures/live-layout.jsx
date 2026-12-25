@@ -18,6 +18,7 @@ window.fixtureCameraOff=new URLSearchParams(location.search).get('camera')==='of
 window.fixtureParticipants=[{userId:hostId,name:profile.name},...(new URLSearchParams(location.search).get('missing')==='guest'?[]:[{userId:'guest',name:'Fixture Guest'}])];
 window.fixtureExited=0;
 window.fixtureSent=[];window.fixtureFollowCalls=[];
+const followedIds=new Set();
 let commentHandler;
 window.fixtureEmitComment=payload=>commentHandler?.({payload});
 const channel={on(type,filter,callback){if(type==='broadcast'&&filter.event==='comment')commentHandler=callback;return this;},subscribe(callback){callback(new URLSearchParams(location.search).get('chat')==='connecting'?'CONNECTING':'SUBSCRIBED');return this;},send:async event=>{window.fixtureSent.push(event);return 'ok';}};
@@ -34,9 +35,9 @@ const client={channel:()=>channel,removeChannel:async()=>{},auth:{getSession:asy
   rpc:(method,args)=>{if(method==='get_my_coin_funding_breakdown')return fixtureQuery([{promo_coins:50}]);if(method==='get_fameverse_gift_catalog')return fixtureQuery(fixtureGifts);if(method==='send_fameverse_gift'){window.fixtureGiftCalls.push(args);return fixtureQuery([{wallet_balance:54,level:1}]);}throw Error('Unexpected fixture RPC');}};
 const commentProfile=id=>({id,name:id==='guest'?'Fixture Guest':id===hostId?profile.name:'Fixture Viewer',gifterLevel:id==='guest'?3:0});
 const data={wishlistOptions:async()=>({gifts:[],selected:[]}),policy:async()=> 'accepted',profile:async id=>id===hostId?profile:{id,name:'Fixture Viewer'},
-  liveCommentProfile:async id=>commentProfile(id),liveMiniProfile:async id=>({...commentProfile(id),username:'fixtureguest',avatar:'/icon.svg',bio:'Fixture bio',recognition:{verified:true,pioneer:true},canFollow:id!==user.id,following:false,friends:new URLSearchParams(location.search).has('friends')}),
+  liveCommentProfile:async id=>commentProfile(id),liveMiniProfile:async id=>({...commentProfile(id),username:'fixtureguest',avatar:'/icon.svg',bio:'Fixture bio',recognition:{verified:true,pioneer:true},canFollow:id!==user.id,following:followedIds.has(id),followsBack:new URLSearchParams(location.search).has('friends'),friends:followedIds.has(id)&&new URLSearchParams(location.search).has('friends')}),
   liveDraft:async()=>({title:'A fixture live title',goal:'Fixture goal'}),saveLiveDraft:async value=>value,
-  liveTapTotal:async()=>137,recordLiveTaps:async()=>137,relationship:async()=>false,toggleFollow:async(id,following)=>{window.fixtureFollowCalls.push({id,following});}};
+  liveTapTotal:async()=>137,recordLiveTaps:async()=>137,relationship:async id=>new URLSearchParams(location.search).has('lateRelation')?new Promise(resolve=>{window.fixtureReleaseRelation=()=>resolve(false);}):followedIds.has(id),toggleFollow:async(id,following)=>{window.fixtureFollowCalls.push({id,following});if(window.fixtureFailFollow)throw Error('Fixture follow failure');if(window.fixturePauseFollow)await new Promise(resolve=>{window.fixtureReleaseFollow=resolve;});if(following)followedIds.add(id);else followedIds.delete(id);}};
 window.fixtureFlipCalls=0;
 const call={camera:{toggle:async()=>{},flip:()=>{window.fixtureFlipCalls++;return new Promise(resolve=>{window.fixtureReleaseFlip=resolve;});}},microphone:{toggle:async()=>{}}};
 function FollowSwitchFixture(){
