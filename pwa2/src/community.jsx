@@ -135,7 +135,7 @@ function Home({data,userId,onWatch}) {
       return <div className="fv-home-rail" aria-label="Stories">{canPost&&<button type="button" className="fv-home-bubble fv-add-story" onClick={()=>setComposer(true)}><span className="community-avatar">+</span><small>Add Story</small></button>}{groups.map(item=><button type="button" className="fv-home-bubble" key={item.id} onClick={()=>openStory(item,stories.filter(s=>s.owner===item.owner).sort((a,b)=>Date.parse(a.created)-Date.parse(b.created)))}><Avatar profile={{id:item.owner,name:item.name,avatar:item.avatar}}/><small>{item.mine?'Your Story':item.name}</small></button>)}</div>;
     }}</DataPanel>
     <div className="fv-home-switch" role="group" aria-label="Feed">{['For You','Following'].map(label=><button type="button" key={label} aria-pressed={feed===label} onClick={()=>setFeed(label)}>{label}</button>)}</div>
-    <DataPanel key={homeRevision} load={load} showRefresh={false}>{({rooms,creators,following})=>{
+    <DataPanel key={'live-feed-'+homeRevision} load={load} showRefresh={false}>{({rooms,creators,following})=>{
       const ranked=homeLiveRooms({rooms,creators,following,feed,userId});
       return ranked.length?<div className="fv-home-live-feed" key={feed} aria-label={feed} tabIndex={0}>{ranked.map(room=>
         <article className="fv-home-live-page" key={room.id} tabIndex={-1}>

@@ -18,6 +18,8 @@ test('actual PWA broadcast ends, releases both devices and shows summary before 
   const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,permissions:['camera','microphone'],serviceWorkers:'block'});
   await context.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
   const page=await context.newPage();
+  const keyErrors=[];
+  page.on('console',entry=>{if(entry.type()==='error'&&entry.text().includes('same key'))keyErrors.push(entry.text());});
   await page.addInitScript(()=>{window.fixtureDisposals=0;});
   await page.goto(origin+'/test/fixtures/live-end.html');
   await page.getByRole('navigation',{name:'Primary'}).getByRole('button',{name:'Live',exact:true}).click();
@@ -48,5 +50,6 @@ test('actual PWA broadcast ends, releases both devices and shows summary before 
   assert.equal(await page.getByRole('button',{name:'Home',exact:true}).getAttribute('aria-current'),'page');
   assert.equal(await page.getByText('Set up your live').count(),0);
   assert.equal(await page.getByText('Nobody is live yet').count(),1);
+  assert.deepEqual(keyErrors,[],'Home stories and Live feed keep separate identities on return');
   assert.equal(await page.evaluate(()=>window.fixtureEndEvents.filter(e=>e==='room-start'||e==='stop-live').length),2);
 });
