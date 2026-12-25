@@ -54,6 +54,7 @@ export function WalletHistory({client,userId,refresh=0}){
     {!current?<p role="status">Loading history…</p>:current.error?<p role="alert">History unavailable. <button onClick={()=>retry(n=>n+1)}>Retry</button></p>:kind!=='money'?<>
       {!list.gifts.length?<p>No {kind} gifts.</p>:list.gifts.map(row=><article key={row.id}><div><strong>{kind==='received'?'From':'To'} {row.person?.display_name||row.person?.username||'Fameverse user'}</strong><small>{title(row.gift_id)} · {row.quantity} × · {date(row.created_at)}</small></div><b>{nonnegativeInteger(row.coins_spent)?.toLocaleString()??'—'} coins</b></article>)}
     </>:<>
+      {(list.payouts===null||list.coins===null)&&<button type="button" onClick={()=>retry(n=>n+1)}>Retry money history</button>}
       <h3>Withdrawals</h3>{list.payouts===null?<p>Withdrawal history unavailable.</p>:!list.payouts.length?<p>No withdrawals.</p>:list.payouts.map(row=><article key={row.id}><div><strong>{title(row.status)}</strong><small>{date(row.requested_at)}</small></div><b>{usd(row.amount_cents)}</b></article>)}
       <h3>Coin transactions</h3>{list.coins===null?<p>Coin history unavailable.</p>:!list.coins.length?<p>No coin transactions.</p>:list.coins.map(row=><article key={row.id}><div><strong>{title(row.event_type)}</strong><small>{date(row.created_at)}</small></div><b>{signedCoins(row.delta)} coins</b></article>)}
     </>}

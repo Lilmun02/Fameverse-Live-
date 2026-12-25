@@ -96,7 +96,11 @@ test('Settings contains both Coin Shop paths and denies withdrawal actions to an
   await button('Refresh wallet').click();
   await page.waitForFunction(n=>window.fixtureGiftReads>n,reads,{timeout:2000});
   await page.getByText('From Fixture supporter').waitFor();
+  await page.evaluate(()=>{window.failLedger=true;});
   await button('Money history').click();
+  await page.getByText('Coin history unavailable.').waitFor();
+  await page.getByText('Processing',{exact:true}).waitFor();
+  await button('Retry money history').click();
   await page.getByText('Processing',{exact:true}).waitFor();
   await page.getByText('Recharge',{exact:true}).waitFor();
   await button('Coin Shop · Recharge').click();
