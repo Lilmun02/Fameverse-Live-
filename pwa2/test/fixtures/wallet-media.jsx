@@ -9,7 +9,8 @@ const clip={owner_user_id:'fixture',id:'clip',media_type:'video',caption:'Fixtur
 const data={stories:async()=>[],highlights:{list:async()=>[clip],media:async()=>'/fixture-video.webm'}};
 const route=new URLSearchParams(location.search);
 const user={id:route.has('owner')?'fixture-owner':route.has('unconfigured')?'7380401f-ee3a-4d06-a2e9-5248c56c9d6c':'fixture',email:'fixture@example.invalid'};
-const scopedCoin={abortSignal:async()=>({data:{user_id:route.has('wrong-balance')?'other':user.id,balance:route.has('string-balance')?'55':55}})};
+window.fixtureCoinBalance=55;
+const scopedCoin={abortSignal:async()=>({data:{user_id:route.has('wrong-balance')?'other':user.id,balance:route.has('string-balance')?String(window.fixtureCoinBalance):window.fixtureCoinBalance}})};
 const historyRows={
   gift_events:[{id:'gift-1',sender_user_id:'other',recipient_user_id:user.id,gift_id:'rose',quantity:1,coins_spent:1,created_at:'2026-12-20'}],
   profiles:[{id:'other',display_name:'Fixture supporter'}],
@@ -20,7 +21,10 @@ const query=table=>({select(){return this;},eq(){return this;},order(){return th
 const client={
   auth:{getSession:async()=>({data:{session:{user,access_token:user.id}}})},
   from:query,
-  rpc:()=>({abortSignal:async()=>({data:[{withdrawable_cents:route.has('owner')?'0':2700,reserved_cents:route.has('owner')?'2500':0,pending_cents:0,paid_cents:0}]})}),
+  rpc:()=>({abortSignal:async signal=>{
+    if(route.has('pending-earnings'))await new Promise(resolve=>signal.addEventListener('abort',resolve,{once:true}));
+    return {data:[{withdrawable_cents:route.has('owner')?'0':2700,reserved_cents:route.has('owner')?'2500':0,pending_cents:0,paid_cents:0}]};
+  }}),
 };
 const settingsData={...data,profile:async()=>({id:user.id,name:'Fixture'})};
 createRoot(document.getElementById('root')).render(
