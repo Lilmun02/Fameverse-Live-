@@ -150,7 +150,7 @@ function SettingsHome({data,client,user,onBack,initialPage=''}){
   const [legalOrigin,setLegalOrigin]=useState('');
   const [state,retry]=useBalances(client,user);
   const pilot=state.value?.pilot===true;
-  const close=()=>setPage('');
+  const close=()=>{if(page==='coins'||page==='earnings')retry();setPage('');};
   function openShop(origin){setShopOrigin(origin);setPage('shop');}
   function leaveShop(){retry();setPage(shopOrigin);}
   function leaveLegal(){setPage(legalOrigin);setLegalOrigin('');}

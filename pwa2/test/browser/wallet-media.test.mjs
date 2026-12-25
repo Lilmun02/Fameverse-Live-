@@ -161,3 +161,30 @@ test('Settings contains both Coin Shop paths and denies withdrawal actions to an
   assert.equal(await button('Withdraw $1.00 owner test').count(),0);
   assert.ok(actions.length>=4&&actions.every(action=>['status','owner_test_status'].includes(action)));
 });
+
+test('returning from Wallet reloads the Settings summary after refreshing the balance',async t=>{
+  const server=await createServer({configFile:false,logLevel:'error',server:{host:'127.0.0.1',port:0},
+    resolve:{alias:[{find:/^\.\.\/auth\.js$/,replacement:mock}]}});
+  await server.listen();
+  t.after(()=>server.close());
+  const origin=new URL(server.resolvedUrls.local[0]).origin;
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox']});
+  t.after(()=>browser.close());
+  const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});
+  await context.route('**/*',route=>{
+    const url=new URL(route.request().url());
+    if(url.origin!==origin)return route.abort();
+    return url.pathname==='/api/us-payout'?route.fulfill({json:{enabled:false}}):route.continue();
+  });
+  const page=await context.newPage();
+  await page.goto(origin+fixture+'?settings');
+  await page.locator('.pw-coins').getByText('55 coins',{exact:true}).waitFor();
+  await page.locator('.pw-coins').click();
+  await page.getByTestId('wallet-total').getByText('55',{exact:true}).waitFor();
+  await page.evaluate(()=>window.fixtureCoinBalance=65);
+  await page.getByRole('button',{name:'Refresh wallet',exact:true}).click();
+  await page.getByTestId('wallet-total').getByText('65',{exact:true}).waitFor();
+  await page.getByRole('button',{name:'‹ Settings',exact:true}).click();
+  await page.locator('.pw-coins').getByText('65 coins',{exact:true}).waitFor({timeout:2000});
+  await context.close();
+});
