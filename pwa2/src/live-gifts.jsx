@@ -7,7 +7,18 @@ import {isCeoAccount} from './ceo-accounts.mjs';
 
 function GiftThumbnail({gift,onFailure,onReady}){
   const [failed,setFailed]=useState(false);
-  if(gift.cinematic)return gift.video&&!failed?<video src={gift.video+'#t=0.1'} preload="metadata" muted playsInline onLoadedMetadata={()=>onReady(gift.id)} onError={()=>{setFailed(true);onFailure(gift.id);}}/>:<span className="fv-gift-preview-unavailable">Preview unavailable</span>;
+  function decoded(event){
+    const media=event.currentTarget;
+    if(media.readyState>=2&&media.videoWidth>0&&media.videoHeight>0)onReady(gift.id);
+  }
+  // Metadata by itself does not guarantee that the browser can decode the clip.
+  // Request only a preview frame rather than preloading every large animation.
+  function metadata(event){
+    const media=event.currentTarget;
+    if(media.readyState>=2)decoded(event);
+    else if(Number.isFinite(media.duration)&&media.duration>0)media.currentTime=Math.min(.1,media.duration/2);
+  }
+  if(gift.cinematic)return gift.video&&!failed?<video src={gift.video+'#t=0.1'} preload="metadata" muted playsInline onLoadedMetadata={metadata} onLoadedData={decoded} onSeeked={decoded} onError={()=>{setFailed(true);onFailure(gift.id);}}/>:<span className="fv-gift-preview-unavailable">Preview unavailable</span>;
   return null;
 }
 export function LiveGifts({client,data,room,user,participants,activeId,activity,receive,open,setOpen}){
@@ -26,7 +37,7 @@ export function LiveGifts({client,data,room,user,participants,activeId,activity,
   const categories=['All',...new Set((catalog||[]).map(g=>g.category))];
   const visible=(catalog||[]).filter(g=>category==='All'||g.category===category);
   const gift=visible.find(g=>g.id===selected&&readyMedia.has(g.id)&&!failedMedia.has(g.id));
-  function mediaReady(id){setReadyMedia(previous=>new Set(previous).add(id));}
+  function mediaReady(id){setReadyMedia(previous=>previous.has(id)?previous:new Set(previous).add(id));}
   function mediaFailed(id){
     setReadyMedia(previous=>{const next=new Set(previous);next.delete(id);return next;});
     setFailedMedia(previous=>new Set(previous).add(id));
@@ -38,7 +49,7 @@ export function LiveGifts({client,data,room,user,participants,activeId,activity,
     setQueue(q=>[...q,event]);
   }
   useEffect(()=>{
-    const c=new AbortController();generation.current=c;seen.current.clear();hostBaseline.current=false;setQueue([]);setSupporters([]);setCatalog(null);setCatalogFailed(false);setBalance(null);setError('');
+    const c=new AbortController();generation.current=c;seen.current.clear();hostBaseline.current=false;setQueue([]);setVisibleGift(null);setSupporters([]);setCatalog(null);setCatalogFailed(false);setBalance(null);setError('');
     repo.current=createLiveGiftData({client,userId:user.id,room,policy:data.policy});
     const service=repo.current;
     let catalogCache=null,pollBusy=false;
@@ -107,6 +118,7 @@ export function LiveGifts({client,data,room,user,participants,activeId,activity,
   }
   const current=queue[0];
   const video=useRef(null);
+  const [visibleGift,setVisibleGift]=useState(null);
   useEffect(()=>{
     if(!current)return;
     return watchGiftPlayback(video.current,()=>setQueue(q=>advanceGiftPlayback(q,current.id)));
@@ -114,7 +126,7 @@ export function LiveGifts({client,data,room,user,participants,activeId,activity,
   const advance=()=>setQueue(q=>advanceGiftPlayback(q,current?.id));
   return <>
     {host&&supporters.length>0&&<div className="fv-live-supporters" aria-label="Top supporters">{supporters.map(p=><div key={p.id} title={(p.name||'Supporter')+' · '+p.coins+' coins'}>{p.avatar?<img src={p.avatar} alt={p.name||'Supporter'}/>:<span>{(p.name||'S')[0]}</span>}</div>)}</div>}
-    {current&&<div className="fv-live-gift-playback" role="status" key={current.id}><div>{current.sender} sent {current.gift.label}{current.quantity>1?' ×'+current.quantity:''}</div>{current.gift.video?<video ref={video} src={current.gift.video} autoPlay playsInline onEnded={advance} onError={advance}/>:null}</div>}
+    {current&&<div className="fv-live-gift-playback" role="status" key={current.id}><div>{current.sender} sent {current.gift.label}{current.quantity>1?' ×'+current.quantity:''}</div>{current.gift.video?<video ref={video} src={current.gift.video} autoPlay playsInline data-frame-ready={visibleGift===current.id} onPlaying={event=>{const media=event.currentTarget;if(media.readyState>=2&&media.videoWidth>0&&media.videoHeight>0)setVisibleGift(current.id);}} onEnded={advance} onError={advance}/>:null}</div>}
     {open&&<section className="fv-live-gift-sheet" role="dialog" aria-label="Gifts">
       <header><strong>Gifts</strong><button type="button" aria-label="Close gifts" disabled={busy} onClick={()=>setOpen(null)}>×</button></header>
       <div className="fv-gift-scroll" aria-label="Gift selection">

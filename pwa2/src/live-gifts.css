@@ -31,3 +31,6 @@
 .fv-gift-grid button {font-size:13px;padding:10px 5px}
 .fv-live-canvas .fv-gift-grid button video {width:100%;height:68px;min-height:0;object-fit:contain;background:transparent;border:0;box-shadow:none}
 .fv-gift-grid button .fv-gift-preview-unavailable {font-size:11px;color:#cbb9d8}
+
+/* Keep the undecoded playback surface from painting over the live camera. */
+.fv-live-canvas .fv-live-gift-playback>video[data-frame-ready=false]{opacity:0}
