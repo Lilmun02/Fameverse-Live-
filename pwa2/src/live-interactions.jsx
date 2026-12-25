@@ -27,22 +27,31 @@ export function useLiveTaps(data,room,viewer){
 
 export function useLiveFollow(data,room,user){
   const [following,setFollowing]=useState(null),[busy,setBusy]=useState(false);
-  const [error,setError]=useState('');
-  const operation=useRef(null);
+  const [error,setError]=useState(''),[revision,setRevision]=useState(0);
+  const operation=useRef(null),initialRead=useRef(null);
   useEffect(()=>{
-    const controller=new AbortController();
-    setFollowing(null);setBusy(false);setError('');
+    const controller=new AbortController();initialRead.current=controller;
+    setFollowing(null);setBusy(false);setError('');setRevision(0);
     Promise.all([data.relationship(room.host.id,controller.signal),data.policy(controller.signal)]).then(([value,policy])=>{
       if(!controller.signal.aborted&&policy==='accepted'&&user.id!==room.host.id)setFollowing(value);
     },()=>{});
     return ()=>{controller.abort();operation.current?.abort();operation.current=null;};
   },[data,room.host.id,user.id]);
-  async function toggle(){
-    if(following===null||operation.current)return;
+  async function change(next){
+    if(user.id===room.host.id||operation.current)return false;
     const controller=new AbortController();operation.current=controller;setBusy(true);setError('');
-    try{await data.toggleFollow(room.host.id,!following,controller.signal);if(!controller.signal.aborted)setFollowing(!following);}
-    catch{if(!controller.signal.aborted)setError('Follow could not be updated.');}
+    try{
+      await data.toggleFollow(room.host.id,next,controller.signal);
+      if(controller.signal.aborted)return false;
+      // Only a successful verified mutation supersedes the original relationship read.
+      initialRead.current?.abort();
+      setFollowing(next);setRevision(n=>n+1);return true;
+    }
+    catch{if(!controller.signal.aborted)setError('Follow could not be updated.');return false;}
     finally{if(operation.current===controller){operation.current=null;if(!controller.signal.aborted)setBusy(false);}}
   }
-  return {following,busy,toggle,error};
+  function toggle(){if(following!==null)return change(!following);}
+  // The mini-profile may follow but never unfollow. Both surfaces share one write lock.
+  function followOnly(){return change(true);}
+  return {following,busy,toggle,error,revision,followOnly};
 }

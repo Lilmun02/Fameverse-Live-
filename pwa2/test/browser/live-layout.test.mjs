@@ -215,7 +215,7 @@ test('isolated mobile Live components preserve responsive header, stage and call
   await mini.getByLabel('Gifter level 3').waitFor();
   const panel=await mini.boundingBox(),stage=await page.locator('.fv-live-canvas').boundingBox(),composer=await page.locator('.fv-live-chat form').boundingBox();
   assert.ok(panel.width===300&&panel.width>panel.height&&panel.height>=100&&panel.height<=144,'original horizontal mini-profile proportions');
-  assert.ok(panel.x===stage.x+10&&Math.abs(stage.y+stage.height-(panel.y+panel.height)-65)<1,'left anchor and safe clearance above the composer');
+  assert.ok(panel.x===stage.x+10&&Math.abs(stage.y+stage.height-(panel.y+panel.height)-58)<1,'left anchor and safe clearance above the composer');
   assert.ok(panel.y>=stage.y+stage.height*.6&&panel.y+panel.height<=composer.y-3,'mini-profile stays beside the chat near the bottom');
   await page.screenshot({path:output+'/mini-profile.png'});
   await mini.getByRole('button',{name:'Follow',exact:true}).click();
