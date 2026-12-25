@@ -154,9 +154,11 @@ function SettingsHome({data,client,user,onBack,initialPage=''}){
   function openShop(origin){setShopOrigin(origin);setPage('shop');}
   function leaveShop(){retry();setPage(shopOrigin);}
   function leaveLegal(){setPage(legalOrigin);setLegalOrigin('');}
-  const needle=query.trim().toLowerCase();
+  const aliases={coins:'gift history money history transactions sent received',account:'sign out log out logout email',privacy:'permissions mic',earnings:'withdrawals payout'};
+  const normalize=text=>text.toLowerCase().replace(/[-\s]+/g,' ').trim();
+  const needle=normalize(query);
   const visible=rows.filter(([key,label,detail,group])=>
-    [label,detail,group,key==='earnings'&&pilot?'withdrawals bank':''].some(v=>v.toLowerCase().includes(needle)));
+    [label,detail,group,aliases[key]||'',key==='earnings'&&pilot?'withdrawals bank':''].some(v=>normalize(v).includes(needle)));
   const title=page==='shop'?'Coin Shop':page==='payout'?'Withdrawals':rows.find(r=>r[0]===page)?.[1]||'Settings';
   useEffect(()=>{window.scrollTo(0,0);},[page]);
   const money=key=>state.loading?'Loading…':state.value?.[key]??'Unavailable';

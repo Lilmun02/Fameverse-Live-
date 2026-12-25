@@ -83,6 +83,12 @@ test('Settings contains both Coin Shop paths and denies withdrawal actions to an
   await page.goto(origin+fixture+'?settings');
   await page.locator('.fv-settings-identity').waitFor();
   assert.equal(await page.locator('button.fv-settings-identity,.pw-edit').count(),0);
+  const searchBox=page.getByRole('searchbox');
+  for(const [term,key] of [['gift history','coins'],['sign out','account'],['permissions','privacy'],['withdrawals','earnings']]){
+    await searchBox.fill(term);
+    await page.locator('.pw-'+key).waitFor();
+  }
+  await searchBox.fill('');
   await page.locator('.pw-shop').click();
   await heading('Buy Fame Coins').waitFor();
   await button('Settings').click();
