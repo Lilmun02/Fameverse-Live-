@@ -6,6 +6,10 @@ matching the original handover manifest after streaming SHA-256 verification.
 `drafts-dec23.json` is the verified offline staging record, not a live catalog.
 All 8 drafts have no assigned backend ID, no approved price, inactive status,
 and CEO-review-only intent. The proposed price is source metadata only.
+`source_id` and `source_manifest_coins` exactly preserve the package manifest
+ID and coin denomination; the raw manifest SHA-256 pins the source bytes.
+These are not backend catalog IDs or an activated price. The separate
+`catalog_id` and `approved_coins` remain null until authoritative reconciliation.
 No assets are served publicly, no database writes or uploads are performed,
 and the runtime gift catalog and standalone/native gift engines are untouched.
 

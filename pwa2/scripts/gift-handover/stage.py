@@ -22,7 +22,8 @@ def stage_bundle(bundle):
         names = archive.namelist()
         if len(set(names)) != len(names):
             raise ValueError("Duplicate archive entries")
-        manifest = json.loads(archive.read(ROOT + "gift_manifest.json"))
+        manifest_bytes = archive.read(ROOT + "gift_manifest.json")
+        manifest = json.loads(manifest_bytes)
         if manifest.get("pack") != "fameverse-live-gift-handover" or manifest.get("version") != "1.0":
             raise ValueError("Unsupported handover")
         gifts = manifest.get("gifts")
@@ -58,14 +59,17 @@ def stage_bundle(bundle):
                     raise ValueError("Asset hash mismatch")
             drafts.append({
                 "source_id": gid, "name": gift["name"],
-                "proposed_coins": gift["coins"], "duration_seconds": gift["durationSeconds"],
+                "proposed_coins": gift["coins"], "source_manifest_coins": gift["coins"],
+                "duration_seconds": gift["durationSeconds"],
                 "resolution": gift["resolution"], "files": files,
                 "catalog_id": None, "approved_coins": None, "active": False,
                 "visibility": "CEO_REVIEW_ONLY", "status": "DRAFT",
                 "audio_source": "embedded_webm_only",
                 "ios_transparency": "REQUIRES_ENGINE_ACCEPTANCE",
             })
-        return {"version": 1, "source": manifest["pack"], "publishable": False, "drafts": drafts}
+        return {"version": 1, "source": manifest["pack"],
+                "source_manifest_sha256": hashlib.sha256(manifest_bytes).hexdigest(),
+                "publishable": False, "drafts": drafts}
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)

@@ -1,12 +1,14 @@
 {
   "version": 1,
   "source": "fameverse-live-gift-handover",
+  "source_manifest_sha256": "cf062c29d2469d7d6bf2d047ed285ee92f1c6ba7c778ee1f1ca8c0f0aa625369",
   "publishable": false,
   "drafts": [
     {
       "source_id": "purple_crystal_butterfly",
       "name": "Purple Crystal Butterfly",
       "proposed_coins": 100,
+      "source_manifest_coins": 100,
       "duration_seconds": 5.008,
       "resolution": "1280x720",
       "files": {
@@ -58,6 +60,7 @@
       "source_id": "amethyst_rose",
       "name": "Amethyst Rose",
       "proposed_coins": 50,
+      "source_manifest_coins": 50,
       "duration_seconds": 5.008,
       "resolution": "1280x720",
       "files": {
@@ -109,6 +112,7 @@
       "source_id": "crystal_heart",
       "name": "Crystal Heart",
       "proposed_coins": 50,
+      "source_manifest_coins": 50,
       "duration_seconds": 5.008,
       "resolution": "1280x720",
       "files": {
@@ -160,6 +164,7 @@
       "source_id": "purple_shooting_star",
       "name": "Purple Shooting Star",
       "proposed_coins": 50,
+      "source_manifest_coins": 50,
       "duration_seconds": 5.008,
       "resolution": "1280x720",
       "files": {
@@ -211,6 +216,7 @@
       "source_id": "royal_crown",
       "name": "Royal Crown",
       "proposed_coins": 200,
+      "source_manifest_coins": 200,
       "duration_seconds": 5.008,
       "resolution": "1280x720",
       "files": {
@@ -262,6 +268,7 @@
       "source_id": "mystic_dolphin",
       "name": "Mystic Dolphin",
       "proposed_coins": 300,
+      "source_manifest_coins": 300,
       "duration_seconds": 5.008,
       "resolution": "1280x720",
       "files": {
@@ -313,6 +320,7 @@
       "source_id": "amethyst_dragon",
       "name": "Amethyst Dragon",
       "proposed_coins": 400,
+      "source_manifest_coins": 400,
       "duration_seconds": 5.008,
       "resolution": "1280x720",
       "files": {
@@ -364,6 +372,7 @@
       "source_id": "royal_phoenix",
       "name": "Royal Phoenix",
       "proposed_coins": 500,
+      "source_manifest_coins": 500,
       "duration_seconds": 5.008,
       "resolution": "1280x720",
       "files": {
