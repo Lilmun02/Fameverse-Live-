@@ -21,7 +21,10 @@ const query=table=>({select(){return this;},eq(){return this;},order(){return th
 const client={
   auth:{getSession:async()=>({data:{session:{user,access_token:user.id}}})},
   from:query,
-  rpc:()=>({abortSignal:async()=>({data:[{withdrawable_cents:route.has('owner')?'0':2700,reserved_cents:route.has('owner')?'2500':0,pending_cents:0,paid_cents:0}]})}),
+  rpc:()=>({abortSignal:async signal=>{
+    if(route.has('pending-earnings'))await new Promise(resolve=>signal.addEventListener('abort',resolve,{once:true}));
+    return {data:[{withdrawable_cents:route.has('owner')?'0':2700,reserved_cents:route.has('owner')?'2500':0,pending_cents:0,paid_cents:0}]};
+  }}),
 };
 const settingsData={...data,profile:async()=>({id:user.id,name:'Fixture'})};
 createRoot(document.getElementById('root')).render(

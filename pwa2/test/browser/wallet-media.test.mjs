@@ -188,3 +188,36 @@ test('returning from Wallet reloads the Settings summary after refreshing the ba
   await page.locator('.pw-coins').getByText('65 coins',{exact:true}).waitFor({timeout:2000});
   await context.close();
 });
+
+test('verified Settings balances do not wait on unrelated account reads',async t=>{
+  const server=await createServer({configFile:false,logLevel:'error',server:{host:'127.0.0.1',port:0},
+    resolve:{alias:[{find:/^\.\.\/auth\.js$/,replacement:mock}]}});
+  await server.listen();
+  t.after(()=>server.close());
+  const origin=new URL(server.resolvedUrls.local[0]).origin;
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox']});
+  t.after(()=>browser.close());
+  const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});
+  let release;
+  const pending=new Promise(resolve=>release=resolve);
+  await context.route('**/*',async route=>{
+    const url=new URL(route.request().url());
+    if(url.origin!==origin)return route.abort();
+    if(url.pathname==='/api/us-payout'){
+      assert.equal(route.request().postDataJSON().action,'status');
+      await pending;
+      return route.fulfill({json:{enabled:false}}).catch(()=>{});
+    }
+    return route.continue();
+  });
+  const page=await context.newPage();
+  try{
+    await page.goto(origin+fixture+'?settings');
+    await page.locator('.pw-coins').getByText('55 coins',{exact:true}).waitFor({timeout:2000});
+    await page.locator('.pw-earnings').getByText('$27.00',{exact:true}).waitFor({timeout:2000});
+    release();
+    await page.goto(origin+fixture+'?settings&pending-earnings');
+    await page.locator('.pw-coins').getByText('55 coins',{exact:true}).waitFor({timeout:2000});
+    assert.equal(await page.locator('.pw-earnings').getByText('Loading…',{exact:true}).count(),1);
+  }finally{release();await context.close();}
+});

@@ -100,33 +100,39 @@ function Permissions(){
 }
 
 function useBalances(client,user){
-  const load=useMemo(()=>async signal=>{
-    const session=async()=>{
-      const {data,error}=await client.auth.getSession();
-      if(error||signal.aborted||data.session?.user?.id!==user.id||!data.session.access_token)throw Error();
-      return data.session.access_token;
-    };
-    const token=await session();
-    const [coins,earnings,payout]=await Promise.allSettled([
-      client.from('beta_coin_wallets').select('user_id,balance').eq('user_id',user.id).maybeSingle().abortSignal(signal),
-      client.rpc('get_creator_payout_summary').abortSignal(signal),
-      payoutAction(client,user.id,{action:'status'},signal)
-    ]);
-    if(await session()!==token)throw Error();
-    const coinRow=coins.status==='fulfilled'&&!coins.value?.error?coins.value?.data:null;
-    const balance=coinRow?.user_id===user.id?nonnegativeInteger(coinRow.balance):null;
-    const summary=earnings.value?.error?null:earnings.value?.data;
-    const row=Array.isArray(summary)?summary[0]:summary;
-    const cents=nonnegativeInteger(row?.withdrawable_cents);
+  const loaders=useMemo(()=>{
+    async function read(signal,query){
+      const session=async()=>{
+        const {data,error}=await client.auth.getSession();
+        if(error||signal.aborted||data?.session?.user?.id!==user.id||!data.session.access_token)throw Error('Account changed');
+        return data.session.access_token;
+      };
+      const token=await session();
+      const response=await query();
+      if(await session()!==token||response.error)throw Error('Balance unavailable');
+      return response.data;
+    }
     const format=value=>{const n=nonnegativeInteger(value);return n===null?null:(n/100).toLocaleString('en-US',{style:'currency',currency:'USD'});};
     return {
-      coins:Number.isSafeInteger(balance)?balance.toLocaleString('en-US')+' coins':null,
-      earnings:Number.isSafeInteger(cents)?(cents/100).toLocaleString('en-US',{style:'currency',currency:'USD'}):null,
-      reserved:format(row?.reserved_cents),pending:format(row?.pending_cents),paid:format(row?.paid_cents),
-      pilot:payout.value?.enabled===true
+      coins:async signal=>{
+        const coinRow=await read(signal,()=>client.from('beta_coin_wallets').select('user_id,balance').eq('user_id',user.id).maybeSingle().abortSignal(signal));
+        const balance=coinRow?.user_id===user.id?nonnegativeInteger(coinRow.balance):null;
+        return Number.isSafeInteger(balance)?balance.toLocaleString('en-US')+' coins':null;
+      },
+      earnings:async signal=>{
+        const summary=await read(signal,()=>client.rpc('get_creator_payout_summary').abortSignal(signal));
+        const row=Array.isArray(summary)?summary[0]:summary;
+        const cents=nonnegativeInteger(row?.withdrawable_cents);
+        return {earnings:Number.isSafeInteger(cents)?format(cents):null,
+          reserved:format(row?.reserved_cents),pending:format(row?.pending_cents),paid:format(row?.paid_cents)};
+      },
+      pilot:async signal=>(await payoutAction(client,user.id,{action:'status'},signal)).enabled===true
     };
   },[client,user.id]);
-  return useSection(load);
+  const [coins,retryCoins]=useSection(loaders.coins);
+  const [earnings,retryEarnings]=useSection(loaders.earnings);
+  const [pilot,retryPilot]=useSection(loaders.pilot);
+  return [{coins,earnings,pilot:pilot.value===true},()=>{retryCoins();retryEarnings();retryPilot();}];
 }
 
 const rows=[
@@ -149,7 +155,7 @@ function SettingsHome({data,client,user,onBack,initialPage=''}){
   const [shopOrigin,setShopOrigin]=useState('');
   const [legalOrigin,setLegalOrigin]=useState('');
   const [state,retry]=useBalances(client,user);
-  const pilot=state.value?.pilot===true;
+  const pilot=state.pilot;
   const close=()=>{if(page==='coins'||page==='earnings')retry();setPage('');};
   function openShop(origin){setShopOrigin(origin);setPage('shop');}
   function leaveShop(){retry();setPage(shopOrigin);}
@@ -159,7 +165,7 @@ function SettingsHome({data,client,user,onBack,initialPage=''}){
     [label,detail,group,key==='earnings'&&pilot?'withdrawals bank':''].some(v=>v.toLowerCase().includes(needle)));
   const title=page==='shop'?'Coin Shop':page==='payout'?'Withdrawals':rows.find(r=>r[0]===page)?.[1]||'Settings';
   useEffect(()=>{window.scrollTo(0,0);},[page]);
-  const money=key=>state.loading?'Loading…':state.value?.[key]??'Unavailable';
+  const money=key=>{const section=state[key];return section.loading?'Loading…':(key==='coins'?section.value:section.value?.earnings)??'Unavailable';};
   return <div className="pw-settings">
     {page!=='shop'&&<button className="community-back" onClick={()=>page==='payout'?(retry(),setPage('earnings')):page==='legal'?leaveLegal():page?close():onBack()}>‹ {page==='payout'?'Earnings':page==='legal'&&legalOrigin==='shop'?'Coin Shop':page?'Settings':'Profile'}</button>}
     <h1>{title}</h1>
@@ -180,11 +186,11 @@ function SettingsHome({data,client,user,onBack,initialPage=''}){
     {page==='earnings'&&<><section className="pw-detail">
       <p>{rows.find(r=>r[0]===page)[2]}</p><h2 role="status">{money(page)}</h2>
 
-      {state.value?.reserved&&<p>Reserved for existing withdrawals: <strong>{state.value.reserved}</strong></p>}
-      {state.value?.pending&&<p>Pending earnings: <strong>{state.value.pending}</strong></p>}
-      {state.value?.paid&&<p>Paid withdrawals: <strong>{state.value.paid}</strong></p>}
+      {state.earnings.value?.reserved&&<p>Reserved for existing withdrawals: <strong>{state.earnings.value.reserved}</strong></p>}
+      {state.earnings.value?.pending&&<p>Pending earnings: <strong>{state.earnings.value.pending}</strong></p>}
+      {state.earnings.value?.paid&&<p>Paid withdrawals: <strong>{state.earnings.value.paid}</strong></p>}
       <button onClick={()=>setPage('payout')}>Withdrawals</button>
-      <button disabled={state.loading} onClick={retry}>Refresh balance</button>
+      <button disabled={state.earnings.loading} onClick={retry}>Refresh balance</button>
     </section><OwnerWithdrawal client={client} user={user}/></>}
     {!page&&<>
       <label className="fv-settings-search"><input type="search" aria-label="Search settings" placeholder="Search settings" value={query} onChange={e=>setQuery(e.target.value)}/></label>
