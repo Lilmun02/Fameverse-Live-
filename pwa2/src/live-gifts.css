@@ -31,3 +31,5 @@
 
 /* Keep the undecoded playback surface from painting over the live camera. */
 .fv-live-canvas .fv-live-gift-playback>video[data-frame-ready=false]{opacity:0}
+
+.fv-live-gift-playback .fv-play-gift {display:block;width:auto;pointer-events:auto;margin:6px auto;border-radius:999px;min-height:44px;background:#743ac2;color:white;font-size:14px}

@@ -119,13 +119,27 @@ export function LiveGifts({client,data,room,user,participants,activeId,activity,
   const current=queue[0];
   const video=useRef(null);
   const [visibleGift,setVisibleGift]=useState(null);
+  const [blocked,setBlocked]=useState(null);
+  async function playCurrent(){
+    const media=video.current;
+    if(!media||!current)return;
+    try{
+      await media.play();
+      if(video.current===media)setBlocked(null);
+    }catch(error){
+      if(video.current===media&&error.name==='NotAllowedError')setBlocked(current.id);
+    }
+  }
   useEffect(()=>{
     if(!current)return;
+    void playCurrent();
     return watchGiftPlayback(video.current,()=>setQueue(q=>advanceGiftPlayback(q,current.id)));
   },[current]);
   const advance=()=>setQueue(q=>advanceGiftPlayback(q,current?.id));
   return <>
-    {current&&<div className="fv-live-gift-playback" role="status" key={current.id}><div>{current.sender} sent {current.gift.label}{current.quantity>1?' ×'+current.quantity:''}</div>{current.gift.video?<video ref={video} src={current.gift.video} autoPlay playsInline data-frame-ready={visibleGift===current.id} onPlaying={event=>{const media=event.currentTarget;if(media.readyState>=2&&media.videoWidth>0&&media.videoHeight>0)setVisibleGift(current.id);}} onEnded={advance} onError={advance}/>:null}</div>}
+    {current&&<div className="fv-live-gift-playback" role="status" key={current.id}><div>{current.sender} sent {current.gift.label}{current.quantity>1?' ×'+current.quantity:''}
+      {blocked===current.id&&<button type="button" className="fv-play-gift" onClick={playCurrent}>Play gift with sound</button>}
+    </div>{current.gift.video?<video ref={video} src={current.gift.video} autoPlay playsInline data-frame-ready={visibleGift===current.id} onPlaying={event=>{const media=event.currentTarget;if(media.readyState>=2&&media.videoWidth>0&&media.videoHeight>0)setVisibleGift(current.id);}} onEnded={advance} onError={advance}/>:null}</div>}
     {open&&<section className="fv-live-gift-sheet" role="dialog" aria-label="Gifts">
       <header><strong>Gifts</strong><button type="button" aria-label="Close gifts" disabled={busy} onClick={()=>setOpen(null)}>×</button></header>
       <div className="fv-gift-scroll" aria-label="Gift selection">

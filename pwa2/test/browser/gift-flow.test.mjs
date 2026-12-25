@@ -52,8 +52,25 @@ test('both shortcuts use animations only; custom quantity, media and permissions
       const box=await control.boundingBox();
       assert.ok(box.y>=0&&box.y+box.height<=301&&box.x>=0&&box.x+box.width<=width+1,'keyboard must not cover controls');
     }
+    if(role==='viewer')await page.evaluate(()=>{
+      const play=HTMLMediaElement.prototype.play;
+      let first=true;
+      HTMLMediaElement.prototype.play=function(){
+        if(first&&this.closest('.fv-live-gift-playback')){
+          first=false;this.autoplay=false;this.pause();
+          return Promise.reject(new DOMException('Gesture required','NotAllowedError'));
+        }
+        return play.call(this);
+      };
+    });
     await send.click();
     await tray.waitFor({state:'detached'});
+    if(role==='viewer'){
+      const resume=page.getByRole('button',{name:'Play gift with sound'});
+      await resume.click();
+      await resume.waitFor({state:'detached'});
+      assert.equal(await page.locator('.fv-live-gift-playback video').evaluate(v=>v.muted),false);
+    }
     await page.waitForFunction(()=>document.querySelector('.fv-live-gift-playback video')?.currentTime>0);
     const calls=await page.evaluate(()=>window.fixtureGiftCalls);
     assert.equal(calls.length,1);assert.equal(calls[0].p_gift_id,'fixture-orbit');assert.equal(calls[0].p_quantity,8);
