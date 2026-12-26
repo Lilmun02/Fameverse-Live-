@@ -83,7 +83,7 @@ function Discover({ data, userId, onOpen, onWatch, onProfile }) {
     const [rooms,creators,following]=await Promise.all([
       filter==='Creators'?Promise.resolve([]):data.rooms(signal),
       filter==='Live'?Promise.resolve([]):data.discoverCreators(submitted,signal),
-      data.followingIds(signal)
+      filter==='Live'?Promise.resolve(new Set()):data.followingIds(signal)
     ]);
     const needle=submitted.toLowerCase().replace(/^@/,'');
     const matches=values=>!needle||values.some(value=>String(value||'').toLowerCase().includes(needle));
