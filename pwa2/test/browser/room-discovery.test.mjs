@@ -22,14 +22,21 @@ test('Live discovery stays usable when social data is unavailable',async t=>{
   await page.goto(origin+'/test/fixtures/live-end.html');
   await page.getByText('Nobody is live yet').waitFor();
   await page.evaluate(()=>{
-    window.fixtureSocialOffline=true;
+
     const room={id:'active',title:'Open session',host:{id:'guest',name:'Guest'}};
     window.fixtureRooms=[room,room,{id:'own',title:'My session',host:{id:'fixture',name:'Self'}}];
   });
+  await page.evaluate(()=>window.dispatchEvent(new Event('online')));
+  await page.getByText('Open session').waitFor();
+  assert.equal(await page.getByRole('button',{name:'Join live'}).count(),1);
+  await page.evaluate(()=>{window.fixtureSocialOffline=true;});
   await page.getByRole('navigation').getByRole('button',{name:'Discover'}).click();
   await page.getByText('Could not load this section.',{exact:false}).waitFor();
   await page.getByRole('button',{name:'Live',exact:true}).first().click();
   await page.getByText('Open session').waitFor();
   assert.equal(await page.locator('.live-room-open').count(),1);
+  await page.evaluate(()=>{window.fixtureRooms=[];document.dispatchEvent(new Event('visibilitychange'));});
+  await page.getByText('No matching live rooms').waitFor();
+  assert.equal(await page.locator('.live-room-open').count(),0);
   assert.deepEqual(await page.evaluate(()=>window.fixtureEndEvents),[]);
 });

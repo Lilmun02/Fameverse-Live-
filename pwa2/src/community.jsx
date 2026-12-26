@@ -29,19 +29,41 @@ function Avatar({ profile, large = false }) {
     {profile.avatar && !failed ? <img src={profile.avatar} alt="" onError={() => setFailed(true)}/> : profile.name.slice(0,1).toUpperCase()}
   </span>;
 }
-function DataPanel({ load, children, showRefresh=true }) {
+function DataPanel({ load, children, showRefresh=true, refreshRooms=false }) {
   const [revision, setRevision] = useState(0);
   const [state, setState] = useState({ loading: true });
   useEffect(() => {
     const controller = new AbortController();
-    setState({ loading: true });
-    load(controller.signal).then(data => {
-      if (!controller.signal.aborted) setState({ data });
-    }, () => {
-      if (!controller.signal.aborted) setState({ error: true });
-    });
-    return () => controller.abort();
-  }, [load, revision]);
+    let active=false,queued=false;
+    async function read(){
+      if(controller.signal.aborted)return;
+      if(active){queued=true;return;}
+      active=true;
+      try{
+        const data=await load(controller.signal);
+        if(!controller.signal.aborted)setState({data});
+      }catch{
+        if(!controller.signal.aborted)setState({error:true});
+      }finally{
+        active=false;
+        if(queued){queued=false;resume();}
+      }
+    }
+    function resume(){
+      if(!document.hidden&&navigator.onLine!==false)void read();
+    }
+    setState({loading:true});
+    void read();
+    if(refreshRooms){
+      document.addEventListener('visibilitychange',resume);
+      window.addEventListener('online',resume);
+    }
+    return ()=>{
+      controller.abort();
+      document.removeEventListener('visibilitychange',resume);
+      window.removeEventListener('online',resume);
+    };
+  }, [load,revision,refreshRooms]);
   if (state.loading) return <p role="status" className="community-message">Loading…</p>;
   if (state.error) return <div className="community-message" role="alert">Could not load this section.<button onClick={() => setRevision(n => n+1)}>Retry</button></div>;
   return <>{showRefresh&&<button className="community-refresh" onClick={() => setRevision(n => n+1)}>Refresh</button>}{children(state.data)}</>;
@@ -102,7 +124,7 @@ function Discover({ data, userId, onOpen, onWatch, onProfile }) {
       <button type="submit" aria-label="Search">⌕</button>
     </form>
     <div className="native-discover-filters" role="group" aria-label="Discover filters">{['All','Live','Creators','Rising','Following'].map(label=><button key={label} type="button" aria-pressed={filter===label} onClick={()=>setFilter(label)}>{label}</button>)}</div>
-    <DataPanel key={filter+':'+submitted+':'+revision} load={load} showRefresh={false}>{result=><>
+    <DataPanel key={filter+':'+submitted+':'+revision} load={load} refreshRooms={filter!=='Creators'} showRefresh={false}>{result=><>
       {filter!=='Creators'&&<><div className="native-home-section"><small>LIVE NOW</small><h2>{submitted?'Live matches':'Streams to explore'}</h2></div>{result.rooms.length?<div className="native-discover-grid">{result.rooms.map(room=><article className="live-card" key={room.id}><button type="button" className="live-room-open" onClick={()=>onWatch(room)}><span className="live-indicator">LIVE</span><h3>{room.title}</h3></button><CreatorRow profile={room.host} onOpen={onOpen}/></article>)}</div>:<p className="community-message">No matching live rooms</p>}</>}
       {filter!=='Live'&&<><div className="native-home-section"><small>{filter==='Rising'?'RISING CREATORS':'PEOPLE'}</small><h2>{submitted?'Creator matches':'Creators to discover'}</h2></div>{result.creators.length?<div className="community-list">{result.creators.filter(p=>filter!=='Following'||overrides[p.id]!==false).map(p=><DiscoverCreator key={p.id} profile={p} following={overrides[p.id]??result.following.has(p.id)} allowed={accepted} data={data} onOpen={onOpen} onChanged={(id,value)=>setOverrides(previous=>({...previous,[id]:value}))}/>)}</div>:<p className="community-message">No creators in this filter yet</p>}</>}
     </>}</DataPanel>
@@ -135,7 +157,7 @@ function Home({data,userId,onWatch}) {
       return <div className="fv-home-rail" aria-label="Stories">{canPost&&<button type="button" className="fv-home-bubble fv-add-story" onClick={()=>setComposer(true)}><span className="community-avatar">+</span><small>Add Story</small></button>}{groups.map(item=><button type="button" className="fv-home-bubble" key={item.id} onClick={()=>openStory(item,stories.filter(s=>s.owner===item.owner).sort((a,b)=>Date.parse(a.created)-Date.parse(b.created)))}><Avatar profile={{id:item.owner,name:item.name,avatar:item.avatar}}/><small>{item.mine?'Your Story':item.name}</small></button>)}</div>;
     }}</DataPanel>
     <div className="fv-home-switch" role="group" aria-label="Feed">{['For You','Following'].map(label=><button type="button" key={label} aria-pressed={feed===label} onClick={()=>setFeed(label)}>{label}</button>)}</div>
-    <DataPanel key={'live-feed-'+homeRevision} load={load} showRefresh={false}>{({rooms,creators,following})=>{
+    <DataPanel key={'live-feed-'+homeRevision} load={load} refreshRooms showRefresh={false}>{({rooms,creators,following})=>{
       const ranked=homeLiveRooms({rooms,creators,following,feed,userId});
       return ranked.length?<div className="fv-home-live-feed" key={feed} aria-label={feed} tabIndex={0}>{ranked.map(room=>
         <article className="fv-home-live-page" key={room.id} tabIndex={-1}>
