@@ -1,6 +1,6 @@
 // Independent viewer lifecycle; callers never create a missing live room.
 export function createViewerTransport({getCredentials,makeClient,room,user,onJoined,onError}){
-  let cancelled=false,client=null,call=null,started=null,disposed=null;
+  let cancelled=false,client=null,call=null,started=null,disposed=null,cleanupFailure=null;
   async function release(){
     let error;
     if(call){try{await call.leave();}catch(e){error=e;}call=null;}
@@ -25,7 +25,7 @@ export function createViewerTransport({getCredentials,makeClient,room,user,onJoi
           await call.join({create:false});
           if(!cancelled)onJoined({client,call});
         }catch(error){
-          try{await release();}catch(cleanupError){if(!cancelled)onError(cleanupError);return;}
+          try{await release();}catch(cleanupError){cleanupFailure=cleanupError;if(!cancelled)onError(cleanupError);return;}
           if(!cancelled)onError(error);
         }
       })();
@@ -34,7 +34,7 @@ export function createViewerTransport({getCredentials,makeClient,room,user,onJoi
     dispose(){
       if(disposed)return disposed;
       cancelled=true;controller.abort();
-      disposed=(async()=>{await started;await release();})();
+      disposed=(async()=>{await started;if(cleanupFailure)throw cleanupFailure;await release();})();
       return disposed;
     }
   };

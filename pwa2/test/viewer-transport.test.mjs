@@ -30,3 +30,15 @@ test('failed release is not treated as safe to join another live',async()=>{
   await transport.start();await assert.rejects(transport.dispose(),/leave failed/);
   assert.deepEqual(events,['leave','disconnect']);
 });
+
+test('failed camera/join startup cleanup cannot silently permit a retry session',async()=>{
+  const events=[];
+  const call={camera:{disable:async()=>{}},microphone:{disable:async()=>{}},
+    join:async()=>{throw Error('join failed');},leave:async()=>{events.push('leave');throw Error('leave failed');}};
+  const transport=createViewerTransport({user,room,getCredentials:async()=>({userId:'viewer',callId:'fv_room'}),
+    makeClient:()=>({call:()=>call,disconnectUser:async()=>events.push('disconnect')}),
+    onJoined:()=>assert.fail('unexpected join'),onError:error=>events.push(error.message)});
+  await transport.start();
+  await assert.rejects(transport.dispose(),/leave failed/);
+  assert.deepEqual(events,['leave','disconnect','leave failed']);
+});
