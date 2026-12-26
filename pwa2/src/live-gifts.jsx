@@ -133,8 +133,11 @@ export function LiveGifts({client,data,room,user,participants,activeId,activity,
   useEffect(()=>{
     if(!current)return;
     void playCurrent();
-    return watchGiftPlayback(video.current,()=>setQueue(q=>advanceGiftPlayback(q,current.id)));
   },[current]);
+  useEffect(()=>{
+    if(!current||blocked===current.id)return;
+    return watchGiftPlayback(video.current,()=>setQueue(q=>advanceGiftPlayback(q,current.id)));
+  },[current,blocked]);
   const advance=()=>setQueue(q=>advanceGiftPlayback(q,current?.id));
   return <>
     {current&&<div className="fv-live-gift-playback" role="status" key={current.id}><div>{current.sender} sent {current.gift.label}{current.quantity>1?' ×'+current.quantity:''}

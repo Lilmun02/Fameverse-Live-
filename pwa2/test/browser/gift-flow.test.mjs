@@ -63,10 +63,14 @@ test('both shortcuts use animations only; custom quantity, media and permissions
         return play.call(this);
       };
     });
+    if(role==='viewer')await page.clock.install();
     await send.click();
     await tray.waitFor({state:'detached'});
     if(role==='viewer'){
       const resume=page.getByRole('button',{name:'Play gift with sound'});
+      await resume.waitFor();
+      await page.clock.fastForward(16000);
+      assert.ok(await resume.isVisible(),'a blocked animation must not expire before the recipient enables audio');
       await resume.click();
       await resume.waitFor({state:'detached'});
       assert.equal(await page.locator('.fv-live-gift-playback video').evaluate(v=>v.muted),false);
