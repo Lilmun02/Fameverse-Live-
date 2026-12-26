@@ -1,4 +1,4 @@
-import React,{useEffect,useRef} from 'react';
+import React,{useEffect,useRef,useState} from 'react';
 // Local fixture only. No Stream calls are made.
 export class StreamVideoClient {}
 export function StreamVideo({children}){return children;}
@@ -10,7 +10,11 @@ export function ParticipantView(){
 }
 export function useCallStateHooks(){
   return {
-    useCallSession:()=>({participants_count_by_role:{user:42}}),
+    useCallSession:()=>{
+      const [ended,setEnded]=useState(false);
+      useEffect(()=>{const end=()=>setEnded(true);window.addEventListener('fixture-live-ended',end);return()=>window.removeEventListener('fixture-live-ended',end);},[]);
+      return {participants_count_by_role:{user:42},...(ended?{live_ended_at:'2026-12-26T00:00:00Z'}:{})};
+    },
     useCameraState:()=>({isMute:window.fixtureCameraOff,status:window.fixtureCameraOff?'disabled':'enabled',mediaStream:window.fixtureStream}),
     useMicrophoneState:()=>({isMute:false,status:'enabled'}),
     useParticipants:()=>window.fixtureParticipants,
