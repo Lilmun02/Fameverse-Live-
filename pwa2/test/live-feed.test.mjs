@@ -32,3 +32,10 @@ test('Home deduplicates rooms, skips self and restricts Following to followed ho
   assert.deepEqual(homeLiveRooms({...options,feed:'For You'}).map(r=>r.id),['b','a']);
   assert.deepEqual(homeLiveRooms({...options,feed:'Following'}).map(r=>r.id),['b']);
 });
+
+test('Discover omits the current host, malformed rooms and duplicate join targets in service order',async()=>{
+  const {discoverRooms}=await import('../src/live-feed.mjs');
+  const rooms=[room('b'),room('mine','owner'),null,room('a'),room('b'),room('invalid','')];
+  assert.deepEqual(discoverRooms(rooms,'owner'),[room('b'),room('a')]);
+  assert.equal(rooms.length,6);
+});

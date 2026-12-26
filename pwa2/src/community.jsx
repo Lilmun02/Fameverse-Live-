@@ -1,5 +1,5 @@
 import React, { lazy, Suspense, useEffect, useMemo, useState } from 'react';
-import {liveLaneIds,adjacentLiveRoom,homeLiveRooms} from './live-feed.mjs';
+import {liveLaneIds,adjacentLiveRoom,homeLiveRooms,discoverRooms} from './live-feed.mjs';
 import {LiveErrorBoundary} from './live-error-boundary.jsx';
 import { createCommunityData } from './community-data.mjs';
 import './community.css';
@@ -87,12 +87,12 @@ function Discover({ data, userId, onOpen, onWatch, onProfile }) {
     ]);
     const needle=submitted.toLowerCase().replace(/^@/,'');
     const matches=values=>!needle||values.some(value=>String(value||'').toLowerCase().includes(needle));
-    const filteredRooms=rooms.filter(room=>matches([room.title,room.host.name,room.host.username])&&(filter!=='Following'||following.has(room.host.id)));
+    const filteredRooms=discoverRooms(rooms,userId).filter(room=>matches([room.title,room.host.name,room.host.username])&&(filter!=='Following'||following.has(room.host.id)));
     const filteredCreators=creators.filter(profile=>filter!=='Following'||following.has(profile.id));
     if(filter==='Rising')filteredCreators.sort((a,b)=>(a.followerCount??Infinity)-(b.followerCount??Infinity));
     else filteredCreators.sort((a,b)=>(b.followerCount??-1)-(a.followerCount??-1));
     return {rooms:filteredRooms,creators:filteredCreators,following};
-  },[data,submitted,filter]);
+  },[data,submitted,filter,userId]);
   return <>
     <header className="native-discover-top"><div><small>FAMEVERSE</small><h1>Discover</h1><p>Search on purpose. Find somebody new.</p></div>
       <button type="button" className="community-link" onClick={()=>setRanksOpen(true)}>Ranks</button><button type="button" className="fv-discover-profile" aria-label="Open profile" onClick={onProfile}>{profile?<Avatar profile={profile}/>:<NavIcon name="profile"/>}</button></header>

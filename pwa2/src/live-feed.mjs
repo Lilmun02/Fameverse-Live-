@@ -32,3 +32,13 @@ export function homeLiveRooms({rooms,creators,following,feed,userId}){
   const score=r=>Math.min(r.taps??0,120)+(following.has(r.host.id)?90:0)+(counts.has(r.host.id)&&counts.get(r.host.id)<1000?18:0);
   return [...unique.values()].sort((a,b)=>score(b)-score(a));
 }
+
+// Keep the service order on Discover and exclude the current host.
+export function discoverRooms(rooms,userId){
+  const ids=new Set();
+  return rooms.filter(room=>{
+    if(!room?.id||!room.host?.id||room.host.id===userId||ids.has(room.id))return false;
+    ids.add(room.id);
+    return true;
+  });
+}
