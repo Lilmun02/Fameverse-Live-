@@ -1,15 +1,16 @@
 // Existing native batch RPC remains authoritative for classification and totals.
 export function createTapQueue({submit,onTotal,onError=()=>{},now=()=>performance.now(),makeId=()=>crypto.randomUUID()}){
-  let buffer=[],queue=[],draining=null,closed=false;
+  let buffer=[],queue=[],draining=null,closed=false,discarded=false;
   function enqueue(){
     if(!buffer.length)return;
     const first=buffer[0];queue.push({id:'tap-'+makeId(),times:buffer.map(t=>t-first)});buffer=[];
   }
   function flush(){
+    if(discarded)return draining||Promise.resolve();
     enqueue();
     if(draining)return draining;
     draining=(async()=>{
-      while(queue.length){
+      while(queue.length&&!discarded){
         const batch=queue[0];
         try{
           const result=await submit(batch);
@@ -29,7 +30,11 @@ export function createTapQueue({submit,onTotal,onError=()=>{},now=()=>performanc
       return true;
     },
     flush,
-    async close(){closed=true;await flush();if(queue.length)await flush();buffer=[];queue=[];}
+    async close({discardPending=false}={}){
+      closed=true;
+      if(discardPending){discarded=true;buffer=[];queue=[];await draining;return;}
+      await flush();if(queue.length)await flush();buffer=[];queue=[];
+    }
   };
 }
 export function normalizeTapReceipt(raw){

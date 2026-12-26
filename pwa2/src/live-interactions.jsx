@@ -17,10 +17,10 @@ export function useLiveTaps(data,room,viewer){
     const poll=setInterval(load,2000);
     let flush;
     if(viewer){
-      const q=createTapQueue({submit:batch=>data.recordLiveTaps(room.id,batch,new AbortController().signal),onTotal:update});
+      const q=createTapQueue({submit:batch=>data.recordLiveTaps(room.id,batch,controller.signal),onTotal:update});
       queue.current=q;flush=setInterval(()=>void q.flush(),1200);
     }
-    return ()=>{active=false;controller.abort();clearInterval(poll);clearInterval(flush);const q=queue.current;queue.current=null;if(q)void q.close();};
+    return ()=>{active=false;controller.abort();clearInterval(poll);clearInterval(flush);const q=queue.current;queue.current=null;if(q)void q.close({discardPending:true});};
   },[data,room.id,viewer]);
   return {total,tap:()=>queue.current?.tap()??false};
 }

@@ -16,3 +16,17 @@ test('tap count is never derived from local activity or an invalid response',()=
   assert.deepEqual(normalizeTapReceipt([{total_raw_taps:12,classification:'eligible'}]),{total:12,classification:'eligible'});
   for(const row of [{},{total_raw_taps:-1,classification:'eligible'},{total_raw_taps:3}])assert.throws(()=>normalizeTapReceipt(row));
 });
+
+test('ended-room closure discards pending taps and never retries or starts another write',async()=>{
+  const submitted=[],totals=[];let finish;
+  const queue=createTapQueue({now:()=>1,makeId:()=>String(submitted.length),onTotal:n=>totals.push(n),
+    submit:batch=>{submitted.push(batch);return submitted.length===1?new Promise(resolve=>{finish=resolve;}):Promise.resolve({total:2,classification:'eligible'});}});
+  queue.tap();const flushing=queue.flush();
+  queue.tap();
+  const closed=queue.close({discardPending:true});
+  finish({total:1,classification:'eligible'});
+  await flushing;await closed;await queue.flush();
+  assert.equal(submitted.length,1);
+  assert.deepEqual(totals,[]);
+  assert.equal(queue.tap(),false);
+});

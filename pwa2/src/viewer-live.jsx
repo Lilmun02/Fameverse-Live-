@@ -31,7 +31,9 @@ export function LiveVideo({room,data,client,user,call,onExit,onSwipe}){
   const switchBlocked=useRef(false);switchBlocked.current=Boolean(cohost.ownActive||cohost.exchange||cohost.invite||cohost.busy||menu||giftOpen);
   async function device(action,flip=false){if(lock.current||!cohost.ownActive)return;lock.current=true;setDeviceError('');if(flip)setFlipping(true);try{await action();}catch{setDeviceError('Could not change device setting.');}finally{lock.current=false;if(flip)setFlipping(false);}}
   const leave=async()=>{await cohost.dispose();onExit();};
-  const {total,tap}=useLiveTaps(data,room,true);
+  const session=useCallSession();
+  const ended=Boolean(session?.live_ended_at||session?.ended_at);
+  const {total,tap}=useLiveTaps(data,room,!ended);
   const {effects,showEffect,removeEffect}=useTapEffects(room.id);
   function startGesture(event){suppressTap.current=false;const p=event.touches[0];gesture.current=event.touches.length===1&&p?{x:p.clientX,y:p.clientY}:null;}
   async function endGesture(event){
@@ -42,13 +44,11 @@ export function LiveVideo({room,data,client,user,call,onExit,onSwipe}){
     switchLock.current=true;setSwitchError('');
     try{await onSwipe(direction,async()=>{if(switchBlocked.current)return false;await cohost.dispose();return true;});}catch{setSwitchError('Could not switch live.');}finally{switchLock.current=false;}
   }
-  function tapStage(event){if(suppressTap.current&&event.detail!==0){suppressTap.current=false;return;}if(tap())showEffect(event);}
+  function tapStage(event){if(ended)return;if(suppressTap.current&&event.detail!==0){suppressTap.current=false;return;}if(tap())showEffect(event);}
 
   const follow=useLiveFollow(data,room,user);
-  const session=useCallSession();
   const host=participants.find(p=>p.userId===room.host.id);
   const count=session?.participants_count_by_role?.user??Math.max(0,new Set(participants.filter(p=>p.userId&&p.userId!==room.host.id).map(p=>p.userId)).size);
-  const ended=Boolean(session?.live_ended_at||session?.ended_at);
   useEffect(()=>{if(ended)onExit();},[ended,onExit]);
   return <div className="fv-live-canvas" ref={stage}>
     <CohostStage activeId={cohost.activeId} hostId={room.host.id} participants={participants} hostProfile={room.host} guestTransitioning={cohost.ownActive&&(flipping||camera.status!=='enabled')} guestCoins={cohost.coins}>{host?<ParticipantView participant={host} trackType="videoTrack" ParticipantViewUI={null}/>:<div className="fv-live-wait" role="status">Connecting to creator…</div>}</CohostStage>
