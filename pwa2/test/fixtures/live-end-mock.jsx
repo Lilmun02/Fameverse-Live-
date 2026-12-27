@@ -5,7 +5,10 @@ const events=window.fixtureEndEvents=[];
 const tracks=window.fixtureEndTracks=[];
 let media={};
 let roomId;
-const data={stories:async()=>[],rooms:async()=>[],discoverCreators:async()=>[],followingIds:async()=>new Set(),policy:async()=> 'accepted',
+const data={stories:async()=>[],rooms:async()=>window.fixtureRooms||[],discoverCreators:async()=>[],followingIds:async()=>{
+    if(window.fixtureSocialOffline)throw Error('Social data offline');
+    return new Set();
+  },policy:async()=> 'accepted',
   profile:async id=>id===host.id?host:{id,name:'Fixture Gifter'},liveDraft:async()=>({title:'Verified fixture session',goal:''}),saveLiveDraft:async draft=>draft,
   wishlistOptions:async()=>({gifts:[],selected:[]}),liveTapTotal:async()=>0};
 export const createCommunityData=()=>data;
