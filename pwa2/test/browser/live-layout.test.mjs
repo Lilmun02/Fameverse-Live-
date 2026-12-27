@@ -31,7 +31,7 @@ test('isolated mobile Live components preserve responsive header, stage and call
   const page=await context.newPage();
   const open=async view=>{await page.goto(`${origin}${fixturePath}?view=${view}`);await page.locator(view==='setup'?'.fv-live-setup':'.fv-live-header').waitFor();};
   await open('viewer&ordinary=1');
-  await page.getByRole('button',{name:'Rose',exact:true}).click();
+  await page.getByRole('button',{name:'Gifts',exact:true}).click();
   await page.getByText('Gift sending is available to CEO test accounts only.').waitFor();
   assert.equal(await page.getByRole('dialog',{name:'Gifts'}).getByText('Rose',{exact:true}).count(),0);
   assert.equal(await page.locator('.fv-gift-send').count(),0);
@@ -74,10 +74,10 @@ test('isolated mobile Live components preserve responsive header, stage and call
       const field=await draft.boundingBox();
       assert.ok(Math.abs(field.width-(width-153))<1&&field.x===10,'HTML editor composer width and anchor');
       const quick=await page.locator('.fv-host-toolbar button').evaluateAll(nodes=>nodes.map(el=>el.getBoundingClientRect().toJSON()));
-      assert.equal(quick.length,3);
+      assert.equal(quick.length,2);
       for(const [i,r] of quick.entries()){
         assert.equal(r.width,44);assert.equal(r.height,44);
-        assert.equal(width-r.left-r.width/2,[115,71,27][i],'HTML editor quick-action centers');
+        assert.equal(width-r.left-r.width/2,[71,27][i],'HTML editor quick-action centers');
         assert.equal(r.top,field.y);
       }
       await draft.fill('   ');
@@ -122,7 +122,7 @@ test('isolated mobile Live components preserve responsive header, stage and call
         assert.ok(avatar.width===44&&avatar.height===44,'original profile portrait dimensions');
         await page.getByRole('button',{name:'Close',exact:true}).click();
         if(view==='host'){
-          await page.getByRole('button',{name:'Rose',exact:true}).click();
+          await page.getByRole('button',{name:'Gifts',exact:true}).click();
           await page.getByText(/CEO gift test · promotional coins only/).waitFor();
           assert.equal(await page.locator('.fv-gift-send').count(),0,'no silent substitute for a static Rose');
           await page.getByRole('button',{name:/Orbit/}).click();
@@ -140,7 +140,7 @@ test('isolated mobile Live components preserve responsive header, stage and call
           await page.getByRole('button',{name:'Cancel'}).click();
         }
         if(view==='viewer'){
-          await page.getByRole('button',{name:'Rose',exact:true}).click();
+          await page.getByRole('button',{name:'Gifts',exact:true}).click();
           await page.getByRole('button',{name:/Orbit/}).click();
           const send=page.getByRole('button',{name:'Send Orbit · 5 coins'});
           await send.click();

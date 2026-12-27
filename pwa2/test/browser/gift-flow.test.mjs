@@ -6,7 +6,7 @@ import {execFileSync} from 'node:child_process';
 import {createServer} from 'vite';
 const {chromium}=createRequire(import.meta.url)('playwright');
 
-test('both shortcuts use animations only; custom quantity, media and permissions survive keyboard changes',async t=>{
+test('the gift shortcut use animations only; custom quantity, media and permissions survive keyboard changes',async t=>{
   const server=await createServer({configFile:fileURLToPath(new URL('../fixtures/vite.visual.config.mjs',import.meta.url)),logLevel:'error'});
   await server.listen();t.after(()=>server.close());
   const origin=new URL(server.resolvedUrls.local[0]).origin;
@@ -14,7 +14,7 @@ test('both shortcuts use animations only; custom quantity, media and permissions
     args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});
   t.after(()=>browser.close());
   const clip=execFileSync('ffmpeg',['-loglevel','error','-f','lavfi','-i','testsrc2=size=64x64:rate=12','-t','1','-c:v','libvpx','-f','webm','pipe:1']);
-  for(const [width,height,role,entry] of [[320,568,'host','Rose'],[390,844,'viewer','Gifts'],[412,915,'cohost','Rose']]){
+  for(const [width,height,role,entry] of [[320,568,'host','Gifts'],[390,844,'viewer','Gifts'],[412,915,'cohost','Gifts']]){
     const page=await browser.newPage({viewport:{width,height},isMobile:true,hasTouch:true,permissions:['camera'],serviceWorkers:'block'});
     page.setDefaultTimeout(6500);
     let releaseOrbit;const orbitGate=new Promise(resolve=>{releaseOrbit=resolve;});
@@ -57,8 +57,8 @@ test('both shortcuts use animations only; custom quantity, media and permissions
     });
     assert.deepEqual(style,['rgba(0, 0, 0, 0)','0px','none']);
     await quantity.focus();
-    // The alternate shortcut must not reset an open tray's selection or amount.
-    await page.getByRole('button',{name:entry==='Rose'?'Gifts':'Rose',exact:true}).evaluate(button=>button.click());
+    // Calling the same shortcut must not reset an open tray's selection or amount.
+    await page.getByRole('button',{name:'Gifts',exact:true}).evaluate(button=>button.click());
     assert.equal(await quantity.inputValue(),'8');
     assert.ok(await send.isEnabled());
     await page.evaluate(()=>{
@@ -104,10 +104,10 @@ test('both shortcuts use animations only; custom quantity, media and permissions
     assert.equal(await quantity.inputValue(),'1');
     assert.equal(await page.evaluate(()=>window.fixtureGiftCalls.length),1);
     await page.goto(origin+'/test/fixtures/live-layout.html?view='+role+'&animatedRose=1');
-    await page.getByRole('button',{name:'Rose',exact:true}).click();
+    await page.getByRole('button',{name:'Gifts',exact:true}).click();
     await tray.getByRole('button',{name:/Orbit/}).waitFor();
-    await tray.getByRole('button',{name:/Rose/}).waitFor();
-    assert.equal(await send.count(),0,'an animated Rose must not auto-select a gift');
+    assert.equal(await tray.getByRole('button',{name:'Rose',exact:true}).count(),0);
+    assert.equal(await send.count(),0,'the retired fake Rose must not auto-select a gift');
     await page.close();
   }
 });

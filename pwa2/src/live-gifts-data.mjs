@@ -1,3 +1,4 @@
+import {packCandidate,registeredPack} from './gift-pack.mjs';
 import {giftQuantity} from './live-gift-quantity.mjs';
 import {isCeoAccount} from './ceo-accounts.mjs';
 const integer=value=>typeof value==='string'&&/^\d+$/.test(value)?Number(value):value;
@@ -24,13 +25,15 @@ export function normalizeGiftCatalog(rows){
 }
 // Receipts keep their original labels. The active PWA catalog is shared by
 // both tray entry points, wishlist, playback and the same-origin send handler.
-const retired=new Set(['pocket-comet','fame-burst','fameburst']);
+const retired=new Set(['rose','pocket-comet','fame-burst','fameburst']);
 export function giftTrayMediaCatalog(catalog){
   if(!Array.isArray(catalog))return [];
   const counts=new Map();
   for(const gift of catalog)counts.set(gift.id,(counts.get(gift.id)||0)+1);
+  const packCounts=new Map();
+  for(const gift of catalog){const pack=packCandidate(gift);if(pack)packCounts.set(pack.id,(packCounts.get(pack.id)||0)+1);}
   return catalog.filter(g=>counts.get(g.id)===1&&!retired.has(g.id.toLowerCase())&&
-    g.cinematic===true&&typeof g.video==='string'&&g.video.length>0);
+    g.cinematic===true&&typeof g.video==='string'&&g.video.length>0&&(!packCandidate(g)||(registeredPack(g)&&packCounts.get(packCandidate(g).id)===1)));
 }
 export function staffGiftSpendable(promo){
   return Number.isSafeInteger(promo)&&promo>=0?promo:null;
@@ -69,7 +72,7 @@ export function createLiveGiftData({client,userId,room,policy,fetchImpl=fetch}){
     async send({gift,recipient,allowed,quantity=1,signal}){
       const n=giftQuantity(quantity);
       if(n===null)throw Error('Invalid gift amount');
-      if(!isCeoAccount(userId)||!allowed.includes(recipient)||(recipient===userId&&room.host.id!==userId)||!gift?.id||await policy(signal)!=='accepted')throw Error('Gift is not permitted');
+      if(!isCeoAccount(userId)||!allowed.includes(recipient)||(recipient===userId&&room.host.id!==userId)||!gift?.id||gift.registered===false||await policy(signal)!=='accepted')throw Error('Gift is not permitted');
       const token=await session(signal);
       const live=await read(()=>client.from('live_rooms').select('id,host_user_id,status').eq('id',room.id).maybeSingle(),signal);
       if(live?.id!==room.id||live.host_user_id!==room.host.id||live.status!=='live')throw Error('Live has ended');

@@ -12,7 +12,8 @@ const baseline = {
   "viewer-live.css": "288eb45b16556fd98ebd64469cdb9181d64749717abdce08f03bb8404f665c6b",
   "viewer-transport.mjs": "b6090d95c7ad83ae80fd12f71ce5fe2730f47dbb1ff53359f20765019a2bb80c",
   "live-header.jsx": "f420c5749240cf8047821eedbd07da07d6576df3995b77acb1816393c023b812",
-  "live-action-buttons.jsx": "37e34a14927600efe433fd1e9fc823cbe6b5f9e86bcf4b375f31ad029dcf8f8a",
+  // DOT-012A: CEO explicitly authorized removing only the fake Rose trigger.
+  "live-action-buttons.jsx": "115b7082b4b24b4f4eb7becb8d893760c34a9bd8737a8e608fa7928e753f7f32",
   "live-room-panel.jsx": "658e40d78c2d88211e42fb30416c78640bd291e17a237f28d6d2fd3befca5586",
   "live-room-panel.css": "935d0427b4816be5f1640bc48b53c10847022ca2e7a9f9c8fe7b1170ce476306",
   "cohost-stage.jsx": "b00495408464e94233afc662acfed370056dda675ff34bb7faa5515fdc65685d",

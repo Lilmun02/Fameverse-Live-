@@ -1,5 +1,4 @@
-import {GiftPreview} from './gift-preview.jsx';
-import {giftPack} from './gift-pack.mjs';
+import {normalGiftTray} from './gift-pack.mjs';
 import React,{useEffect,useRef,useState} from 'react';
 import {createLiveGiftData,giftRecipients,summarizeSupporters,giftTrayMediaCatalog,staffGiftSpendable} from './live-gifts-data.mjs';
 import {acceptGiftReceipt,advanceGiftPlayback,watchGiftPlayback} from './live-gift-playback.mjs';
@@ -11,7 +10,7 @@ function GiftThumbnail({gift,onFailure,onReady}){
   const [failed,setFailed]=useState(false);
   function decoded(event){
     const media=event.currentTarget;
-    if(media.readyState>=2&&media.videoWidth>0&&media.videoHeight>0)onReady(gift.id);
+    if(media.readyState>=2&&media.videoWidth>0&&media.videoHeight>0)onReady(gift.key);
   }
   // Metadata by itself does not guarantee that the browser can decode the clip.
   // Request only a preview frame rather than preloading every large animation.
@@ -20,7 +19,9 @@ function GiftThumbnail({gift,onFailure,onReady}){
     if(media.readyState>=2)decoded(event);
     else if(Number.isFinite(media.duration)&&media.duration>0)media.currentTime=Math.min(.1,media.duration/2);
   }
-  if(gift.cinematic)return gift.video&&!failed?<video src={gift.video+'#t=0.1'} preload="metadata" muted playsInline onLoadedMetadata={metadata} onLoadedData={decoded} onSeeked={decoded} onError={()=>{setFailed(true);onFailure(gift.id);}}/>:<span className="fv-gift-preview-unavailable">Preview unavailable</span>;
+  if(gift.pack)return <img src={gift.pack.thumbnail} width="68" height="68" alt=""
+    onLoad={()=>onReady(gift.key)} onError={()=>onFailure(gift.key)}/>;
+  if(gift.cinematic)return gift.video&&!failed?<video src={gift.video+'#t=0.1'} preload="metadata" muted playsInline onLoadedMetadata={metadata} onLoadedData={decoded} onSeeked={decoded} onError={()=>{setFailed(true);onFailure(gift.key);}}/>:<span className="fv-gift-preview-unavailable">Preview unavailable</span>;
   return null;
 }
 export function LiveGifts({client,data,room,user,participants,activeId,activity,receive,open,setOpen,onSupporters}){
@@ -30,19 +31,17 @@ export function LiveGifts({client,data,room,user,participants,activeId,activity,
   const [failedMedia,setFailedMedia]=useState(new Set()),[readyMedia,setReadyMedia]=useState(new Set());
   const [catalogFailed,setCatalogFailed]=useState(false),[revision,setRevision]=useState(0);
   const scrollArea=useRef(null);
-  const [preview,setPreview]=useState(null);
   const host=user.id===room.host.id;
   const canSend=isCeoAccount(user.id);
-  const browsingPack=canSend&&category===null;
   const allowed=canSend?giftRecipients(room,user,activeId,participants):[];
   const recipient=allowed.includes(target)?target:allowed[0];
   const spendable=staffGiftSpendable(promo);
   const name=id=>id===user.id?'My live · QA preview':id===room.host.id?room.host.name:participants.find(p=>p.userId===id)?.name||'Co-host';
-  // Both shortcuts open the same approved animation catalog; neither preselects a gift.
-  const categories=['All',...new Set((catalog||[]).map(g=>g.category))];
+  const trayCatalog=normalGiftTray(catalog);
+  const categories=['All',...new Set(trayCatalog.map(g=>g.category))];
   useEffect(()=>{scrollArea.current?.scrollTo(0,0);},[category]);
-  const visible=(catalog||[]).filter(g=>category==='All'||g.category===category);
-  const gift=visible.find(g=>g.id===selected&&readyMedia.has(g.id)&&!failedMedia.has(g.id));
+  const visible=trayCatalog.filter(g=>category==='All'||g.category===category);
+  const gift=visible.find(g=>g.key===selected&&readyMedia.has(g.key)&&!failedMedia.has(g.key));
   function mediaReady(id){setReadyMedia(previous=>previous.has(id)?previous:new Set(previous).add(id));}
   function mediaFailed(id){
     setReadyMedia(previous=>{const next=new Set(previous);next.delete(id);return next;});
@@ -95,7 +94,7 @@ export function LiveGifts({client,data,room,user,participants,activeId,activity,
     return()=>{receive.current=null;};
   },[catalog,participants,host,user.id,receive]);
   useEffect(()=>{
-    setPreview(null);setQuantity('1');setSelected(null);setCategory('All');setError('');setTarget(null);
+    setQuantity('1');setSelected(null);setCategory('All');setError('');setTarget(null);
     setFailedMedia(new Set());setReadyMedia(new Set());
     if(!open)return;
     const c=new AbortController();
@@ -104,7 +103,7 @@ export function LiveGifts({client,data,room,user,participants,activeId,activity,
     return ()=>c.abort();
   },[open,revision,client,user.id,room.id,canSend]);
   async function send(){
-    if(pending.current||!gift||!recipient||spendable===null||total===null||spendable<total)return;
+    if(pending.current||!gift?.registered||!gift.id||!recipient||spendable===null||total===null||spendable<total)return;
     if(!activity.current?.ready){setError('Live gifts are connecting. Try again.');return;}
     const c=generation.current;if(!c||c.signal.aborted)return;
     pending.current=true;setBusy(true);setError('');
@@ -123,7 +122,6 @@ export function LiveGifts({client,data,room,user,participants,activeId,activity,
     finally{pending.current=false;if(!c.signal.aborted)setBusy(false);}
   }
   const current=queue[0];
-  useEffect(()=>{if(current)setPreview(null);},[current]);
   const video=useRef(null);
   const [visibleGift,setVisibleGift]=useState(null);
   const [blocked,setBlocked]=useState(null);
@@ -159,34 +157,27 @@ export function LiveGifts({client,data,room,user,participants,activeId,activity,
     {current&&<div className="fv-live-gift-playback" role="status" key={current.id}><div>{current.sender} sent {current.gift.label}{current.quantity>1?' ×'+current.quantity:''}
       {blocked===current.id&&<button type="button" className="fv-play-gift" onClick={playCurrent}>Play gift with sound</button>}
     </div>{current.gift.video?<video ref={video} src={current.gift.video} autoPlay playsInline data-frame-ready={visibleGift===current.id} onPlaying={event=>{const media=event.currentTarget;if(media.readyState>=2&&media.videoWidth>0&&media.videoHeight>0)setVisibleGift(current.id);}} onEnded={advance} onError={advance}/>:null}</div>}
-    {open&&browsingPack&&preview&&!current&&<GiftPreview gift={preview} onClose={()=>setPreview(null)}/>}
-    {open&&!(preview&&browsingPack&&!current)&&<section className="fv-live-gift-sheet" role="dialog" aria-label="Gifts">
+    {open&&<section className="fv-live-gift-sheet" role="dialog" aria-label="Gifts">
       <header>
         <div><small>GIFTS</small><strong>Send a Gift</strong></div>
-        <span className="fv-tray-balance" aria-label="Fame Coin balance"><i aria-hidden="true">F</i>{balance===null?'Unavailable':balance.toLocaleString()}</span><button type="button" aria-label="Close gifts" disabled={busy} onClick={()=>setOpen(null)}>×</button></header>
-      {(canSend||categories.length>1)&&<div className="fv-gift-tabs" aria-label="Gift categories">{categories.map(c=><button key={c} type="button" disabled={busy} aria-pressed={category===c} onClick={()=>{setCategory(c);setSelected(null);setQuantity('1');}}>{c==='All'?c:c.charAt(0).toUpperCase()+c.slice(1)}</button>)}{canSend&&<button type="button" disabled={busy} aria-pressed={browsingPack} onClick={()=>{setCategory(null);setSelected(null);setQuantity('1');}}>New gifts</button>}</div>}
+        <span className="fv-tray-balance" aria-label="Fame Coin balance"><i aria-hidden="true">F</i>{balance===null?'Unavailable':balance.toLocaleString()}</span><button type="button" aria-label="Close gifts" onClick={()=>setOpen(null)}>×</button></header>
+      {categories.length>1&&<div className="fv-gift-tabs" aria-label="Gift categories">{categories.map(c=><button key={c} type="button" disabled={busy} aria-pressed={category===c} onClick={()=>{setCategory(c);setSelected(null);setQuantity('1');}}>{c==='All'?c:c.charAt(0).toUpperCase()+c.slice(1)}</button>)}</div>}
       <div className="fv-gift-scroll" aria-label="Gift selection" ref={scrollArea}>
-      {browsingPack?<><p>Preview only · No coins spent</p>
-        <div className="fv-gift-grid">{giftPack.map(item=>
-          <button key={item.id} type="button" disabled={Boolean(current)} onClick={()=>setPreview(item)}>
-            <img src={item.thumbnail} width="68" height="68" alt=""/>
-            <b>{item.label}</b><small>{item.cost} coins</small>
-          </button>)}</div></>:<>
       {!canSend?<p>Gift sending is available to CEO test accounts only.</p>:allowed.length===0?<p>No eligible recipient in this room.</p>:<label>Send to <select value={recipient||''} disabled={busy} onChange={e=>setTarget(e.target.value)}>{allowed.map(id=><option value={id} key={id}>{name(id)}</option>)}</select></label>}
       {canSend&&<p>CEO gift test · promotional coins only.{recipient===user.id?' No creator earnings.':''}<br/>Test coins: {promo===null?'Unavailable':promo.toLocaleString()}</p>}
       {catalogFailed?<button type="button" onClick={()=>setRevision(n=>n+1)}>Retry loading gifts</button>:
-        catalog===null?<p role="status">Loading gifts…</p>:<div className="fv-gift-grid">{visible.length===0&&<p role="status">No registered gifts in this category.</p>}{visible.map(g=><button type="button" key={g.id} disabled={busy||!readyMedia.has(g.id)||failedMedia.has(g.id)} aria-pressed={gift?.id===g.id} onClick={()=>{setSelected(g.id);setQuantity('1');}}><GiftThumbnail gift={g} onFailure={mediaFailed} onReady={mediaReady}/><b>{g.label}</b><small>{g.cost.toLocaleString()} coins</small></button>)}</div>}
-      </>}
+        catalog===null?<p role="status">Loading gifts…</p>:<div className="fv-gift-grid">{visible.length===0&&<p role="status">No registered gifts in this category.</p>}{visible.map(g=><button type="button" key={g.key} data-approved-pack={g.pack?.id} disabled={busy||!readyMedia.has(g.key)||failedMedia.has(g.key)} aria-pressed={gift?.key===g.key} onClick={()=>{setSelected(g.key);setQuantity('1');}}><GiftThumbnail gift={g} onFailure={mediaFailed} onReady={mediaReady}/><b>{g.label}</b><small>{g.cost.toLocaleString()} coins</small></button>)}</div>}
       </div>
-      {!browsingPack&&(error||canSend&&gift)&&<footer className="fv-gift-footer">
+      {(error||canSend&&gift)&&<footer className="fv-gift-footer">
       {error&&<p role="alert">{error}</p>}
       {canSend&&gift&&<>
-        {total!==null&&spendable!==null&&spendable<total&&<p role="status">Not enough test coins.</p>}
+        {!gift.registered&&<p role="status">Awaiting registration</p>}
+        {gift.registered&&total!==null&&spendable!==null&&spendable<total&&<p role="status">Not enough test coins.</p>}
         {total===null&&<p role="status">Enter 1–{MAX_GIFT_QUANTITY.toLocaleString()} gifts.</p>}
         <div className="fv-gift-action-row">
           <div className="fv-selected-gift" aria-label="Selected gift"><strong>{gift.label}</strong><small>{gift.cost.toLocaleString()} coins each</small></div>
           <label className="fv-gift-quantity">Custom amount<input aria-label="Gift quantity" inputMode="numeric" enterKeyHint="done" onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();e.currentTarget.blur();}}} type="number" min="1" max={MAX_GIFT_QUANTITY} step="1" value={quantity} disabled={busy} onChange={e=>setQuantity(e.target.value)}/></label>
-          <button className="fv-gift-send" aria-label={busy?'Sending…':(recipient===user.id?'Test ':'Send ')+gift.label+' · '+(total===null?'—':total.toLocaleString())+' coins'} disabled={busy||!recipient||spendable===null||total===null||spendable<total} onClick={send}><strong>{busy?'Sending…':recipient===user.id?'Test':'Send'}</strong><small>{total===null?'—':total.toLocaleString()} coins</small></button>
+          <button className="fv-gift-send" aria-label={busy?'Sending…':(recipient===user.id?'Test ':'Send ')+gift.label+' · '+(total===null?'—':total.toLocaleString())+' coins'} disabled={busy||!gift.registered||!recipient||spendable===null||total===null||spendable<total} onClick={send}><strong>{busy?'Sending…':recipient===user.id?'Test':'Send'}</strong><small>{total===null?'—':total.toLocaleString()} coins</small></button>
         </div>
       </>}
       </footer>}

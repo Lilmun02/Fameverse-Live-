@@ -45,7 +45,7 @@ test('metadata alone is not a usable thumbnail; playback stays clear until decod
   const clip=execFileSync('ffmpeg',['-loglevel','error','-f','lavfi','-i','testsrc2=size=64x64:rate=12','-t','1','-c:v','libvpx','-f','webm','pipe:1']);
   const {page,release}=await harness(t,clip);
   const gift=page.getByRole('button',{name:/Amethyst Rose QA/});
-  await page.getByRole('button',{name:'Rose',exact:true}).click();
+  await page.getByRole('button',{name:'Gifts',exact:true}).click();
   await gift.waitFor();
   assert.ok(await gift.isDisabled());
   await gift.locator('video').evaluate(v=>v.dispatchEvent(new Event('loadedmetadata')));
@@ -63,7 +63,7 @@ test('metadata alone is not a usable thumbnail; playback stays clear until decod
   await page.locator(stage).waitFor({state:'detached'});
   await noWrites(page);
 });
-test('private handed-over VP9 alpha and embedded audio play through both shortcuts and sequential receipts',{skip:!handedOver},async t=>{
+test('private handed-over VP9 alpha and embedded audio play through the gift shortcut and sequential receipts',{skip:!handedOver},async t=>{
   const clip=readFileSync(handedOver);
   assert.equal(createHash('sha256').update(clip).digest('hex'),'7cfe0b39714109773bf82424b9a2424d7498759532dd802c850a60a9219d0172');
   const meta=JSON.parse(execFileSync('ffprobe',['-v','error','-show_entries','stream=codec_type,codec_name,width,height:stream_tags=alpha_mode:format=duration','-of','json',handedOver]));
@@ -72,7 +72,7 @@ test('private handed-over VP9 alpha and embedded audio play through both shortcu
   assert.equal(meta.streams[0].width,1280);assert.equal(meta.streams[0].height,720);
   assert.equal(meta.streams[1].codec_name,'opus');assert.ok(Math.abs(Number(meta.format.duration)-5.008)<0.001);
   const {page,release}=await harness(t,clip);release();
-  for(const shortcut of ['Rose','Gifts']){
+  for(const shortcut of ['Gifts']){
     await page.getByRole('button',{name:shortcut,exact:true}).click();
     const gift=page.getByRole('dialog',{name:'Gifts'}).getByRole('button',{name:/Amethyst Rose QA/});
     await gift.click();
