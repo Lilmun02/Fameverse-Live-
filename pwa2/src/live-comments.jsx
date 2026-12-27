@@ -3,6 +3,14 @@ import {createPortal} from 'react-dom';
 import {createCommentReceiver,makeComment} from './live-comments.mjs';
 import './live-comments.css';
 
+function MiniAvatar({profile}){
+  const [failed,setFailed]=useState(false);
+  if(profile.avatar&&!failed){
+    return <img src={profile.avatar} alt="" width="44" height="44" onError={()=>setFailed(true)}/>;
+  }
+  return <span className="fv-mini-avatar" aria-hidden="true">{Array.from(profile.name?.trim()||'')[0]?.toUpperCase()}</span>;
+}
+
 export function LiveComments({client,data,room,user,activity,receive,profileRequest,roomFollow,profileBlocked}){
   const [messages,setMessages]=useState([]),[text,setText]=useState(''),[ready,setReady]=useState(false),[error,setError]=useState('');
   const session=useRef(null),list=useRef(null),sending=useRef(null);
@@ -83,7 +91,7 @@ export function LiveComments({client,data,room,user,activity,receive,profileRequ
     </div>
     {mini&&list.current?.closest('.fv-live-canvas')&&createPortal(<div className="fv-live-mini-profile" role="dialog" aria-label="Mini profile">
       {mini.loading&&<p role="status">Loading profile…</p>}
-      {mini.profile&&<><div className="fv-mini-profile-identity">{mini.profile.avatar?<img src={mini.profile.avatar} alt="" width="44" height="44"/>:<span className="fv-mini-avatar" aria-hidden="true">{mini.profile.name?.slice(0,1).toUpperCase()||''}</span>}<div className="fv-mini-copy"><strong>{mini.profile.name}</strong><div className="fv-mini-badges">{mini.profile.recognition?.owner?<span aria-label="Owner badge">Owner</span>:mini.profile.recognition?.verified?<span aria-label="Verified badge">Verified</span>:null}{mini.profile.recognition?.pioneer&&<span aria-label="Verse Pioneer badge">Verse Pioneer</span>}{mini.profile.recognition?.appreciation&&<span aria-label="Appreciation badge">Appreciation</span>}{Number.isSafeInteger(mini.profile.gifterLevel)&&mini.profile.gifterLevel>=0&&<span className="fv-gifter-badge" aria-label={'Gifter level '+mini.profile.gifterLevel}>Lv. {mini.profile.gifterLevel}</span>}</div>{mini.profile.bio&&!['admin - owner','admin-owner'].includes(mini.profile.bio.trim().toLowerCase())&&<p>{mini.profile.bio}</p>}</div></div>
+      {mini.profile&&<><div className="fv-mini-profile-identity"><MiniAvatar key={JSON.stringify([mini.profile.id,mini.profile.avatar])} profile={mini.profile}/><div className="fv-mini-copy"><strong>{mini.profile.name}</strong><div className="fv-mini-badges">{mini.profile.recognition?.owner?<span aria-label="Owner badge">Owner</span>:mini.profile.recognition?.verified?<span aria-label="Verified badge">Verified</span>:null}{mini.profile.recognition?.pioneer&&<span aria-label="Verse Pioneer badge">Verse Pioneer</span>}{mini.profile.recognition?.appreciation&&<span aria-label="Appreciation badge">Appreciation</span>}{Number.isSafeInteger(mini.profile.gifterLevel)&&mini.profile.gifterLevel>=0&&<span className="fv-gifter-badge" aria-label={'Gifter level '+mini.profile.gifterLevel}>Lv. {mini.profile.gifterLevel}</span>}</div>{mini.profile.bio&&!['admin - owner','admin-owner'].includes(mini.profile.bio.trim().toLowerCase())&&<p>{mini.profile.bio}</p>}</div></div>
         {mini.profile.id!==user.id&&!miniFriends&&mini.profile.canFollow&&<button type="button" disabled={mini.busy||miniFollowing||Boolean(miniHostFollow?.busy)} onClick={followFromMiniProfile}>Follow</button>}</>}
       {mini.error&&<p role="alert">{mini.error}</p>}
       {mini.error&&!mini.profile&&<button type="button" onClick={()=>openMini(mini.id)}>Retry</button>}

@@ -24,3 +24,4 @@
 .fv-live-mini-profile > [role=status],.fv-live-mini-profile > [role=alert] {grid-column:1/-1;margin:0}
 .fv-mini-profile-identity > div {min-width:0}
 .fv-mini-profile-identity img {flex:none}
+.fv-mini-badges .fv-gifter-badge {order:-1;white-space:nowrap;font-weight:700}

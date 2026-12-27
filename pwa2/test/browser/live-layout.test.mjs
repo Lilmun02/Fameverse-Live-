@@ -300,6 +300,7 @@ test('isolated mobile Live components preserve responsive header, stage and call
   await page.getByLabel('Live controls').click();
   await page.getByRole('button',{name:'Flip camera'}).click();
   await page.locator('.fv-host-fallback').waitFor({state:'visible'});
+  await page.waitForFunction(()=>window.fixtureFlipCalls>0,null,{timeout:3000});
   assert.equal(await page.evaluate(()=>window.fixtureFlipCalls),1);
   await page.getByLabel('Live controls').click();
   await page.screenshot({path:output+'/camera-switching.png'});

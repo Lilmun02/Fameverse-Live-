@@ -35,6 +35,10 @@ test('creator header and comment mini-profiles retain original card geometry at 
       assert.equal(avatar.width,44);assert.equal(avatar.height,44);
       assert.equal(await card.getByText(/Followers|Following|Friends|Gifts Sent|@fixtureguest/).count(),0);
     };
+    if(width===320){
+      await card.locator('img').evaluate(img=>{img.src='data:image/png;base64,AA=='});
+      assert.equal(await card.locator('.fv-mini-avatar').innerText({timeout:3000}),'F');
+    }
     await assertGeometry();
     await card.getByRole('button',{name:'Close',exact:true}).click();
     await page.evaluate(()=>window.fixtureEmitComment({id:'mini-entry',userId:'guest',text:'Profile entry'}));
