@@ -35,6 +35,15 @@ test('both shortcuts use animations only; custom quantity, media and permissions
     releaseOrbit();
     await tray.getByRole('button',{name:/Orbit/}).click();
     const quantity=tray.getByLabel('Gift quantity');
+    const row=tray.locator('.fv-gift-action-row'),selected=tray.locator('.fv-selected-gift');
+    await selected.getByText('Orbit',{exact:true}).waitFor({timeout:2000});
+    const aligned=async()=>{
+      const [a,b,c]=await Promise.all([selected.boundingBox(),quantity.boundingBox(),send.boundingBox()]);
+      assert.ok(a&&b&&c&&a.x+a.width<=b.x+1&&b.x+b.width<=c.x+1,'selected gift, Custom amount and Send are in one fixed row');
+      assert.ok(Math.max(a.y,b.y,c.y)<Math.min(a.y+a.height,b.y+b.height,c.y+c.height),'all three controls overlap the same horizontal band');
+      assert.ok(await row.isVisible());
+    };
+    await aligned();
     await quantity.fill('11'); // Total balance 55, only 50 promo.
     assert.ok(await send.isDisabled());
     await quantity.fill('0');assert.ok(await send.isDisabled());
@@ -61,6 +70,7 @@ test('both shortcuts use animations only; custom quantity, media and permissions
       const box=await control.boundingBox();
       assert.ok(box.y>=0&&box.y+box.height<=301&&box.x>=0&&box.x+box.width<=width+1,'keyboard must not cover controls');
     }
+    await aligned();
     if(role==='viewer')await page.evaluate(()=>{
       const play=HTMLMediaElement.prototype.play;
       let first=true;

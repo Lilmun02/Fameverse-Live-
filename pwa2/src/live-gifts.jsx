@@ -171,7 +171,15 @@ export function LiveGifts({client,data,room,user,participants,activeId,activity,
       </div>
       {!browsingPack&&(error||canSend&&gift)&&<footer className="fv-gift-footer">
       {error&&<p role="alert">{error}</p>}
-      {canSend&&gift&&<><label className="fv-gift-quantity">Custom amount<input aria-label="Gift quantity" inputMode="numeric" enterKeyHint="done" onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();e.currentTarget.blur();}}} type="number" min="1" max={MAX_GIFT_QUANTITY} step="1" value={quantity} disabled={busy} onChange={e=>setQuantity(e.target.value)}/></label>{total!==null&&spendable!==null&&spendable<total&&<p role="status">Not enough test coins.</p>}{total===null&&<p role="status">Enter 1–{MAX_GIFT_QUANTITY.toLocaleString()} gifts.</p>}<button className="fv-gift-send" disabled={busy||!recipient||spendable===null||total===null||spendable<total} onClick={send}>{busy?'Sending…':(recipient===user.id?'Test ':'Send ')+gift.label+' · '+(total===null?'—':total.toLocaleString())+' coins'}</button></>}
+      {canSend&&gift&&<>
+        {total!==null&&spendable!==null&&spendable<total&&<p role="status">Not enough test coins.</p>}
+        {total===null&&<p role="status">Enter 1–{MAX_GIFT_QUANTITY.toLocaleString()} gifts.</p>}
+        <div className="fv-gift-action-row">
+          <div className="fv-selected-gift" aria-label="Selected gift"><strong>{gift.label}</strong><small>{gift.cost.toLocaleString()} coins each</small></div>
+          <label className="fv-gift-quantity">Custom amount<input aria-label="Gift quantity" inputMode="numeric" enterKeyHint="done" onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();e.currentTarget.blur();}}} type="number" min="1" max={MAX_GIFT_QUANTITY} step="1" value={quantity} disabled={busy} onChange={e=>setQuantity(e.target.value)}/></label>
+          <button className="fv-gift-send" aria-label={busy?'Sending…':(recipient===user.id?'Test ':'Send ')+gift.label+' · '+(total===null?'—':total.toLocaleString())+' coins'} disabled={busy||!recipient||spendable===null||total===null||spendable<total} onClick={send}><strong>{busy?'Sending…':recipient===user.id?'Test':'Send'}</strong><small>{total===null?'—':total.toLocaleString()} coins</small></button>
+        </div>
+      </>}
       </footer>}
     </section>}
   </>;
