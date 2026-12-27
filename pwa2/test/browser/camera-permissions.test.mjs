@@ -1,0 +1,25 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {fileURLToPath} from 'node:url';
+import {createServer} from 'vite';
+const {chromium}=createRequire(import.meta.url)('playwright');
+test('camera controls do not request capture again when permission is denied or the camera is off',async t=>{
+  const server=await createServer({configFile:fileURLToPath(new URL('../fixtures/vite.visual.config.mjs',import.meta.url)),logLevel:'error'});
+  await server.listen();t.after(()=>server.close());
+  const origin=server.resolvedUrls.local[0].replace(/\/$/,'');
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});t.after(()=>browser.close());
+  const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,permissions:['camera'],serviceWorkers:'block'});
+  await context.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
+  const page=await context.newPage();
+  await page.goto(origin+'/test/fixtures/live-layout.html?view=host&camera=off');
+  await page.getByLabel('Live controls').click();
+  await page.evaluate(()=>{navigator.permissions.query=async()=>({state:'denied'});});
+  await page.getByRole('button',{name:'Turn camera on'}).click();
+  await page.getByText('Could not change device setting.',{exact:true}).waitFor({timeout:2000});
+  assert.deepEqual(await page.evaluate(()=>window.fixtureToggleCalls),[]);
+  await page.getByRole('button',{name:'Flip camera'}).click();
+  await page.waitForFunction(()=>window.fixtureDirectionCalls.length===1);
+  assert.deepEqual(await page.evaluate(()=>window.fixtureDirectionCalls),[['back',{enableCamera:false}]]);
+  assert.equal(await page.evaluate(()=>window.fixtureFlipCalls),0);
+});

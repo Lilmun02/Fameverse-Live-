@@ -37,3 +37,25 @@ test('denied browser permission fails closed while prompt/unknown never guesses 
   await checkCapturePermission({permissions:{query:async()=>{throw new TypeError('unsupported')}}});
   await checkCapturePermission({});
 });
+
+test('revoked permission blocks re-enable but never blocks turning an active device off',async()=>{
+  const {toggleCaptureDevice}=await import('../src/host-capture.mjs');
+  let calls=0;const manager={toggle:async()=>{calls++;}};
+  const browser={permissions:{query:async()=>({state:'denied'})}};
+  await assert.rejects(toggleCaptureDevice(manager,'camera',false,browser),/Camera permission denied/);
+  await toggleCaptureDevice(manager,'camera',true,browser);
+  assert.equal(calls,1);
+  await toggleCaptureDevice(manager,'microphone',false,{permissions:{query:async()=>({state:'granted'})}});
+  assert.equal(calls,2);
+});
+
+test('flipping a disabled camera selects direction without asking for capture',async()=>{
+  const {flipCaptureCamera}=await import('../src/host-capture.mjs');
+  const calls=[],manager={state:{direction:'front'},flip:async()=>calls.push('flip'),selectDirection:async(...args)=>calls.push(args)};
+  const browser={permissions:{query:async()=>({state:'denied'})}};
+  await flipCaptureCamera(manager,false,browser);
+  assert.deepEqual(calls,[['back',{enableCamera:false}]]);
+  await assert.rejects(flipCaptureCamera(manager,true,browser),/Camera permission denied/);
+  await flipCaptureCamera(manager,true,{permissions:{query:async()=>({state:'granted'})}});
+  assert.equal(calls.at(-1),'flip');
+});

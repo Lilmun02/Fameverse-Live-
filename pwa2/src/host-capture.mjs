@@ -1,11 +1,22 @@
 // A denied permission is authoritative. Unsupported or prompt status is not a
 // grant: only the SDK capture can request access. Never open a preflight stream.
+async function checkDevicePermission(name,browser){
+  let result;
+  try{result=await browser?.permissions?.query({name});}catch{return;}
+  if(result?.state==='denied')throw Object.assign(Error((name==='camera'?'Camera':'Microphone')+' permission denied'),{name:'NotAllowedError'});
+}
 export async function checkCapturePermission(browser=globalThis.navigator){
-  for(const name of ['camera','microphone']){
-    let result;
-    try{result=await browser?.permissions?.query({name});}catch{continue;}
-    if(result?.state==='denied')throw Object.assign(Error((name==='camera'?'Camera':'Microphone')+' permission denied'),{name:'NotAllowedError'});
-  }
+  for(const name of ['camera','microphone'])await checkDevicePermission(name,browser);
+}
+export async function toggleCaptureDevice(manager,kind,enabled,browser=globalThis.navigator,toggle=()=>manager.toggle()){
+  if(!enabled)await checkDevicePermission(kind,browser);
+  return toggle();
+}
+export async function flipCaptureCamera(manager,enabled,browser=globalThis.navigator,flip=()=>manager.flip()){
+  // SDK flip() restarts capture even if the camera was turned off.
+  if(!enabled)return manager.selectDirection(manager.state.direction==='front'?'back':'front',{enableCamera:false});
+  await checkDevicePermission('camera',browser);
+  return flip();
 }
 // Validate SDK-owned capture, not a second getUserMedia stream.
 export function hasLiveTrack(stream,kind){

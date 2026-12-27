@@ -11,7 +11,7 @@ import {LiveComments} from './live-comments.jsx';
 import {useCohost} from './use-cohost.jsx';
 import {CohostStage} from './cohost-stage.jsx';
 import {HostCohostMenu} from './cohost-menu.jsx';
-import {assertLiveCapture,checkCapturePermission,hasLiveTrack,startupFailure} from './host-capture.mjs';
+import {assertLiveCapture,checkCapturePermission,hasLiveTrack,startupFailure,toggleCaptureDevice,flipCaptureCamera} from './host-capture.mjs';
 import {LiveHeader} from './live-header.jsx';
 import {LiveGifts} from './live-gifts.jsx';
 import {LiveActionButtons} from './live-action-buttons.jsx';
@@ -78,9 +78,9 @@ export function HostStage({room,call,data,client,user,onEnd,ending,error}){
     <LiveGifts onSupporters={setSupporters} key={room.id} client={client} data={data} room={room} user={user} participants={participants} activeId={cohost.activeId} activity={activity} receive={receive} open={giftOpen} setOpen={setGiftOpen}/>
     <LiveActionButtons setOpen={value=>{setMenu(false);setGiftOpen(value);}} onMenu={()=>setMenu(v=>!v)}/>
     {menu&&<div className="fv-host-options">
-      <button onClick={()=>change(()=>call.camera.toggle())}>{!camera.isMute?'Turn camera off':'Turn camera on'}</button>
-      <button onClick={()=>change(()=>call.microphone.toggle())}>{!mic.isMute?'Mute microphone':'Unmute microphone'}</button>
-      <button disabled={flipping||ending||endPreparing} onClick={()=>change(()=>call.camera.flip(),true)}>{flipping?'Switching camera…':'Flip camera'}</button>
+      <button onClick={()=>change(()=>toggleCaptureDevice(call.camera,'camera',!camera.isMute,navigator,()=>call.camera.toggle()))}>{!camera.isMute?'Turn camera off':'Turn camera on'}</button>
+      <button onClick={()=>change(()=>toggleCaptureDevice(call.microphone,'microphone',!mic.isMute,navigator,()=>call.microphone.toggle()))}>{!mic.isMute?'Mute microphone':'Unmute microphone'}</button>
+      <button disabled={flipping||ending||endPreparing} onClick={()=>change(()=>flipCaptureCamera(call.camera,!camera.isMute,navigator,()=>call.camera.flip()),true)}>{flipping?'Switching camera…':'Flip camera'}</button>
       <HostCohostMenu cohost={cohost} participants={participants}/>
     </div>}
     {!confirm&&(error||controlError||cohost.error)&&<p className="fv-host-error" role="alert">{error||controlError||cohost.error}</p>}

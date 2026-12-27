@@ -9,5 +9,5 @@ test('camera flip displays the existing profile fallback without changing the li
   assert.match(host,/element\.srcObject=stream/);
   assert.match(host,/<video ref=\{video\} muted autoPlay playsInline/);
   assert.match(host,/fv-host-fallback/);
-  assert.match(host,/call\.camera\.flip\(\),true/);
+  assert.match(host,/flipCaptureCamera\(call\.camera,!camera\.isMute,navigator,\(\)=>call\.camera\.flip\(\)\),true/);
 });
