@@ -33,9 +33,17 @@ function SoloCamera({stream,profile,show,onFrame}){
     element.srcObject=stream;
     const ready=()=>{if(active&&element.srcObject===stream&&element.readyState>=2&&element.videoWidth>0){setPlaying(true);setError(false);onFrame?.();}};
     element.addEventListener('loadeddata',ready);element.addEventListener('canplay',ready);
-    element.play().then(ready).catch(()=>{if(active)setError(true);});
+    let playingRequest=null;
+    function resume(){
+      if(!active||element.srcObject!==stream||document.hidden||!element.paused||playingRequest)return;
+      // A browser can pause inline playback during backgrounding even while
+      // SDK capture is still active. Resume this element, not the device.
+      playingRequest=element.play().then(ready).catch(()=>{if(active){setPlaying(false);setError(true);}}).finally(()=>{playingRequest=null;});
+    }
+    document.addEventListener('visibilitychange',resume);window.addEventListener('pageshow',resume);
+    resume();
     const watchdog=setTimeout(()=>{if(active&&!(element.readyState>=2&&element.videoWidth>0))setError(true);else ready();},5000);
-    return ()=>{active=false;clearTimeout(watchdog);element.removeEventListener('loadeddata',ready);element.removeEventListener('canplay',ready);element.srcObject=null;};
+    return ()=>{active=false;clearTimeout(watchdog);element.removeEventListener('loadeddata',ready);element.removeEventListener('canplay',ready);document.removeEventListener('visibilitychange',resume);window.removeEventListener('pageshow',resume);element.srcObject=null;};
   },[show,stream,onFrame]);
   const fallback=!show||!playing;
   return <><video ref={video} muted autoPlay playsInline onPlaying={event=>{if(show&&event.currentTarget.srcObject===stream&&event.currentTarget.readyState>=2&&event.currentTarget.videoWidth>0){setPlaying(true);setError(false);onFrame?.();}}} onError={()=>{setPlaying(false);setError(true);}} style={{visibility:show?'visible':'hidden'}}/>{fallback&&<div className="fv-live-wait">{profile.avatar&&<img className="fv-host-fallback" src={profile.avatar} alt=""/>}{show&&<p role="status">{error?'Camera playback unavailable. Try turning the camera off and on from Live controls.':'Connecting camera…'}</p>}</div>}</>;

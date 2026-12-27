@@ -28,6 +28,11 @@ test('actual PWA broadcast ends, releases both devices and shows summary before 
   await page.getByRole('button',{name:'End live',exact:true}).waitFor();
   assert.deepEqual(await page.evaluate(()=>window.fixtureEndTracks.map(t=>[t.kind,t.readyState])),[['video','live'],['audio','live']]);
   assert.ok(await page.evaluate(()=>window.fixturePreviewAtBroadcast),'the same SDK camera must decode before broadcasting');
+  // A mobile browser may pause an inline video while the tab is backgrounded.
+  await page.waitForFunction(()=>{const v=document.querySelector('.fv-live-canvas video');return v?.readyState>=2&&!v.paused;});
+  await page.evaluate(()=>{const v=document.querySelector('.fv-live-canvas video');window.fixturePreviousStream=v.srcObject;v.pause();document.dispatchEvent(new Event('visibilitychange'));window.dispatchEvent(new Event('pageshow'));});
+  await page.waitForFunction(()=>{const v=document.querySelector('.fv-live-canvas video');return v?.srcObject===window.fixturePreviousStream&&!v.paused;},{},{timeout:2500});
+  assert.equal(await page.evaluate(()=>window.fixtureEndTracks.length),2,'foreground video recovery cannot request another camera or microphone');
   await page.getByRole('button',{name:'End live',exact:true}).click();
   const dialog=page.getByRole('alertdialog',{name:'End live'});
   await dialog.getByRole('button',{name:'Cancel'}).click();
@@ -53,4 +58,31 @@ test('actual PWA broadcast ends, releases both devices and shows summary before 
   assert.equal(await page.getByText('Nobody is live yet').count(),1);
   assert.deepEqual(keyErrors,[],'Home stories and Live feed keep separate identities on return');
   assert.equal(await page.evaluate(()=>window.fixtureEndEvents.filter(e=>e==='room-start'||e==='stop-live').length),2);
+  const enter=async()=>{
+    await page.getByRole('navigation',{name:'Primary'}).getByRole('button',{name:'Live',exact:true}).click();
+    await page.getByRole('button',{name:'Go Live',exact:true}).click();
+    await page.getByRole('button',{name:'Confirm Go Live'}).click();
+  };
+  await page.evaluate(()=>{window.fixturePermissionQuery=navigator.permissions.query.bind(navigator.permissions);navigator.permissions.query=async()=>({state:'denied'});});
+  await enter();
+  await page.getByText('Camera or microphone could not start. Check browser permissions and try again.',{exact:true}).waitFor();
+  assert.equal(await page.evaluate(()=>window.fixtureEndEvents.filter(e=>e==='room-start').length),1);
+  assert.equal(await page.evaluate(()=>window.fixtureEndTracks.length),2);
+  await page.getByRole('button',{name:'Back',exact:true}).click();
+  await page.getByRole('navigation',{name:'Primary'}).waitFor();
+  await page.evaluate(()=>{navigator.permissions.query=window.fixturePermissionQuery;});
+  await enter();
+  await page.getByRole('button',{name:'End live',exact:true}).waitFor();
+  assert.ok(await page.evaluate(()=>window.fixturePreviewAtBroadcast));
+  assert.deepEqual(await page.evaluate(()=>window.fixtureEndTracks.map(t=>t.readyState)),['ended','ended','live','live']);
+  assert.equal(await page.evaluate(()=>window.fixtureEndEvents.filter(e=>e==='room-start').length),2);
+  await page.getByRole('button',{name:'End live',exact:true}).click();
+  await page.getByRole('alertdialog',{name:'End live'}).getByRole('button',{name:'End Live',exact:true}).click();
+  await page.waitForFunction(()=>window.fixtureDisposals===2);
+  await page.evaluate(()=>window.fixtureResolveDisposal());
+  await page.getByRole('heading',{name:'Session summary'}).waitFor();
+  assert.deepEqual(await page.evaluate(()=>window.fixtureEndTracks.map(t=>t.readyState)),['ended','ended','ended','ended']);
+  await page.getByRole('button',{name:'Done',exact:true}).click();
+  await page.getByRole('navigation',{name:'Primary'}).waitFor();
+  assert.equal(await page.getByRole('button',{name:'Home',exact:true}).getAttribute('aria-current'),'page');
 });
