@@ -114,7 +114,8 @@ test('isolated mobile Live components preserve responsive header, stage and call
         assert.equal(await headerMini.getByLabel('Verified badge').count(),1);
         assert.equal(await headerMini.getByText(/Followers|Following|Friends|Gifts Sent|@fixtureguest/).count(),0);
         assert.equal(await headerMini.getByRole('button',{name:'Follow',exact:true}).count(),view==='host'?0:1);
-        assert.equal(await headerMini.getByLabel(/Gifter level/).count(),view==='host'?0:1);
+        assert.equal(await headerMini.getByLabel('Gifter level 0').innerText(),'Lv. 0');
+        assert.equal(await headerMini.getByLabel('Verse Pioneer badge').innerText(),'Verse Pioneer');
         const card=await headerMini.boundingBox();
         assert.ok(card.width===300&&card.width>card.height&&card.height>=100&&card.height<=144,'original horizontal header mini-profile proportions');
         const avatar=await headerMini.locator('.fv-mini-profile-identity img,.fv-mini-avatar').boundingBox();
