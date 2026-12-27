@@ -1,4 +1,5 @@
-import {normalGiftTray} from './gift-pack.mjs';
+import {normalGiftTray,registeredPack} from './gift-pack.mjs';
+import {GiftPackPlayback} from './gift-pack-playback.jsx';
 import React,{useEffect,useRef,useState} from 'react';
 import {createLiveGiftData,giftRecipients,summarizeSupporters,giftTrayMediaCatalog,staffGiftSpendable} from './live-gifts-data.mjs';
 import {acceptGiftReceipt,advanceGiftPlayback,watchGiftPlayback} from './live-gift-playback.mjs';
@@ -60,7 +61,7 @@ export function LiveGifts({client,data,room,user,participants,activeId,activity,
     let catalogCache=null,pollBusy=false;
     service.catalog(c.signal).then(items=>{
       if(c.signal.aborted)return;
-      catalogCache=giftTrayMediaCatalog(items);
+      catalogCache=giftTrayMediaCatalog(items).map(g=>({...g,pack:registeredPack(g)}));
       setCatalog(catalogCache);
       void refresh();
     },()=>{if(!c.signal.aborted)setCatalogFailed(true);});
@@ -136,7 +137,7 @@ export function LiveGifts({client,data,room,user,participants,activeId,activity,
     }
   }
   useEffect(()=>{
-    if(!current)return;
+    if(!current||current.gift.pack)return;
     const media=video.current;
     void playCurrent();
     return ()=>{
@@ -148,7 +149,7 @@ export function LiveGifts({client,data,room,user,participants,activeId,activity,
     };
   },[current]);
   useEffect(()=>{
-    if(!current||blocked===current.id)return;
+    if(!current||current.gift.pack||blocked===current.id)return;
     const media=video.current;
     return watchGiftPlayback(media,()=>{media?.pause();setQueue(q=>advanceGiftPlayback(q,current.id));});
   },[current,blocked]);
@@ -156,7 +157,7 @@ export function LiveGifts({client,data,room,user,participants,activeId,activity,
   return <>
     {current&&<div className="fv-live-gift-playback" role="status" key={current.id}><div>{current.sender} sent {current.gift.label}{current.quantity>1?' ×'+current.quantity:''}
       {blocked===current.id&&<button type="button" className="fv-play-gift" onClick={playCurrent}>Play gift with sound</button>}
-    </div>{current.gift.video?<video ref={video} src={current.gift.video} autoPlay playsInline data-frame-ready={visibleGift===current.id} onPlaying={event=>{const media=event.currentTarget;if(media.readyState>=2&&media.videoWidth>0&&media.videoHeight>0)setVisibleGift(current.id);}} onEnded={advance} onError={advance}/>:null}</div>}
+    </div>{current.gift.pack?<GiftPackPlayback gift={current.gift.pack} onComplete={()=>setQueue(q=>advanceGiftPlayback(q,current.id))}/>:current.gift.video?<video ref={video} src={current.gift.video} autoPlay playsInline data-frame-ready={visibleGift===current.id} onPlaying={event=>{const media=event.currentTarget;if(media.readyState>=2&&media.videoWidth>0&&media.videoHeight>0)setVisibleGift(current.id);}} onEnded={advance} onError={advance}/>:null}</div>}
     {open&&<section className="fv-live-gift-sheet" role="dialog" aria-label="Gifts">
       <header>
         <div><small>GIFTS</small><strong>Send a Gift</strong></div>

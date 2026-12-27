@@ -2,9 +2,10 @@ import React,{useEffect,useRef,useState} from 'react';
 import {unpackAlpha} from './gift-pack.mjs';
 import {watchGiftPlayback} from './live-gift-playback.mjs';
 
-// This local player has no wallet, send handler, room channel or receipt.
-export function GiftPreview({gift,onClose}){
-  const video=useRef(null),canvas=useRef(null);
+// Receipt-only renderer. This component never calls a send endpoint.
+export function GiftPackPlayback({gift,onComplete}){
+  const video=useRef(null),canvas=useRef(null),complete=useRef(onComplete);
+  complete.current=onComplete;
   const [packed,setPacked]=useState(()=>!document.createElement('video').canPlayType('video/webm; codecs="vp9, opus"'));
   const [state,setState]=useState('loading');
   useEffect(()=>{
@@ -21,7 +22,7 @@ export function GiftPreview({gift,onClose}){
       if(stopped||failed)return;
       failed=true;stopWatch();clearFrame();media.pause();
       ctx.clearRect(0,0,screen.width,screen.height);
-      if(packed)setState('error');
+      if(packed)complete.current();
       else {setState('loading');setPacked(true);}
     }
     function paint(){
@@ -72,12 +73,9 @@ export function GiftPreview({gift,onClose}){
       media.pause();media.removeAttribute('src');media.load();
     };
   },[gift,packed]);
-  return <section className="fv-pack-preview" role="dialog" aria-label={gift.label+' preview'}>
-    <video ref={video} hidden playsInline onEnded={onClose}/>
+  return <div className="fv-pack-playback">
+    <video ref={video} hidden playsInline onEnded={()=>complete.current()}/>
     <canvas ref={canvas} aria-label={gift.label}/>
-    {state==='loading'&&<span role="status">Loading gift…</span>}
-    {state==='error'&&<span role="alert">Preview unavailable</span>}
-    {state==='blocked'&&<button onClick={()=>video.current.play().catch(()=>setState('error'))}>Play with sound</button>}
-    <button onClick={onClose}>Close preview</button>
-  </section>;
+    {state==='blocked'&&<button type="button" className="fv-play-gift" onClick={()=>video.current.play().catch(()=>setState('blocked'))}>Play gift with sound</button>}
+  </div>;
 }

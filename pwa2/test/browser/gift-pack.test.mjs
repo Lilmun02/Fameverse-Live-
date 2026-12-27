@@ -41,3 +41,43 @@ test('eight unregistered approved gifts appear in the ordinary tray without prev
     await page.close();
   }
 });
+
+test('eight synthetic registered receipts use the approved transparent playback with one audio stream and queue order',async t=>{
+  const {browser,origin}=await harness(t);
+  for(const packed of [false,true]){
+    const page=await browser.newPage({viewport:{width:packed?320:390,height:packed?568:844},isMobile:true,hasTouch:true,permissions:['camera'],serviceWorkers:'block'});
+    if(packed)await page.addInitScript(()=>{
+      const canPlay=HTMLMediaElement.prototype.canPlayType;
+      HTMLMediaElement.prototype.canPlayType=function(type){return type.includes('video/webm')?'':canPlay.call(this,type);};
+    });
+    page.setDefaultTimeout(7000);
+    await page.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
+    await page.goto(origin+'/test/fixtures/gift-handover.html?view=viewer&registeredPack=1');
+    await page.getByRole('button',{name:'Gifts',exact:true}).click();
+    const tray=page.getByRole('dialog',{name:'Gifts'});
+    await tray.locator('[data-approved-pack="royal_phoenix"]').waitFor();
+    await tray.getByRole('button',{name:'Close gifts'}).click();
+    for(let i=0;i<giftPack.length;i++){
+      await page.evaluate(i=>{
+        const payload={id:'verified-test-receipt-'+i,giftId:'fixture-registered-'+i,quantity:2,senderId:'guest'};
+        window.fixtureEmitGift(payload);window.fixtureEmitGift(payload);
+      },i);
+    }
+    for(const gift of giftPack){
+      const playback=page.locator('.fv-live-gift-playback');
+      await playback.getByText('Fixture Guest sent '+gift.label+' ×2',{exact:true}).waitFor();
+      await page.waitForFunction(()=>{const v=document.querySelector('.fv-live-gift-playback video');return v?.currentTime>1&&!v.paused;});
+      assert.equal(await playback.locator('video').count(),1);
+      assert.ok(await playback.locator('video').evaluate((v,packed)=>!v.muted&&v.src.endsWith(packed?'.mp4':'.webm'),packed));
+      const alpha=await playback.locator('canvas').evaluate(c=>{
+        const pixels=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+        return pixels[3]<10&&pixels.some((n,i)=>i%4===3&&n>200);
+      });
+      assert.ok(alpha,'transparent artwork for '+gift.label);
+      await playback.locator('video').evaluate(v=>v.dispatchEvent(new Event('ended')));
+    }
+    await page.locator('.fv-live-gift-playback').waitFor({state:'detached'});
+    assert.deepEqual(await page.evaluate(()=>window.fixtureGiftCalls),[]);
+    await page.close();
+  }
+});
