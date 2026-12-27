@@ -1,0 +1,71 @@
+{
+  "baseline": "b27b2b051f2eb98245c1789b03df59cc5de84eba",
+  "approved": [
+    [
+      "amethyst_rose",
+      "Amethyst Rose",
+      50
+    ],
+    [
+      "crystal_heart",
+      "Crystal Heart",
+      50
+    ],
+    [
+      "purple_shooting_star",
+      "Purple Shooting Star",
+      50
+    ],
+    [
+      "purple_crystal_butterfly",
+      "Purple Crystal Butterfly",
+      100
+    ],
+    [
+      "royal_crown",
+      "Royal Crown",
+      200
+    ],
+    [
+      "mystic_dolphin",
+      "Mystic Dolphin",
+      300
+    ],
+    [
+      "amethyst_dragon",
+      "Amethyst Dragon",
+      400
+    ],
+    [
+      "royal_phoenix",
+      "Royal Phoenix",
+      500
+    ]
+  ],
+  "sha256": {
+    "amethyst_dragon.mp4": "ff16f38a14b1f1d370d05829e4b709055fa163a9eace4dab7764848ae2484622",
+    "amethyst_dragon.webm": "9e5cb29b9352a1474254a38e6abe18bcde54411ec796c17326e97ecff775591c",
+    "amethyst_dragon.webp": "eda818a110c2757538c29ac2b66b0c9d92c572bcd2cc3a822a3b1fbbbafcee75",
+    "amethyst_rose.mp4": "459f349db969549e2646d06c32c8ec37a021ab4dc264ae8a2e6db6133c1738bf",
+    "amethyst_rose.webm": "31a742b1977674dc9a8dfb087907e4b2089f757a6a576cd11604881d69f8e192",
+    "amethyst_rose.webp": "e764dc49d7875ef6b23bf9ca5ca838a8e2ce539a73316c818a6e89fab705e4f7",
+    "crystal_heart.mp4": "3eb71fd05e0b1b39832c8415a6b7bdb9541523ce0381f7cbd994b7570a01a243",
+    "crystal_heart.webm": "a9b3e54b8a71caaf79179dd4b6b7ffb8176fdf698b6a79c1855d2583a1b5a0ae",
+    "crystal_heart.webp": "a0cfd6c66224e7617cee7b32ae6ff893dfe3e59eedacbde3cd1cf2f9f3a45288",
+    "mystic_dolphin.mp4": "1d1a7b3472c6e0cc26113d1548124d22dce209b8b1941d46c00b301d14a887d4",
+    "mystic_dolphin.webm": "3f83cd7ae16ad73b171ed20c6588231129d5c5c7d6ccb6cb4d94bcf9a49f7b25",
+    "mystic_dolphin.webp": "1bcd387432b3338491f5f72a09e54a4129b9ae6b72af4f58cd24978ca4f3fd84",
+    "purple_crystal_butterfly.mp4": "bd8701b35d5f47aa1e8020dbcb961c082380bca8b1ae5fb7053e33ba12b7844d",
+    "purple_crystal_butterfly.webm": "5007ad580c7b672329e2e3accc15621294162de520dee7b6bf630261e491931c",
+    "purple_crystal_butterfly.webp": "5a3d671b8ddc0df945b79a3598297cb8375d90d34f5270dc61a28cf99377b0a4",
+    "purple_shooting_star.mp4": "55073956d9cca9b4e4493e47b9948cbae98bcf547f34f944e955e1687eff84f9",
+    "purple_shooting_star.webm": "bd3d6235da58d2687c4dac51bfbad0b4170fcb0f7f7efe58354b760ce7593327",
+    "purple_shooting_star.webp": "847338f9626fbaa434d5b5b36545f8145285adc09ab4997ab4604ddbf9e52fa5",
+    "royal_crown.mp4": "4689636a9a4c0a0318d5972c5110e7269b10e652215416bcc86c178ed1a3a4fc",
+    "royal_crown.webm": "c310a7d635f2d478276effdcc7b18bf33699ae271112f5211d63c6c5c453e68c",
+    "royal_crown.webp": "502aa2c1f101c099bedab30ddb570d1d2cb952173a5a1761ee5fe6d9d5359cc5",
+    "royal_phoenix.mp4": "02031993634c5e63404cf569709350459be3d5afd004bb55cb73404a52e5cee6",
+    "royal_phoenix.webm": "3f4636ccb8ceeec4445f4dd9ec4a646124a944d4078bb360626a13b3a2eae3c6",
+    "royal_phoenix.webp": "296eb773e602cc3cde0fadc09f549fec051a16f68c8de64b2216410adf1cea07"
+  }
+}

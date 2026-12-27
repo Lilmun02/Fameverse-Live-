@@ -56,3 +56,24 @@ test('stale client cannot submit a static, retired, private or unavailable gift 
     assert.deepEqual(writes,[[host===actor?'record_beta_gift':'send_fameverse_gift',{p_room_id:room,p_gift_id:movie.gift_id,p_quantity:8}]]);
   }
 });
+
+import {giftPack,normalGiftTray,approvedPackUrl} from '../src/gift-pack.mjs';
+test('only real backend IDs with the exact approved gift name, price and asset can be transaction eligible',async()=>{
+  const rows=giftPack.map((p,i)=>({gift_id:'fixture-approved-'+i,label:p.label,cost_coins:p.cost,category:'fameverse',cinematic:true,video_url:approvedPackUrl(p)}));
+  const absent=normalGiftTray([]);
+  assert.equal(absent.length,8);
+  assert.ok(absent.every(p=>p.id===null&&p.registered===false));
+  const catalog=giftTrayMediaCatalog(normalizeGiftCatalog(rows));
+  const tray=normalGiftTray(catalog);
+  assert.equal(tray.length,8);
+  assert.ok(tray.every(p=>p.registered&&p.pack&&p.id.startsWith('fixture-approved-')));
+  for(const row of rows){
+    assert.deepEqual(await attempt([row],row.gift_id,room),{status:200,writes:[['send_fameverse_gift',{p_room_id:room,p_gift_id:row.gift_id,p_quantity:8}]]});
+    for(const invalid of [{...row,cost_coins:row.cost_coins+1},{...row,video_url:'https://example.com/substitute.webm'},{...row,label:'Unapproved replacement'}]){
+      // A replacement name using the protected canonical media URL is also denied.
+      assert.deepEqual(await attempt([invalid],row.gift_id,room),{status:409,writes:[]});
+    }
+    assert.deepEqual(await attempt([row,{...row,gift_id:'fixture-duplicate'}],row.gift_id,room),{status:409,writes:[]});
+  }
+  assert.deepEqual(await attempt([{...movie,gift_id:'rose',label:'Rose'}],'rose',room),{status:409,writes:[]});
+});
