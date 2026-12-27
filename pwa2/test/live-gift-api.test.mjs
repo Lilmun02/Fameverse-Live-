@@ -36,3 +36,23 @@ test('CEO solo-host QA uses record_beta_gift, never the cash gifting RPC',async(
   assert.deepEqual(calls,[['record_beta_gift',{p_room_id:recipient,p_gift_id:'welcome-to-fameverse',p_quantity:1}]]);
  }
 });
+
+import {giftPack} from '../src/gift-pack.mjs';
+
+test('none of the eight local preview package IDs can invoke a transaction without backend registration',async()=>{
+  let sends=0;
+  const actor=CEO_ACCOUNT_IDS[0];
+  const handler=makeLiveGiftHandler({env,fetchImpl:async url=>{
+    if(url.endsWith('/auth/v1/user'))return Response.json({id:actor});
+    if(url.includes('/account_roles?'))return Response.json([{role:'owner'}]);
+    if(url.endsWith('/get_my_fameverse_policy_status'))return Response.json([{user_id:actor,policy_version:'2026-10',decision:'accepted'}]);
+    if(url.includes('/live_rooms?'))return Response.json([{id:recipient,host_user_id:actor,status:'live',ended_at:null}]);
+    if(url.endsWith('/get_fameverse_gift_catalog'))return Response.json([{gift_id:'welcome-to-fameverse',label:'Welcome to Fameverse',cost_coins:100,cinematic:true,video_url:'https://example.com/w.mp4'}]);
+    sends++;return Response.json([{wallet_balance:4,level:1}]);
+  }});
+  for(const gift of giftPack){
+    const request=new Request('https://fixture.invalid/api/live-gift',{method:'POST',headers:{authorization:'Bearer one.two.three','content-type':'application/json'},body:JSON.stringify({p_room_id:recipient,p_gift_id:gift.id,p_quantity:1})});
+    assert.equal((await handler(request)).status,409);
+  }
+  assert.equal(sends,0);
+});

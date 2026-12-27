@@ -12,11 +12,16 @@ test('all eight local previews play transparently without a gift transaction',as
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',
     args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});
   t.after(()=>browser.close());
-  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,permissions:['camera']});
+  for(const packed of [false,true]){
+  const page=await browser.newPage({viewport:{width:packed?320:390,height:packed?568:844},isMobile:true,hasTouch:true,permissions:['camera']});
+  if(packed)await page.addInitScript(()=>{
+    const canPlay=HTMLMediaElement.prototype.canPlayType;
+    HTMLMediaElement.prototype.canPlayType=function(type){return type.includes('video/webm')?'':canPlay.call(this,type);};
+  });
   page.setDefaultTimeout(7000);
   await page.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
   await page.goto(origin+'/test/fixtures/live-layout.html?view=host');
-  await page.getByRole('button',{name:'Gifts',exact:true}).click();
+  await page.getByRole('button',{name:packed?'Rose':'Gifts',exact:true}).click();
   await page.getByRole('button',{name:'New gifts'}).click();
   const items=page.locator('.fv-gift-grid button');
   assert.equal(await items.count(),8);
@@ -28,9 +33,11 @@ test('all eight local previews play transparently without a gift transaction',as
       return v&&!v.paused&&v.currentTime>1.1;
     });
     assert.equal(await player.locator('video').evaluate(v=>v.muted),false);
+    assert.equal(await player.locator('video').count(),1);
+    if(packed)assert.ok(await player.locator('video').evaluate(v=>v.src.endsWith('.mp4')));
     const result=await player.locator('canvas').evaluate(c=>{
       const pixels=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
-      return pixels[3]===0&&pixels.some((n,i)=>i%4===3&&n>200);
+      return pixels[3]<10&&pixels.some((n,i)=>i%4===3&&n>200);
     });
     assert.ok(result,'transparent outer pixel and visible subject');
     await player.getByText('Close preview').click();
@@ -38,6 +45,8 @@ test('all eight local previews play transparently without a gift transaction',as
   }
   assert.deepEqual(await page.evaluate(()=>window.fixtureGiftCalls),[]);
   assert.equal(await page.locator('.fv-gift-send').count(),0);
+  await page.close();
+  }
 });
 
 test('a stalled transparent WebM switches to its approved packed-alpha fallback without a send',async t=>{

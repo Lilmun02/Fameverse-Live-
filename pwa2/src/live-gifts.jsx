@@ -139,13 +139,22 @@ export function LiveGifts({client,data,room,user,participants,activeId,activity,
   }
   useEffect(()=>{
     if(!current)return;
+    const media=video.current;
     void playCurrent();
+    return ()=>{
+      if(!media)return;
+      media.pause();
+      // The receipt owns this media element. Release detached decoders and
+      // audio; do not remove src during a StrictMode effect replay.
+      if(!media.isConnected){media.removeAttribute('src');media.load();}
+    };
   },[current]);
   useEffect(()=>{
     if(!current||blocked===current.id)return;
-    return watchGiftPlayback(video.current,()=>setQueue(q=>advanceGiftPlayback(q,current.id)));
+    const media=video.current;
+    return watchGiftPlayback(media,()=>{media?.pause();setQueue(q=>advanceGiftPlayback(q,current.id));});
   },[current,blocked]);
-  const advance=()=>setQueue(q=>advanceGiftPlayback(q,current?.id));
+  const advance=event=>{event?.currentTarget?.pause();setQueue(q=>advanceGiftPlayback(q,current?.id));};
   return <>
     {current&&<div className="fv-live-gift-playback" role="status" key={current.id}><div>{current.sender} sent {current.gift.label}{current.quantity>1?' ×'+current.quantity:''}
       {blocked===current.id&&<button type="button" className="fv-play-gift" onClick={playCurrent}>Play gift with sound</button>}

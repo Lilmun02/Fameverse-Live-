@@ -131,3 +131,18 @@ test('host presents new verified receipts in order and never repeats already obs
   assert.equal(await page.locator(stage).count(),0);
   await noWrites(page);
 });
+
+test('advancing an interrupted receipt explicitly releases its media before the next gift',async t=>{
+  const clip=execFileSync('ffmpeg',['-loglevel','error','-f','lavfi','-i','testsrc2=size=64x64:rate=12','-f','lavfi','-i','sine=frequency=440:sample_rate=48000','-t','3','-c:v','libvpx','-c:a','libopus','-f','webm','pipe:1']);
+  const {page,release}=await harness(t,clip);release();
+  await page.getByRole('button',{name:'Gifts',exact:true}).click();
+  await page.getByRole('button',{name:/Amethyst Rose QA/}).waitFor();
+  await page.getByRole('button',{name:'Close gifts'}).click();
+  await emit(page,'interrupted-first','gift-first');await emit(page,'next-receipt','gift-second');
+  await page.waitForFunction(selector=>{const v=document.querySelector(selector+' video');return v?.currentTime>0&&!v.paused;},stage);
+  await page.locator(stage+' video').evaluate(v=>{window.fixtureRetiredGift=v;v.dispatchEvent(new Event('error'));});
+  await page.getByText('Fixture Guest sent Second animation QA',{exact:true}).waitFor();
+  await page.waitForFunction(selector=>document.querySelector(selector+' video')?.currentTime>0,stage);
+  assert.deepEqual(await page.evaluate(()=>({paused:window.fixtureRetiredGift.paused,src:window.fixtureRetiredGift.getAttribute('src')})),{paused:true,src:null});
+  await noWrites(page);
+});
