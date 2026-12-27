@@ -152,7 +152,9 @@ export function LiveGifts({client,data,room,user,participants,activeId,activity,
     </div>{current.gift.video?<video ref={video} src={current.gift.video} autoPlay playsInline data-frame-ready={visibleGift===current.id} onPlaying={event=>{const media=event.currentTarget;if(media.readyState>=2&&media.videoWidth>0&&media.videoHeight>0)setVisibleGift(current.id);}} onEnded={advance} onError={advance}/>:null}</div>}
     {open&&browsingPack&&preview&&!current&&<GiftPreview gift={preview} onClose={()=>setPreview(null)}/>}
     {open&&!(preview&&browsingPack&&!current)&&<section className="fv-live-gift-sheet" role="dialog" aria-label="Gifts">
-      <header><strong>Gifts</strong><button type="button" aria-label="Close gifts" disabled={busy} onClick={()=>setOpen(null)}>×</button></header>
+      <header>
+        <div><small>GIFTS</small><strong>Send a Gift</strong></div>
+        <span className="fv-tray-balance" aria-label="Fame Coin balance"><i aria-hidden="true">F</i>{balance===null?'Unavailable':balance.toLocaleString()}</span><button type="button" aria-label="Close gifts" disabled={busy} onClick={()=>setOpen(null)}>×</button></header>
       {(canSend||categories.length>1)&&<div className="fv-gift-tabs" aria-label="Gift categories">{categories.map(c=><button key={c} type="button" disabled={busy} aria-pressed={category===c} onClick={()=>{setCategory(c);setSelected(null);setQuantity('1');}}>{c==='All'?c:c.charAt(0).toUpperCase()+c.slice(1)}</button>)}{canSend&&<button type="button" disabled={busy} aria-pressed={browsingPack} onClick={()=>{setCategory(null);setSelected(null);setQuantity('1');}}>New gifts</button>}</div>}
       <div className="fv-gift-scroll" aria-label="Gift selection" ref={scrollArea}>
       {browsingPack?<><p>Preview only · No coins spent</p>
@@ -161,7 +163,6 @@ export function LiveGifts({client,data,room,user,participants,activeId,activity,
             <img src={item.thumbnail} width="68" height="68" alt=""/>
             <b>{item.label}</b><small>{item.cost} coins</small>
           </button>)}</div></>:<>
-      <p>Fame Coins: {balance===null?'Unavailable':balance.toLocaleString()}</p>
       {!canSend?<p>Gift sending is available to CEO test accounts only.</p>:allowed.length===0?<p>No eligible recipient in this room.</p>:<label>Send to <select value={recipient||''} disabled={busy} onChange={e=>setTarget(e.target.value)}>{allowed.map(id=><option value={id} key={id}>{name(id)}</option>)}</select></label>}
       {canSend&&<p>CEO gift test · promotional coins only.{recipient===user.id?' No creator earnings.':''}<br/>Test coins: {promo===null?'Unavailable':promo.toLocaleString()}</p>}
       {catalogFailed?<button type="button" onClick={()=>setRevision(n=>n+1)}>Retry loading gifts</button>:
