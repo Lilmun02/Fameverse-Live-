@@ -1,5 +1,5 @@
 // Native broadcaster lifecycle, dependency-injected for isolated regression tests.
-export function createHostTransport({roomData,getCredentials,makeClient,user,draft,profile,probeMedia,verifyCapture=()=>{},onPhase=()=>{},onJoined,onError,onEnded,scheduler=globalThis}){
+export function createHostTransport({roomData,getCredentials,makeClient,user,draft,profile,probeMedia,verifyCapture=()=>{},previewCapture=()=>{},onPhase=()=>{},onJoined,onError,onEnded,scheduler=globalThis}){
   let room=null,client=null,call=null,live=false,attemptedLive=false,timer=null,started=null,stopping=null,cancelled=false,heartbeat=null,ended=false;
   const controller=new AbortController();
   let phase='permission',heartbeatFailures=0,cameraReleased=false,micReleased=false;
@@ -50,6 +50,7 @@ export function createHostTransport({roomData,getCredentials,makeClient,user,dra
           progress('media');await call.camera.enable();assertActive();await call.microphone.enable();assertActive();
           progress('join');await call.join({create:false});assertActive();
           progress('capture');await verifyCapture(call);assertActive();
+          await previewCapture(call,controller.signal);assertActive();
           progress('publish');attemptedLive=true;const published=await call.goLive();liveSession=published?.call?.session??null;live=true;assertActive();
           timer=scheduler.setInterval(()=>{
             if(cancelled||!live||heartbeat)return;

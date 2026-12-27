@@ -11,7 +11,7 @@ import {LiveComments} from './live-comments.jsx';
 import {useCohost} from './use-cohost.jsx';
 import {CohostStage} from './cohost-stage.jsx';
 import {HostCohostMenu} from './cohost-menu.jsx';
-import {assertLiveCapture,checkCapturePermission,hasLiveTrack,startupFailure,toggleCaptureDevice,flipCaptureCamera} from './host-capture.mjs';
+import {assertLiveCapture,checkCapturePermission,hasLiveTrack,startupFailure,toggleCaptureDevice,flipCaptureCamera,waitForCameraFrame} from './host-capture.mjs';
 import {LiveHeader} from './live-header.jsx';
 import {LiveGifts} from './live-gifts.jsx';
 import {LiveActionButtons} from './live-action-buttons.jsx';
@@ -21,7 +21,7 @@ import {loadEndLiveSummary} from './end-live-summary-data.mjs';
 import {createLiveTransitionGate} from './live-transition-gate.mjs';
 import {createHostEndAction} from './host-end-action.mjs';
 
-function SoloCamera({stream,profile,show}){
+function SoloCamera({stream,profile,show,onFrame}){
   const video=useRef(null),[playing,setPlaying]=useState(false),[error,setError]=useState(false);
   useEffect(()=>{
     const element=video.current;
@@ -31,14 +31,14 @@ function SoloCamera({stream,profile,show}){
     element.muted=true;
     element.playsInline=true;
     element.srcObject=stream;
-    const ready=()=>{if(active&&element.srcObject===stream&&element.readyState>=2&&element.videoWidth>0){setPlaying(true);setError(false);}};
+    const ready=()=>{if(active&&element.srcObject===stream&&element.readyState>=2&&element.videoWidth>0){setPlaying(true);setError(false);onFrame?.();}};
     element.addEventListener('loadeddata',ready);element.addEventListener('canplay',ready);
     element.play().then(ready).catch(()=>{if(active)setError(true);});
     const watchdog=setTimeout(()=>{if(active&&!(element.readyState>=2&&element.videoWidth>0))setError(true);else ready();},5000);
     return ()=>{active=false;clearTimeout(watchdog);element.removeEventListener('loadeddata',ready);element.removeEventListener('canplay',ready);element.srcObject=null;};
-  },[show,stream]);
+  },[show,stream,onFrame]);
   const fallback=!show||!playing;
-  return <><video ref={video} muted autoPlay playsInline onPlaying={event=>{if(show&&event.currentTarget.srcObject===stream&&event.currentTarget.videoWidth>0){setPlaying(true);setError(false);}}} onError={()=>{setPlaying(false);setError(true);}} style={{visibility:show?'visible':'hidden'}}/>{fallback&&<div className="fv-live-wait">{profile.avatar&&<img className="fv-host-fallback" src={profile.avatar} alt=""/>}{show&&<p role="status">{error?'Camera playback unavailable. Try turning the camera off and on from Live controls.':'Connecting camera…'}</p>}</div>}</>;
+  return <><video ref={video} muted autoPlay playsInline onPlaying={event=>{if(show&&event.currentTarget.srcObject===stream&&event.currentTarget.readyState>=2&&event.currentTarget.videoWidth>0){setPlaying(true);setError(false);onFrame?.();}}} onError={()=>{setPlaying(false);setError(true);}} style={{visibility:show?'visible':'hidden'}}/>{fallback&&<div className="fv-live-wait">{profile.avatar&&<img className="fv-host-fallback" src={profile.avatar} alt=""/>}{show&&<p role="status">{error?'Camera playback unavailable. Try turning the camera off and on from Live controls.':'Connecting camera…'}</p>}</div>}</>;
 }
 
 export function HostStage({room,call,data,client,user,onEnd,ending,error}){
@@ -106,10 +106,13 @@ export function HostLive({data,client,user,draft,profile,onExit}){
         await checkCapturePermission();
       },
       verifyCapture:assertLiveCapture,
+      previewCapture:(call,signal)=>waitForCameraFrame(signal,onFrame=>{
+        if(active)setState({loading:true,preview:{stream:call.camera.state.mediaStream,onFrame}});
+      }),
       getCredentials:(roomId,signal)=>issueStreamCredentials({client,userId:user.id,roomId,role:'host',signal}),
       makeClient:credentials=>new StreamVideoClient({apiKey:credentials.apiKey,user:{id:credentials.userId,name:profile.name,image:profile.avatar||undefined},token:credentials.token}),
       onJoined:value=>{if(active){session={room:value.room};setState(value);}},
-      onError:(_error,failedPhase)=>{if(active){setError(failedPhase?startupFailure(failedPhase):'Live connection or cleanup failed. Retry ending the live.');setState(s=>({...s,loading:false}));}},
+      onError:(_error,failedPhase)=>{if(active){setError(failedPhase?startupFailure(failedPhase):'Live connection or cleanup failed. Retry ending the live.');setState(s=>({...s,preview:null,loading:false}));}},
       onEnded:({startedAt,endedAt})=>{
         if(!active)return;
         if(!session){onExit();return;}
@@ -124,6 +127,6 @@ export function HostLive({data,client,user,draft,profile,onExit}){
   async function end(count){if(ending)return;viewerCount.current=Number.isSafeInteger(count)&&count>=0?count:null;const current=transport.current;if(!current){onExit();return;}setEnding(true);try{await current.stop();}catch{setEnding(false);}}
   if(summary)return <EndLiveSummaryPanel summary={summary} onDone={onExit}/>;
   if(summarizing)return <p role="status">Preparing session summary…</p>;
-  if(!state.call)return <div className="fv-live-canvas"><div className="fv-live-wait">{state.loading?<p role="status">Starting live…</p>:<p role="alert">{error}</p>}<button onClick={end} disabled={ending}>{ending?'Ending…':'Back'}</button></div></div>;
+  if(!state.call)return <div className="fv-live-canvas">{state.preview&&<SoloCamera stream={state.preview.stream} profile={profile} show={true} onFrame={state.preview.onFrame}/>}<div className={state.preview?"fv-live-preview-status":"fv-live-wait"}>{state.loading?<p role="status">Starting live…</p>:<p role="alert">{error}</p>}<button onClick={end} disabled={ending}>{ending?'Ending…':'Back'}</button></div></div>;
   return <StreamVideo client={state.client}><StreamCall call={state.call}><HostStage room={state.room} data={data} client={client} user={user} call={state.call} ending={ending} error={error} onEnd={end}/></StreamCall></StreamVideo>;
 }

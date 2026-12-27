@@ -42,3 +42,20 @@ export function startupFailure(phase){
   if(phase==='credentials')return 'Live service credentials could not be verified. Try again.';
   return 'Live connection could not start. Return to setup and retry.';
 }
+
+// Bound the pre-publication render gate to the same transport lifetime. No new capture.
+export function waitForCameraFrame(signal,show,{timeout=10000,scheduler=globalThis}={}){
+  return new Promise((resolve,reject)=>{
+    if(signal.aborted){reject(Error('Broadcast cancelled'));return;}
+    let done=false;
+    const finish=error=>{
+      if(done)return;done=true;scheduler.clearTimeout(timer);
+      signal.removeEventListener('abort',abort);
+      if(error)reject(error);else resolve();
+    };
+    const abort=()=>finish(Error('Broadcast cancelled'));
+    const timer=scheduler.setTimeout(()=>finish(Error('Camera preview unavailable')),timeout);
+    signal.addEventListener('abort',abort,{once:true});
+    try{show(()=>finish());}catch(error){finish(error);}
+  });
+}

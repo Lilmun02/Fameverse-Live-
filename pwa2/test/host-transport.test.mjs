@@ -80,3 +80,16 @@ test('SDK default-on initialization cannot prompt before the single explicit cap
   assert.ok(events.includes('error'));
   assert.ok(!events.includes('joined'));
 });
+
+test('publication waits for the SDK-owned preview to decode and cancellation releases capture',async()=>{
+  let ready,seen;const gate=new Promise(resolve=>{ready=resolve;});
+  const {transport,events}=setup({previewCapture:async(_call,signal)=>{seen=signal;await gate;}});
+  const start=transport.start();
+  while(!seen&&!events.includes('live'))await new Promise(resolve=>setImmediate(resolve));
+  assert.ok(seen,'preview callback must run before publishing');
+  assert.ok(!events.includes('live'));
+  const stop=transport.stop();ready();
+  await start;await stop;assert.ok(seen.aborted);
+  assert.ok(!events.includes('live'));
+  assert.ok(events.includes('ended'));
+});

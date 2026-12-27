@@ -16,3 +16,7 @@
 /* A visible, muted local video can decode while the existing profile fallback covers warmup.
    Do not hide the video on transient waiting (particularly inline playback on phones). */
 .fv-live-canvas > video + .fv-live-wait {background:#09070b;}
+
+/* Pre-publication status leaves the decoded SDK preview visible in the existing full stage. */
+.fv-live-preview-status{position:absolute;bottom:calc(24px + env(safe-area-inset-bottom));left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:8px;z-index:2;text-shadow:0 1px 4px #000;}
+.fv-live-preview-status button{width:auto;min-width:100px;}

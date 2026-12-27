@@ -27,6 +27,7 @@ test('actual PWA broadcast ends, releases both devices and shows summary before 
   await page.getByRole('button',{name:'Confirm Go Live'}).click();
   await page.getByRole('button',{name:'End live',exact:true}).waitFor();
   assert.deepEqual(await page.evaluate(()=>window.fixtureEndTracks.map(t=>[t.kind,t.readyState])),[['video','live'],['audio','live']]);
+  assert.ok(await page.evaluate(()=>window.fixturePreviewAtBroadcast),'the same SDK camera must decode before broadcasting');
   await page.getByRole('button',{name:'End live',exact:true}).click();
   const dialog=page.getByRole('alertdialog',{name:'End live'});
   await dialog.getByRole('button',{name:'Cancel'}).click();
