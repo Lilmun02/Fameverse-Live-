@@ -39,6 +39,15 @@ test('both shortcuts use animations only; custom quantity, media and permissions
     assert.ok(await send.isDisabled());
     await quantity.fill('0');assert.ok(await send.isDisabled());
     await quantity.fill('8');assert.ok(await send.isEnabled());
+    await quantity.press('Enter');
+    assert.equal(await quantity.inputValue(),'8');
+    assert.equal(await page.evaluate(()=>window.fixtureGiftCalls.length),0);
+    const style=await tray.locator('.fv-gift-grid button[aria-pressed=true]').evaluate(b=>{
+      const css=getComputedStyle(b);
+      return [css.backgroundColor,css.borderWidth,css.textDecorationLine];
+    });
+    assert.deepEqual(style,['rgba(0, 0, 0, 0)','0px','none']);
+    await quantity.focus();
     // The alternate shortcut must not reset an open tray's selection or amount.
     await page.getByRole('button',{name:entry==='Rose'?'Gifts':'Rose',exact:true}).evaluate(button=>button.click());
     assert.equal(await quantity.inputValue(),'8');
