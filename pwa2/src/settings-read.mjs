@@ -1,7 +1,7 @@
-// Bound read-only operations without ever interpreting a timeout as empty data.
+// Bound requests without interpreting a timeout as empty data or retrying a write.
 // Parent cancellation prevents a stale section or a different account being updated.
 export const SETTINGS_READ_TIMEOUT_MS=10000;
-export function boundedSettingsRead(load,parentSignal,timeout=SETTINGS_READ_TIMEOUT_MS){
+export function boundedSettingsRequest(load,parentSignal,timeout=SETTINGS_READ_TIMEOUT_MS){
   return new Promise((resolve,reject)=>{
     const controller=new AbortController();
     let settled=false,timer;
@@ -18,3 +18,6 @@ export function boundedSettingsRead(load,parentSignal,timeout=SETTINGS_READ_TIME
     Promise.resolve().then(()=>load(controller.signal)).then(value=>finish(null,value),error=>finish(error||Error('Request failed')));
   });
 }
+
+// Reads may be retried by the existing control. Writes require a fresh verified read.
+export const boundedSettingsRead=boundedSettingsRequest;

@@ -268,3 +268,47 @@ test('a stalled earnings read terminates independently and existing refresh reco
   await page.getByRole('button',{name:'‹ Settings'}).click();
   await page.locator('.pw-earnings').getByText('$27.00',{exact:true}).waitFor();
 });
+
+test('approved Settings search and sections return to their origin without duplicate legal navigation',async t=>{
+  const server=await createServer({configFile:false,logLevel:'error',server:{host:'127.0.0.1',port:0},resolve:{alias:[{find:/^\.\.?\/auth\.js$/,replacement:mock}]}});
+  await server.listen();t.after(()=>server.close());
+  const origin=new URL(server.resolvedUrls.local[0]).origin;
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox']});t.after(()=>browser.close());
+  const page=await browser.newPage({viewport:{width:320,height:568},isMobile:true,hasTouch:true,serviceWorkers:'block'});
+  await page.route('**/*',r=>new URL(r.request().url()).origin!==origin?r.abort():new URL(r.request().url()).pathname==='/api/us-payout'?r.fulfill({json:{enabled:false}}):r.continue());
+  await page.goto(origin+fixture+'?settings');
+  const search=page.getByRole('searchbox',{name:'Search settings'}),back=page.getByRole('button',{name:'‹ Settings',exact:true});
+  for(const [term,key] of [['log out','account'],['gift history','coins'],['mic','privacy'],['payout','earnings']]){
+    await search.fill(term);
+    assert.equal(await page.locator('.native-settings-group button').count(),1);
+    assert.equal(await page.locator('.pw-'+key).count(),1);
+  }
+  await search.fill('');
+  assert.equal(await page.locator('.native-settings-group button').count(),8);
+  await page.locator('.pw-account').click();
+  await page.getByText('fixture@example.invalid',{exact:true}).waitFor();
+  await page.getByRole('button',{name:'Sign out',exact:true}).click();
+  await page.getByRole('button',{name:'Cancel',exact:true}).click();
+  assert.deepEqual(await page.evaluate(()=>window.fixtureSignOutCalls),[]);
+  await back.click();
+  for(let i=0;i<2;i++){
+    await page.locator('.pw-legal').click();
+    assert.equal(await page.locator('.pw-settings > .community-back').count(),0);
+    assert.equal(await page.getByRole('heading',{name:'Safety & legal',exact:true}).count(),1);
+    await page.getByText('Signed — thank you.',{exact:false}).waitFor();
+    await page.getByRole('button',{name:/Privacy Notice/}).click();
+    await page.getByRole('heading',{name:'Privacy Notice',exact:true}).waitFor();
+    await page.getByRole('button',{name:'Back to Safety & legal'}).click();
+    await page.getByRole('button',{name:'Back to Settings'}).click();
+  }
+  await page.locator('.pw-notifications').click();
+  await page.getByRole('button',{name:'Sign up for system alerts'}).click();
+  await page.getByRole('button',{name:'Opt out of system alerts'}).click();
+  await page.getByRole('button',{name:'Sign up for system alerts'}).waitFor();
+  assert.deepEqual(await page.evaluate(()=>window.fixtureAlertWrites),[true,false]);
+  await back.click();
+  await page.locator('.pw-notifications').click();
+  await page.getByRole('button',{name:'Sign up for system alerts'}).waitFor();
+  await back.click();
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+});

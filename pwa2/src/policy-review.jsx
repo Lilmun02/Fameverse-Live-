@@ -50,6 +50,7 @@ export default function PolicyReview({ userId, onBack, onDecisionVerified, backL
   useEffect(() => {
     const scroll=document.querySelector('main.fv-settings-scroll')
     if(scroll)scroll.scrollTop=0
+    window.scrollTo(0,0)
   },[doc])
 
   useEffect(() => {

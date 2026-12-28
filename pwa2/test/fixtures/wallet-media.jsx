@@ -10,6 +10,9 @@ const data={stories:async()=>[],highlights:{list:async()=>[clip],media:async()=>
 const route=new URLSearchParams(location.search);
 const user={id:route.has('owner')?'fixture-owner':route.has('unconfigured')?'7380401f-ee3a-4d06-a2e9-5248c56c9d6c':'fixture',email:'fixture@example.invalid'};
 window.fixtureCoinBalance=55;
+window.fixtureSignOutCalls=[];window.fixtureAlertWrites=[];
+let alertRow=null;
+const alerts={select(){return this;},eq(){return this;},maybeSingle(){return this;},single(){return this;},upsert(row){if(row.user_id!==user.id)throw Error('Wrong account');alertRow=row;window.fixtureAlertWrites.push(row.opted_in);return this;},abortSignal:async()=>({data:alertRow})};
 const scopedCoin={abortSignal:async()=>({data:{user_id:route.has('wrong-balance')?'other':user.id,balance:route.has('string-balance')?String(window.fixtureCoinBalance):window.fixtureCoinBalance}})};
 const historyRows={
   gift_events:[{id:'gift-1',sender_user_id:'other',recipient_user_id:user.id,gift_id:'rose',quantity:1,coins_spent:1,created_at:'2026-12-20'}],
@@ -19,8 +22,8 @@ const historyRows={
 };
 const query=table=>({select(){return this;},eq(){return this;},order(){return this;},limit(){return this;},in(){return this;},maybeSingle(){return scopedCoin;},abortSignal:async()=>{if(table==='gift_events')window.fixtureGiftReads=(window.fixtureGiftReads||0)+1;return {data:historyRows[table]||[]};}});
 const client={
-  auth:{getSession:async()=>({data:{session:{user,access_token:user.id}}})},
-  from:query,
+  auth:{getSession:async()=>({data:{session:{user,access_token:user.id}}}),signOut:async options=>{window.fixtureSignOutCalls.push(options);return {error:null}}},
+  from:table=>table==='system_alert_preferences'?alerts:query(table),
   rpc:()=>({abortSignal:async signal=>{
     if(route.has('pending-earnings')&&!window.fixtureEarningsReady)await new Promise(resolve=>signal.addEventListener('abort',resolve,{once:true}));
     return {data:[{withdrawable_cents:route.has('owner')?'0':2700,reserved_cents:route.has('owner')?'2500':0,pending_cents:0,paid_cents:0}]};

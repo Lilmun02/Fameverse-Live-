@@ -8,7 +8,7 @@ import {OwnerWithdrawal} from './owner-withdrawal.jsx';
 import {nonnegativeInteger} from './recovered/walletSummary.js';
 import {payoutAction} from './us-payout-client.mjs';
 import {createAlertPreferences} from './alert-preferences.mjs';
-import {boundedSettingsRead} from './settings-read.mjs';
+import {boundedSettingsRead,boundedSettingsRequest} from './settings-read.mjs';
 
 function useSection(load) {
   const [revision,setRevision]=useState(0);
@@ -60,8 +60,8 @@ function NotificationSettings({client,user}){
   async function toggle(){
     if(value===null||pending.current)return;
     const controller=new AbortController();pending.current=controller;setBusy(true);setError('');
-    try{const saved=await repository.save(!value,controller.signal);if(!controller.signal.aborted)setValue(saved);}
-    catch{if(!controller.signal.aborted)setError('Could not save your system alert preference. Try again.');}
+    try{const saved=await boundedSettingsRequest(signal=>repository.save(!value,signal),controller.signal);if(!controller.signal.aborted)setValue(saved);}
+    catch{if(!controller.signal.aborted){setValue(null);setError('Your alert preference could not be confirmed. Checking the saved setting.');retry();}}
     finally{if(!controller.signal.aborted){pending.current=null;setBusy(false);}}
   }
   return <section><h2>Optional system alerts</h2><p className="fv-settings-description">Your alert preference is saved to your Fameverse account. Device notifications are not available yet.</p><p className="fv-settings-description">Mandatory policy notices are separate from optional alerts.</p>
@@ -81,16 +81,17 @@ function Permissions(){
   const [status,setStatus]=useState({});
   useEffect(()=>{
     let active=true;
+    const controller=new AbortController();
     const watches=[];
     for(const name of ['camera','microphone']){
-      boundedSettingsRead(()=>navigator.permissions.query({name})).then(result=>{
+      boundedSettingsRead(()=>navigator.permissions.query({name}),controller.signal).then(result=>{
         if(!active)return;
         const update=()=>setStatus(s=>({...s,[name]:result.state}));
         update();result.addEventListener('change',update);
         watches.push(()=>result.removeEventListener('change',update));
       }).catch(()=>{if(active)setStatus(s=>({...s,[name]:'Check browser settings'}));});
     }
-    return ()=>{active=false;watches.forEach(stop=>stop());};
+    return ()=>{active=false;controller.abort();watches.forEach(stop=>stop());};
   },[revision]);
   return <section>
     <p>Your browser controls access to your camera and microphone. You choose which photos to share in the photo picker.</p>
@@ -161,15 +162,18 @@ function SettingsHome({data,client,user,onBack,initialPage=''}){
   function openShop(origin){setShopOrigin(origin);setPage('shop');}
   function leaveShop(){retry();setPage(shopOrigin);}
   function leaveLegal(){setPage(legalOrigin);setLegalOrigin('');}
-  const needle=query.trim().toLowerCase();
+  // Recovered search aliases from the Settings revamp, not new destinations.
+  const aliases={coins:'gift history money history transactions sent received',account:'sign out log out logout email',privacy:'permissions mic',earnings:'withdrawals payout bank'};
+  const normalize=text=>text.toLowerCase().replace(/[-\s]+/g,' ').trim();
+  const needle=normalize(query);
   const visible=rows.filter(([key,label,detail,group])=>
-    [label,detail,group,key==='earnings'&&pilot?'withdrawals bank':''].some(v=>v.toLowerCase().includes(needle)));
+    [label,detail,group,aliases[key]||''].some(v=>normalize(v).includes(needle)));
   const title=page==='shop'?'Coin Shop':page==='payout'?'Withdrawals':rows.find(r=>r[0]===page)?.[1]||'Settings';
   useEffect(()=>{window.scrollTo(0,0);},[page]);
   const money=key=>{const section=state[key];return section.loading?'Loading…':(key==='coins'?section.value:section.value?.earnings)??'Unavailable';};
   return <div className="pw-settings">
-    {page!=='shop'&&<button className="community-back" onClick={()=>page==='payout'?(retry(),setPage('earnings')):page==='legal'?leaveLegal():page?close():onBack()}>‹ {page==='payout'?'Earnings':page==='legal'&&legalOrigin==='shop'?'Coin Shop':page?'Settings':'Profile'}</button>}
-    <h1>{title}</h1>
+    {page!=='shop'&&page!=='legal'&&<button className="community-back" onClick={()=>page==='payout'?(retry(),setPage('earnings')):page?close():onBack()}>‹ {page==='payout'?'Earnings':page?'Settings':'Profile'}</button>}
+    {page!=='legal'&&<h1>{title}</h1>}
     {page==='payout'&&<USWithdrawal client={client} user={user}/>}
     {page==='payout'&&<OwnerWithdrawal client={client} user={user}/>}
     {page==='account'&&<AccountSecurity client={client} user={user}/>}
