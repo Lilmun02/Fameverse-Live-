@@ -9,7 +9,7 @@ test('gift media has a bounded contain box that beats stage video styles in eith
   assert.ok(media,'explicit child selector must outrank generic stage video');
   for(const property of [/object-fit:\s*contain/,/min-height:\s*0/,/max-height:\s*100%/,/background:\s*transparent/])assert.match(media,property);
   const container=css.match(/\.fv-live-gift-playback\s*\{([^}]+)\}/)?.[1];
-  for(const property of [/grid-template-rows:\s*auto minmax\(0,1fr\)/,/background:\s*transparent/,/text-decoration:\s*none/])assert.match(container,property);
+  for(const property of [/grid-template-rows:\s*minmax\(0,1fr\) auto/,/background:\s*transparent/,/text-decoration:\s*none/])assert.match(container,property);
   assert.match(css,/\.fv-gift-grid button[^{}]*\{[^}]*text-decoration:\s*none/);
 });
 test('same gift renderer is used by host, viewer and viewer co-host without changing audio/sender path',()=>{

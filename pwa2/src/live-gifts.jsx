@@ -156,9 +156,10 @@ export function LiveGifts({client,data,room,user,participants,activeId,activity,
   },[current,blocked]);
   const advance=event=>{event?.currentTarget?.pause();setQueue(q=>advanceGiftPlayback(q,current?.id));};
   return <>
-    {current&&<div className="fv-live-gift-playback" role="status" key={current.id}><div>{current.sender} sent {current.gift.label}{current.quantity>1?' ×'+current.quantity:''}
-      {blocked===current.id&&<button type="button" className="fv-play-gift" onClick={playCurrent}>Play gift with sound</button>}
-    </div>{current.gift.pack?<GiftPackPlayback gift={current.gift.pack} onComplete={()=>setQueue(q=>advanceGiftPlayback(q,current.id))}/>:current.gift.video?<video ref={video} src={current.gift.video} autoPlay playsInline data-frame-ready={visibleGift===current.id} onPlaying={event=>{const media=event.currentTarget;if(media.readyState>=2&&media.videoWidth>0&&media.videoHeight>0)setVisibleGift(current.id);}} onEnded={advance} onError={advance}/>:null}</div>}
+    {current&&<div className="fv-live-gift-playback" role="status" key={current.id}>{current.gift.pack?<GiftPackPlayback gift={current.gift.pack} onComplete={()=>setQueue(q=>advanceGiftPlayback(q,current.id))}/>:current.gift.video?<video ref={video} src={current.gift.video} autoPlay playsInline data-frame-ready={visibleGift===current.id} onPlaying={event=>{const media=event.currentTarget;if(media.readyState>=2&&media.videoWidth>0&&media.videoHeight>0)setVisibleGift(current.id);}} onEnded={advance} onError={advance}/>:null}
+      <div className="fv-gift-sender">{current.sender} sent {current.gift.label}{current.quantity>1?' ×'+current.quantity:''}
+        {blocked===current.id&&<button type="button" className="fv-play-gift" onClick={playCurrent}>Play gift with sound</button>}
+      </div></div>}
     {open&&<section className="fv-live-gift-sheet" role="dialog" aria-label="Gifts">
       <header>
         <div><small>GIFTS</small><strong>Send a Gift</strong></div>

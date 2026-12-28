@@ -59,6 +59,11 @@ test('metadata alone is not a usable thumbnail; playback stays clear until decod
   assert.equal(await page.locator(stage+' video').evaluate(v=>getComputedStyle(v).opacity),'0','unloaded video must not paint a rectangle');
   release();
   await page.waitForFunction(selector=>{const v=document.querySelector(selector+' video');return v?.currentTime>0&&getComputedStyle(v).opacity==='1';},stage);
+  const placement=await page.locator(stage).evaluate(el=>{
+    const video=el.querySelector('video').getBoundingClientRect(),sender=el.querySelector('.fv-gift-sender').getBoundingClientRect();
+    return {below:sender.top>=video.bottom-1,clear:getComputedStyle(el).backgroundColor==='rgba(0, 0, 0, 0)',decoration:getComputedStyle(el.querySelector('.fv-gift-sender')).textDecorationLine};
+  });
+  assert.deepEqual(placement,{below:true,clear:true,decoration:'none'});
   await page.getByText('Fixture Guest sent Second animation QA',{exact:true}).waitFor();
   await page.locator(stage).waitFor({state:'detached'});
   await noWrites(page);

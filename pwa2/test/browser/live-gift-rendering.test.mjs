@@ -12,11 +12,11 @@ test('mobile gift overlay fits sender and animation without stage crop or backgr
     const page=await browser.newPage({viewport:{width,height:844},isMobile:true,hasTouch:true});
     try{
       for(const order of [['live-gifts.css','viewer-live.css'],['viewer-live.css','live-gifts.css']]){
-        await page.setContent('<meta name="viewport" content="width=device-width, initial-scale=1"><style>'+order.map(css).join('\n')+'</style><div class="fv-live-canvas"><video id="stage"></video><div class="fv-live-gift-playback" role="status"><div>Creator with long name sent a cinematic gift</div><video id="animation"></video></div></div>');
+        await page.setContent('<meta name="viewport" content="width=device-width, initial-scale=1"><style>'+order.map(css).join('\n')+'</style><div class="fv-live-canvas"><video id="stage"></video><div class="fv-live-gift-playback" role="status"><video id="animation"></video><div class="fv-gift-sender">Creator with long name sent a cinematic gift</div></div></div>');
         const actual=await page.evaluate(()=>{
           const stage=document.querySelector('#stage'), animation=document.querySelector('#animation'), overlay=animation.parentElement;
-          const bounds=animation.getBoundingClientRect(), area=overlay.getBoundingClientRect(), sender=overlay.firstElementChild.getBoundingClientRect();
-          return {stageFit:getComputedStyle(stage).objectFit, mediaFit:getComputedStyle(animation).objectFit, mediaBackground:getComputedStyle(animation).backgroundColor, overlayBackground:getComputedStyle(overlay).backgroundColor, decoration:getComputedStyle(overlay.firstElementChild).textDecorationLine, inside:bounds.width>0&&bounds.height>0&&bounds.left>=area.left&&bounds.right<=area.right+0.5&&bounds.top>=sender.bottom&&bounds.bottom<=area.bottom+0.5};
+          const bounds=animation.getBoundingClientRect(), area=overlay.getBoundingClientRect(), sender=overlay.querySelector('.fv-gift-sender').getBoundingClientRect();
+          return {stageFit:getComputedStyle(stage).objectFit, mediaFit:getComputedStyle(animation).objectFit, mediaBackground:getComputedStyle(animation).backgroundColor, overlayBackground:getComputedStyle(overlay).backgroundColor, decoration:getComputedStyle(overlay.querySelector('.fv-gift-sender')).textDecorationLine, inside:bounds.width>0&&bounds.height>0&&bounds.left>=area.left&&bounds.right<=area.right+0.5&&bounds.top>=area.top&&bounds.bottom<=sender.top+0.5&&sender.bottom<=area.bottom+0.5};
         });
         assert.deepEqual(actual,{stageFit:'cover',mediaFit:'contain',mediaBackground:'rgba(0, 0, 0, 0)',overlayBackground:'rgba(0, 0, 0, 0)',decoration:'none',inside:true});
       }

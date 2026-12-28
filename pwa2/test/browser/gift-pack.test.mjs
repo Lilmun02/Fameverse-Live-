@@ -74,6 +74,8 @@ test('eight synthetic registered receipts use the approved transparent playback 
         return pixels[3]<10&&pixels.some((n,i)=>i%4===3&&n>200);
       });
       assert.ok(alpha,'transparent artwork for '+gift.label);
+      const canvas=await playback.locator('canvas').boundingBox(),sender=await playback.locator('.fv-gift-sender').boundingBox();
+      assert.ok(sender.y>=canvas.y+canvas.height-1,'sender identification remains below the animation');
       await playback.locator('video').evaluate(v=>v.dispatchEvent(new Event('ended')));
     }
     await page.locator('.fv-live-gift-playback').waitFor({state:'detached'});
