@@ -4,9 +4,7 @@ import './settings-wallet.css';
 import WalletCard from './recovered/WalletCard.jsx';
 import CoinStore from './recovered/CoinStore.jsx';
 import {USWithdrawal} from './us-withdrawal.jsx';
-import {OwnerWithdrawal} from './owner-withdrawal.jsx';
 import {nonnegativeInteger} from './recovered/walletSummary.js';
-import {payoutAction} from './us-payout-client.mjs';
 import {createAlertPreferences} from './alert-preferences.mjs';
 import {boundedSettingsRead,boundedSettingsRequest} from './settings-read.mjs';
 
@@ -127,14 +125,13 @@ function useBalances(client,user){
         const cents=nonnegativeInteger(row?.withdrawable_cents);
         return {earnings:Number.isSafeInteger(cents)?format(cents):null,
           reserved:format(row?.reserved_cents),pending:format(row?.pending_cents),paid:format(row?.paid_cents)};
-      },
-      pilot:async signal=>(await payoutAction(client,user.id,{action:'status'},signal)).enabled===true
+      }
     };
   },[client,user.id]);
   const [coins,retryCoins]=useSection(loaders.coins);
   const [earnings,retryEarnings]=useSection(loaders.earnings);
-  const [pilot,retryPilot]=useSection(loaders.pilot);
-  return [{coins,earnings,pilot:pilot.value===true},()=>{retryCoins();retryEarnings();retryPilot();}];
+  // Payout eligibility is checked only on the original Withdrawals screen.
+  return [{coins,earnings},()=>{retryCoins();retryEarnings();}];
 }
 
 const rows=[
@@ -157,7 +154,6 @@ function SettingsHome({data,client,user,onBack,initialPage=''}){
   const [shopOrigin,setShopOrigin]=useState('');
   const [legalOrigin,setLegalOrigin]=useState('');
   const [state,retry]=useBalances(client,user);
-  const pilot=state.pilot;
   const close=()=>{if(page==='coins'||page==='earnings')retry();setPage('');};
   function openShop(origin){setShopOrigin(origin);setPage('shop');}
   function leaveShop(){retry();setPage(shopOrigin);}
@@ -175,7 +171,6 @@ function SettingsHome({data,client,user,onBack,initialPage=''}){
     {page!=='shop'&&page!=='legal'&&<button className="community-back" onClick={()=>page==='payout'?(retry(),setPage('earnings')):page?close():onBack()}>‹ {page==='payout'?'Earnings':page?'Settings':'Profile'}</button>}
     {page!=='legal'&&<h1>{title}</h1>}
     {page==='payout'&&<USWithdrawal client={client} user={user}/>}
-    {page==='payout'&&<OwnerWithdrawal client={client} user={user}/>}
     {page==='account'&&<AccountSecurity client={client} user={user}/>}
     {page==='notifications'&&<NotificationSettings client={client} user={user}/>}
     {page==='privacy'&&<Permissions/>}
@@ -196,7 +191,7 @@ function SettingsHome({data,client,user,onBack,initialPage=''}){
       {state.earnings.value?.paid&&<p>Paid withdrawals: <strong>{state.earnings.value.paid}</strong></p>}
       <button onClick={()=>setPage('payout')}>Withdrawals</button>
       <button disabled={state.earnings.loading} onClick={retry}>Refresh balance</button>
-    </section><OwnerWithdrawal client={client} user={user}/></>}
+    </section></>}
     {!page&&<>
       <label className="fv-settings-search"><input type="search" aria-label="Search settings" placeholder="Search settings" value={query} onChange={e=>setQuery(e.target.value)}/></label>
       {!needle&&<SettingsIdentity data={data} user={user}/>}
@@ -209,7 +204,7 @@ function SettingsHome({data,client,user,onBack,initialPage=''}){
                 <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={path}/></svg>
                 <span className="fv-settings-row-text"><strong>{label}</strong>
                   {['coins','earnings'].includes(key)&&<b>{money(key)}</b>}
-                  <small>{key==='earnings'&&pilot?'Withdrawable balance · Withdrawals':detail}</small>
+                  <small>{detail}</small>
                 </span><span aria-hidden="true">›</span>
               </button>)}
           </div>

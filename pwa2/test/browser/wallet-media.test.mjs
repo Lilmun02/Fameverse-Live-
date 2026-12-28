@@ -72,7 +72,7 @@ test('Settings contains both Coin Shop paths and denies withdrawal actions to an
     const actor=request.headers().authorization;
     const {action}=request.postDataJSON();
     actions.push(action);
-    if(action==='owner_test_status')return route.fulfill({json:actor==='Bearer fixture-owner'?{enabled:true,phase:'ready',amount_cents:100,bank_ready:true,funds_ready:true}:{enabled:false}});
+    if(action.startsWith('owner_test'))throw Error('cancelled treasury test must never be requested');
     if(statusError)return route.fulfill({status:503,json:{error:'Status unavailable'}});
     return route.fulfill({json:actor==='Bearer fixture-owner'?
       {enabled:true,bank_ready:true,funds_ready:fundsReady,withdrawable_cents:2700}:{enabled:false}});
@@ -82,6 +82,7 @@ test('Settings contains both Coin Shop paths and denies withdrawal actions to an
   const heading=name=>page.getByRole('heading',{name,exact:true});
   await page.goto(origin+fixture+'?settings');
   await page.locator('.fv-settings-identity').waitFor();
+  assert.deepEqual(actions,[],'Settings home must not make payout requests');
   assert.equal(await page.locator('button.fv-settings-identity,.pw-edit').count(),0);
   await page.locator('.pw-shop').click();
   await heading('Buy Fame Coins').waitFor();
@@ -132,14 +133,10 @@ test('Settings contains both Coin Shop paths and denies withdrawal actions to an
   await page.goto(origin+fixture+'?settings&owner');
   await page.locator('.pw-earnings').click();
   await page.getByText('Reserved for existing withdrawals:').getByText('$25.00').waitFor();
-  await button('Withdraw $1.00 owner test').click();
-  await button('Confirm $1.00 owner payout').waitFor();
-  await button('Cancel').click();
-  assert.equal(await button('Confirm $1.00 owner payout').count(),0);
+  assert.equal(await page.getByText('Owner payout test',{exact:true}).count(),0);
+  assert.equal(await button('Withdraw $1.00 owner test').count(),0);
   await button('Withdrawals').click();
-  await button('Withdraw $1.00 owner test').click();
-  await button('Confirm $1.00 owner payout').waitFor();
-  await button('Cancel').click();
+  assert.equal(await button('Withdraw $1.00 owner test').count(),0);
   await button('Withdraw $25.00').click();
   await button('Confirm withdrawal').waitFor();
   await button('Cancel').click();
@@ -157,9 +154,9 @@ test('Settings contains both Coin Shop paths and denies withdrawal actions to an
   assert.equal(await button('Withdraw $25.00').count(),0);
   await page.goto(origin+fixture+'?settings&unconfigured');
   await page.locator('.pw-earnings').click();
-  await page.getByText(/The payout service has not enabled/).waitFor();
+  assert.equal(await page.getByText('Owner payout test',{exact:true}).count(),0);
   assert.equal(await button('Withdraw $1.00 owner test').count(),0);
-  assert.ok(actions.length>=4&&actions.every(action=>['status','owner_test_status'].includes(action)));
+  assert.ok(actions.length>=4&&actions.every(action=>action==='status'));
 });
 
 test('returning from Wallet reloads the Settings summary after refreshing the balance',async t=>{

@@ -12,6 +12,10 @@ export function makeUSPayoutProxy({env=process.env,fetchImpl=fetch}={}){
   try{
    const body=await req.text();
    if(body.length>1024)return json(413,{error:'Invalid request'});
+   let input;try{input=JSON.parse(body);}catch{return json(400,{error:'Invalid request'});}
+   // CEO canceled the treasury test. Only the existing ordinary contract may
+   // pass through the PWA proxy; provider-side eligibility stays authoritative.
+   if(!['status','onboard','withdraw','reconcile'].includes(input?.action))return json(403,{error:'Payout action unavailable'});
    const upstream=await fetchImpl(config.url+'/functions/v1/stripe-us-payout',{
     method:'POST',headers:{authorization:token,apikey:config.key,'content-type':'application/json'},body,redirect:'error',signal:AbortSignal.timeout(25000)
    });
