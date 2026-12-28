@@ -6,7 +6,7 @@ import {watchGiftPlayback} from './live-gift-playback.mjs';
 export function GiftPackPlayback({gift,onComplete}){
   const video=useRef(null),canvas=useRef(null),complete=useRef(onComplete);
   complete.current=onComplete;
-  const [packed,setPacked]=useState(()=>!document.createElement('video').canPlayType('video/webm; codecs="vp9, opus"'));
+  const [packed,setPacked]=useState(()=>gift.portrait||!document.createElement('video').canPlayType('video/webm; codecs="vp9, opus"'));
   const [state,setState]=useState('loading');
   useEffect(()=>{
     const media=video.current,screen=canvas.current;
@@ -29,9 +29,11 @@ export function GiftPackPlayback({gift,onComplete}){
       frame=undefined;
       if(stopped||failed||media.paused)return;
       if(media.readyState>=2){
-        const w=packed?512:640,h=packed?288:360;
+        const w=packed?media.videoWidth/2:media.videoWidth,h=media.videoHeight;
+        if(!Number.isInteger(w)||w<1||h<1||w>1280||h>1280){fail();return;}
         if(screen.width!==w||screen.height!==h){screen.width=w;screen.height=h;}
         if(packed){
+          if(scratch.width!==w*2||scratch.height!==h){scratch.width=w*2;scratch.height=h;}
           buffer.drawImage(media,0,0);
           const image=buffer.getImageData(0,0,w*2,h);
           unpackAlpha(image.data,w,h);

@@ -1,4 +1,4 @@
-import {normalGiftTray,registeredPack} from './gift-pack.mjs';
+import {normalGiftTray,playbackMedia} from './gift-pack.mjs';
 import {GiftPackPlayback} from './gift-pack-playback.jsx';
 import React,{useEffect,useRef,useState} from 'react';
 import {createLiveGiftData,giftRecipients,summarizeSupporters,giftTrayMediaCatalog,staffGiftSpendable} from './live-gifts-data.mjs';
@@ -62,7 +62,7 @@ export function LiveGifts({client,data,room,user,participants,activeId,activity,
     let catalogCache=null,pollBusy=false;
     service.catalog(c.signal).then(items=>{
       if(c.signal.aborted)return;
-      catalogCache=giftTrayMediaCatalog(items).map(g=>({...g,pack:registeredPack(g)}));
+      catalogCache=giftTrayMediaCatalog(items).map(g=>({...g,pack:playbackMedia(g)}));
       setCatalog(catalogCache);
       void refresh();
     },()=>{if(!c.signal.aborted)setCatalogFailed(true);});

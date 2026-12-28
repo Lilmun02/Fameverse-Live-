@@ -31,9 +31,23 @@ export function registeredPack(gift){
   const pack=packCandidate(gift);
   return pack&&gift.label===pack.label&&gift.cost===pack.cost&&gift.video===approvedPackUrl(pack)?pack:null;
 }
+// Resolve only the four known originals. A changed server asset must not play stale art.
+export const legacySources=Object.freeze({
+  "welcome-to-fameverse": "https://d2ol7oe51mr4n9.cloudfront.net/user_3IL6AXXAqcrsLZJmbjvrquIP0Bd/8d3fd7e2-9073-4e1b-8ef6-843a1514aae6.mp4",
+  "ember-dragon": "https://d2ol7oe51mr4n9.cloudfront.net/user_3IL6AXXAqcrsLZJmbjvrquIP0Bd/6ef5d526-e0d8-42ca-a382-28d53d3fe2aa.mp4",
+  "celestial-phoenix": "https://d2ol7oe51mr4n9.cloudfront.net/user_3IL6AXXAqcrsLZJmbjvrquIP0Bd/e4da59e7-2d55-4ee2-b546-cae61cf56de3.mp4",
+  "abyssal-leviathan": "https://d2ol7oe51mr4n9.cloudfront.net/user_3IL6AXXAqcrsLZJmbjvrquIP0Bd/ee94db8e-08fe-4028-a641-47e8b0dc3b89.mp4"
+});
+export function playbackMedia(gift){
+  if(Object.hasOwn(legacySources,gift.id)&&legacySources[gift.id]===gift.video){
+    const stem='/legacy-gifts/'+gift.id;
+    return {id:gift.id,label:gift.label,thumbnail:stem+'.webp',fallback:stem+'.mp4',portrait:true};
+  }
+  return registeredPack(gift);
+}
 export function normalGiftTray(catalog){
   const rows=catalog||[];
-  const existing=rows.map(g=>({...g,key:g.id,registered:true,pack:registeredPack(g)}));
+  const existing=rows.map(g=>({...g,key:g.id,registered:true,pack:playbackMedia(g)}));
   const used=new Set(existing.filter(g=>g.pack).map(g=>g.pack.id));
   const awaiting=giftPack.filter(p=>!used.has(p.id)).map(pack=>({
     key:'approved-source:'+pack.id,id:null,label:pack.label,cost:pack.cost,category:'fameverse',

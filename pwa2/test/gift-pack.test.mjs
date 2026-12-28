@@ -19,3 +19,14 @@ test('matte fallback restores independent alpha on every row',()=>{
   assert.deepEqual([...frame.slice(0,4)],[1,2,3,0]);
   assert.deepEqual([...frame.slice(8,12)],[4,5,6,128]);
 });
+
+import {legacySources,playbackMedia} from '../src/gift-pack.mjs';
+test('legacy mattes apply only to the matching catalog identity and original source',()=>{
+  assert.equal(Object.keys(legacySources).length,4);
+  for(const [id,video] of Object.entries(legacySources)){
+    const art=playbackMedia({id,video});
+    assert.equal(art.portrait,true);
+    assert.equal(readFileSync(new URL('../public'+art.fallback,import.meta.url)).toString('ascii',4,8),'ftyp');
+    assert.equal(playbackMedia({id,video:video+'-changed'}),null);
+  }
+});
