@@ -72,7 +72,7 @@ export function createLiveGiftData({client,userId,room,policy,fetchImpl=fetch}){
     async send({gift,recipient,allowed,quantity=1,signal}){
       const n=giftQuantity(quantity);
       if(n===null)throw Error('Invalid gift amount');
-      if(!isCeoAccount(userId)||!allowed.includes(recipient)||(recipient===userId&&room.host.id!==userId)||!gift?.id||gift.registered===false||await policy(signal)!=='accepted')throw Error('Gift is not permitted');
+      if(!allowed.includes(recipient)||(recipient===userId&&(!isCeoAccount(userId)||room.host.id!==userId))||!gift?.id||gift.registered===false||await policy(signal)!=='accepted')throw Error('Gift is not permitted');
       const token=await session(signal);
       const live=await read(()=>client.from('live_rooms').select('id,host_user_id,status').eq('id',room.id).maybeSingle(),signal);
       if(live?.id!==room.id||live.host_user_id!==room.host.id||live.status!=='live')throw Error('Live has ended');

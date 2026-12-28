@@ -20,9 +20,15 @@ export function makeLiveGiftHandler({env=process.env,fetchImpl=fetch}={}){
    const auth=await request('/auth/v1/user');
    if(!auth.ok)return response(401,{error:'Sign in required'});
    const actor=(await auth.json()).id;
-   if(!isCeoAccount(actor))return response(403,{error:'Gift sending restricted'});
+   if(!uuid.test(actor))return response(401,{error:'Sign in required'});
    const role=await request('/rest/v1/account_roles?select=role&user_id=eq.'+actor);
-   if(!role.ok||!(await role.json()).some(r=>['owner','admin'].includes(r.role)))return response(403,{error:'Gift sending restricted'});
+   if(!role.ok)return response(403,{error:'Gift sending restricted'});
+   const roles=await role.json();
+   if(!Array.isArray(roles))return response(403,{error:'Gift sending restricted'});
+   const staff=roles.some(r=>['owner','admin'].includes(r.role));
+   const ceo=isCeoAccount(actor);
+   // Keep CEO testing private; ordinary eligible participants use the funded RPC.
+   if(ceo!==staff)return response(403,{error:'Gift sending restricted'});
    const policy=await request('/rest/v1/rpc/get_my_fameverse_policy_status',{p_policy_version:'2026-10'});
    if(!policy.ok||!(await policy.json()).some(r=>r.user_id===actor&&r.decision==='accepted'&&r.policy_version==='2026-10'))return response(403,{error:'Policy required'});
    // Derive preview eligibility from the active room on the server; never trust a client QA flag.
@@ -32,7 +38,7 @@ export function makeLiveGiftHandler({env=process.env,fetchImpl=fetch}={}){
    if(live?.id!==p_room_id||live.status!=='live'||live.ended_at)return response(409,{error:'Live room unavailable'});
    const recipient=p_recipient_user_id||live.host_user_id;
    const self=recipient===actor;
-   if(self&&live.host_user_id!==actor)return response(403,{error:'Only CEO hosts may test their own gifts'});
+   if(self&&(!ceo||live.host_user_id!==actor))return response(403,{error:'Only CEO hosts may test their own gifts'});
    // Ignore any client-supplied media flags. Re-check the current active
    // catalog with the same authenticated session before either gift RPC.
    const catalog=await request('/rest/v1/rpc/get_fameverse_gift_catalog',{});

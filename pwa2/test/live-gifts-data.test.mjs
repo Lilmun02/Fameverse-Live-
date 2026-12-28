@@ -24,7 +24,7 @@ test('real RPC is invoked once only for an eligible recipient and accepted polic
  await assert.rejects(d.send({gift:{id:'rose'},recipient:owner,allowed:[owner],signal}));
  assert.deepEqual(calls,[]);
  const unauthorized=createLiveGiftData({client,userId:'viewer',room,policy:async()=> 'accepted'});
- await assert.rejects(unauthorized.send({gift:{id:'rose'},recipient:'host',allowed:['host'],signal}));
+ await assert.rejects(unauthorized.send({gift:{id:'rose'},recipient:'viewer',allowed:['viewer'],signal}));
  assert.deepEqual(await d.send({gift:{id:'rose'},recipient:'host',allowed:['host'],signal}),{balance:4,level:1});
  assert.deepEqual(calls,[['send_fameverse_gift',{p_room_id:'room',p_gift_id:'rose',p_quantity:1}]]);
 });

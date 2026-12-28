@@ -14,7 +14,7 @@ test('the gift shortcut use animations only; custom quantity, media and permissi
     args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});
   t.after(()=>browser.close());
   const clip=execFileSync('ffmpeg',['-loglevel','error','-f','lavfi','-i','testsrc2=size=64x64:rate=12','-t','1','-c:v','libvpx','-f','webm','pipe:1']);
-  for(const [width,height,role,entry] of [[320,568,'host','Gifts'],[390,844,'viewer','Gifts'],[412,915,'cohost','Gifts']]){
+  for(const [width,height,role,entry,ordinary] of [[320,568,'host','Gifts'],[390,844,'viewer','Gifts'],[412,915,'cohost','Gifts'],[390,844,'viewer','Gifts',true]]){
     const page=await browser.newPage({viewport:{width,height},isMobile:true,hasTouch:true,permissions:['camera'],serviceWorkers:'block'});
     page.setDefaultTimeout(6500);
     let releaseOrbit;const orbitGate=new Promise(resolve=>{releaseOrbit=resolve;});
@@ -24,7 +24,7 @@ test('the gift shortcut use animations only; custom quantity, media and permissi
       if(url.host==='fixture.invalid'&&url.pathname==='/orbit.webm'){await orbitGate;return route.fulfill({contentType:'video/webm',body:clip});}
       return route.abort();
     });
-    await page.goto(origin+'/test/fixtures/live-layout.html?view='+role);
+    await page.goto(origin+'/test/fixtures/live-layout.html?view='+role+(ordinary?'&ordinary=1':''));
     await page.getByRole('button',{name:entry,exact:true}).click();
     const tray=page.getByRole('dialog',{name:'Gifts'}),send=tray.locator('.fv-gift-send');
     await tray.getByText('Preview unavailable').waitFor();
@@ -50,7 +50,8 @@ test('the gift shortcut use animations only; custom quantity, media and permissi
     await aligned();
     assert.match(await send.innerText(),/^Send/);
     await quantity.fill('11'); // Total balance 55, only 50 promo.
-    assert.ok(await send.isDisabled());
+    assert.equal(await send.isDisabled(),!ordinary);
+    await quantity.fill('12');assert.ok(await send.isDisabled());
     await quantity.fill('0');assert.ok(await send.isDisabled());
     await quantity.fill('8');assert.ok(await send.isEnabled());
     await quantity.press('Enter');
@@ -113,6 +114,13 @@ test('the gift shortcut use animations only; custom quantity, media and permissi
     await tray.getByRole('button',{name:/Orbit/}).waitFor();
     assert.equal(await tray.getByRole('button',{name:'Rose',exact:true}).count(),0);
     assert.equal(await send.count(),0,'the retired fake Rose must not auto-select a gift');
+    if(role==='host'){
+      await page.goto(origin+'/test/fixtures/live-layout.html?view=host&ordinaryHost=1');
+      await page.getByRole('button',{name:entry,exact:true}).click();
+      await tray.getByRole('button',{name:/Orbit/}).click();
+      assert.equal(await send.count(),0,'ordinary solo host can browse but cannot send');
+      assert.deepEqual(await page.evaluate(()=>window.fixtureGiftCalls),[]);
+    }
     await page.close();
   }
 });

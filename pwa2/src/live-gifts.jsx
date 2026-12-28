@@ -33,10 +33,11 @@ export function LiveGifts({client,data,room,user,participants,activeId,activity,
   const [catalogFailed,setCatalogFailed]=useState(false),[revision,setRevision]=useState(0);
   const scrollArea=useRef(null);
   const host=user.id===room.host.id;
-  const canSend=isCeoAccount(user.id);
-  const allowed=canSend?giftRecipients(room,user,activeId,participants):[];
+  const ceo=isCeoAccount(user.id);
+  const allowed=giftRecipients(room,user,activeId,participants);
+  const canSend=allowed.length>0;
   const recipient=allowed.includes(target)?target:allowed[0];
-  const spendable=staffGiftSpendable(promo);
+  const spendable=ceo?staffGiftSpendable(promo):staffGiftSpendable(balance);
   const name=id=>id===user.id?'My live':id===room.host.id?room.host.name:participants.find(p=>p.userId===id)?.name||'Co-host';
   const trayCatalog=normalGiftTray(catalog);
   const categories=['All',...new Set(trayCatalog.map(g=>g.category))];
@@ -99,10 +100,10 @@ export function LiveGifts({client,data,room,user,participants,activeId,activity,
     setFailedMedia(new Set());setReadyMedia(new Set());
     if(!open)return;
     const c=new AbortController();
-    setBalance(null);setPromo(null);if(canSend)repo.current?.promoBalance(c.signal).then(n=>{if(!c.signal.aborted)setPromo(n);},()=>{if(!c.signal.aborted)setPromo(null);});
+    setBalance(null);setPromo(null);if(ceo&&canSend)repo.current?.promoBalance(c.signal).then(n=>{if(!c.signal.aborted)setPromo(n);},()=>{if(!c.signal.aborted)setPromo(null);});
     repo.current?.balance(c.signal).then(n=>{if(!c.signal.aborted)setBalance(n);},()=>{if(!c.signal.aborted)setBalance(null);});
     return ()=>c.abort();
-  },[open,revision,client,user.id,room.id,canSend]);
+  },[open,revision,client,user.id,room.id,canSend,ceo]);
   async function send(){
     if(pending.current||!gift?.registered||!gift.id||!recipient||spendable===null||total===null||spendable<total)return;
     if(!activity.current?.ready){setError('Live gifts are connecting. Try again.');return;}

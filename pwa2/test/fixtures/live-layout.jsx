@@ -9,7 +9,7 @@ import '../../src/community.css';
 
 // All values below are synthetic visual-test inputs, never production data.
 const scenario=new URLSearchParams(location.search).get('view')||'host';
-const hostId='7380401f-ee3a-4d06-a2e9-5248c56c9d6c',viewerId='f947360f-38dc-4aa4-a68d-099b72522941';
+const hostId=new URLSearchParams(location.search).has('ordinaryHost')?'ordinary-host':'7380401f-ee3a-4d06-a2e9-5248c56c9d6c',viewerId='f947360f-38dc-4aa4-a68d-099b72522941';
 const profile={id:hostId,name:'Fixture Creator With An Exceptionally Long Display Name',username:'fixturecreator',avatar:'/icon.svg'};
 const room={id:'fixture-room',host:profile};
 const user={id:scenario==='host'?hostId:new URLSearchParams(location.search).has('ordinary')?'ordinary-viewer':viewerId};

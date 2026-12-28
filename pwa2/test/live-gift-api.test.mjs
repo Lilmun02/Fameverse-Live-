@@ -56,3 +56,29 @@ test('none of the eight local preview package IDs can invoke a transaction witho
   }
   assert.equal(sends,0);
 });
+
+test('ordinary viewers and active co-host recipients use the existing funded contract; solo hosts cannot self-send',async()=>{
+ const viewer='00000000-0000-0000-0000-000000000008',guest='00000000-0000-0000-0000-000000000007';
+ for(const [actor,role,target,expected,expectedRpc] of [
+   [viewer,'member',undefined,200,'send_fameverse_gift'],
+   [viewer,'member',guest,200,'send_fameverse_gift'],
+   [recipient,'member',undefined,403,null],
+   [recipient,'member',guest,200,'send_fameverse_gift'],
+   [viewer,'member',viewer,403,null],
+   [viewer,'owner',undefined,403,null],
+   [CEO_ACCOUNT_IDS[0],'member',undefined,403,null],
+ ]){
+  const calls=[];
+  const handler=makeLiveGiftHandler({env,fetchImpl:async(url,opt)=>{
+   if(url.endsWith('/auth/v1/user'))return Response.json({id:actor});
+   if(url.includes('/account_roles?'))return Response.json([{role}]);
+   if(url.endsWith('/get_my_fameverse_policy_status'))return Response.json([{user_id:actor,policy_version:'2026-10',decision:'accepted'}]);
+   if(url.includes('/live_rooms?'))return Response.json([{id:recipient,host_user_id:recipient,status:'live',ended_at:null}]);
+   if(url.endsWith('/get_fameverse_gift_catalog'))return Response.json([{gift_id:'welcome-to-fameverse',label:'Welcome to Fameverse',cost_coins:100,cinematic:true,video_url:'https://example.com/w.mp4'}]);
+   calls.push([url.split('/').at(-1),JSON.parse(opt.body)]);return Response.json([{wallet_balance:4,level:1}]);
+  }});
+  const request=new Request('https://fixture.invalid/api/live-gift',{method:'POST',headers:{authorization:'Bearer one.two.three'},body:JSON.stringify({p_room_id:recipient,p_gift_id:'welcome-to-fameverse',p_quantity:1,...(target?{p_recipient_user_id:target}:{})})});
+  assert.equal((await handler(request)).status,expected);
+  assert.deepEqual(calls,expectedRpc?[[expectedRpc,{p_room_id:recipient,p_gift_id:'welcome-to-fameverse',p_quantity:1,...(target?{p_recipient_user_id:target}:{})}]]:[]);
+ }
+});
