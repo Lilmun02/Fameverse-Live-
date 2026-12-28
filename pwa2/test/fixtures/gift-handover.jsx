@@ -1,3 +1,4 @@
+import {legacySources} from '../../src/gift-pack.mjs';
 import React from 'react';
 import {giftPack,approvedPackUrl} from '../../src/gift-pack.mjs';
 import {createRoot} from 'react-dom/client';
@@ -31,6 +32,7 @@ const fixtureGifts=[
   {gift_id:'gift-first',label:'Amethyst Rose QA',cost_coins:5,cinematic:true,category:'fameverse',video_url:'https://fixture.invalid/first.webm'},
   {gift_id:'gift-second',label:'Second animation QA',cost_coins:10,cinematic:true,category:'fameverse',video_url:'https://fixture.invalid/second.webm'}
 ];
+if(new URLSearchParams(location.search).has('legacyPack'))fixtureGifts.push(...Object.entries(legacySources).map(([id,url])=>({gift_id:id,label:id,cost_coins:100,cinematic:true,category:'fameverse',video_url:url})));
 if(new URLSearchParams(location.search).has('registeredPack'))fixtureGifts.push(...giftPack.map((p,i)=>({gift_id:'fixture-registered-'+i,label:p.label,cost_coins:p.cost,category:'fameverse',cinematic:true,video_url:approvedPackUrl(p)})));
 const fixtureQuery=value=>({select(){return this;},eq(){return this;},order(){return this;},limit(){return this;},maybeSingle(){return this;},abortSignal:async()=>({data:value})});
 const client={channel:()=>channel,removeChannel:async()=>{},auth:{getSession:async()=>({data:{session:{user,access_token:'fixture'}}})},

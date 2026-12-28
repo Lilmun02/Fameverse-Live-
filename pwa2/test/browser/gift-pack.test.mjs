@@ -83,3 +83,32 @@ test('eight synthetic registered receipts use the approved transparent playback 
     await page.close();
   }
 });
+
+import {legacySources} from '../../src/gift-pack.mjs';
+test('four original gift receipts have a clear perimeter, visible subject and single unmuted track',async t=>{
+  const {browser,origin}=await harness(t);
+  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  page.setDefaultTimeout(7000);
+  await page.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
+  await page.goto(origin+'/test/fixtures/gift-handover.html?view=viewer&legacyPack=1');
+  await page.getByRole('button',{name:'Gifts',exact:true}).click();
+  await page.getByText('ember-dragon',{exact:true}).waitFor();
+  await page.getByLabel('Close gifts').click();
+  for(const id of Object.keys(legacySources)){
+    await page.evaluate(id=>{
+      const receipt={id:'receipt-'+id,giftId:id,senderId:'guest',quantity:1};
+      window.fixtureEmitGift(receipt);window.fixtureEmitGift(receipt);
+    },id);
+    const player=page.locator('.fv-live-gift-playback');
+    await player.getByText('Fixture Guest sent '+id,{exact:true}).waitFor();
+    await page.waitForFunction(()=>document.querySelector('.fv-live-gift-playback video')?.currentTime>1);
+    assert.ok(await player.locator('video').evaluate(v=>!v.paused&&!v.muted));
+    assert.ok(await player.locator('canvas').evaluate(c=>{
+      const data=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+      return c.height>c.width&&data[3]<10&&data.at(-1)<10&&data.some((n,i)=>i%4===3&&n>175);
+    }),id);
+    await player.locator('video').evaluate(v=>v.dispatchEvent(new Event('ended')));
+    await player.waitFor({state:'detached'});
+  }
+  assert.deepEqual(await page.evaluate(()=>window.fixtureGiftCalls),[]);
+});
