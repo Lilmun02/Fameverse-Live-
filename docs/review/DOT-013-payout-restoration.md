@@ -68,3 +68,23 @@ Physical testing and hosted ordinary withdrawal capability remain open.
 Rollback candidate: return to exact starting commit on a separate approved
 preview; never restore treasury-test controls to production without CEO
 approval. No defect classified LOCKED.
+
+## Separate Settings backend gate — Notifications
+
+Read-only catalog checks on 2026-12-28 UTC confirmed `beta_coin_wallets`
+exists and authenticated users have execute on the earnings summary RPC.
+However, the existing `system_alert_preferences` table referenced by
+`pwa2/src/alert-preferences.mjs` does **not** exist in the hosted database.
+No notification/alert/preference tables or matching preference columns were
+found in the public schema. The verified account-scoped opt-in/out contract
+passes isolated browser and unit tests, but the actual hosted preference
+remains unavailable (not an opt-out, and not a device-push mechanism).
+The client now fails visibly and allows a retry; it never pretends to save.
+
+CTO review: recover or approve a durable store matching the existing two-field
+contract (user_id, opted_in) with unique account identity, authenticated
+self-only SELECT/INSERT/UPDATE and fail-closed RLS. Explicit CEO database
+authorization and isolated migration/rollback verification are required
+before application. Do not infer consent, backfill opt-ins, substitute local
+storage, or modify mandatory policy notification delivery. No schema changes
+were made.
