@@ -32,7 +32,7 @@ test('isolated mobile Live components preserve responsive header, stage and call
   const open=async view=>{await page.goto(`${origin}${fixturePath}?view=${view}`);await page.locator(view==='setup'?'.fv-live-setup':'.fv-live-header').waitFor();};
   await open('viewer&ordinary=1');
   await page.getByRole('button',{name:'Gifts',exact:true}).click();
-  await page.getByText('Gift sending is available to CEO test accounts only.').waitFor();
+  await page.getByRole('dialog',{name:'Gifts'}).waitFor();
   assert.equal(await page.getByRole('dialog',{name:'Gifts'}).getByText('Rose',{exact:true}).count(),0);
   assert.equal(await page.locator('.fv-gift-send').count(),0);
   assert.deepEqual(await page.evaluate(()=>window.fixtureGiftCalls),[]);
@@ -123,11 +123,11 @@ test('isolated mobile Live components preserve responsive header, stage and call
         await page.getByRole('button',{name:'Close',exact:true}).click();
         if(view==='host'){
           await page.getByRole('button',{name:'Gifts',exact:true}).click();
-          await page.getByText(/CEO gift test · promotional coins only/).waitFor();
+          await page.getByRole('dialog',{name:'Gifts'}).waitFor();
           assert.equal(await page.locator('.fv-gift-send').count(),0,'no silent substitute for a static Rose');
           await page.getByRole('button',{name:/Orbit/}).click();
           await page.getByLabel('Gift quantity').fill('8');
-          await page.getByRole('button',{name:'Test Orbit · 40 coins'}).click();
+          await page.getByRole('button',{name:'Send Orbit · 40 coins'}).click();
           await page.getByRole('dialog',{name:'Gifts'}).waitFor({state:'detached'});
           assert.deepEqual(await page.evaluate(()=>window.fixtureGiftCalls),[{p_room_id:'fixture-room',p_gift_id:'fixture-orbit',p_quantity:8,p_recipient_user_id:'7380401f-ee3a-4d06-a2e9-5248c56c9d6c'}]);
           assert.equal(await page.evaluate(()=>window.fixtureSent.some(e=>e.event==='gift'&&e.payload.qaHostPreview===true)),true);

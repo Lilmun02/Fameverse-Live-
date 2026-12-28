@@ -28,6 +28,10 @@ test('the gift shortcut use animations only; custom quantity, media and permissi
     await page.getByRole('button',{name:entry,exact:true}).click();
     const tray=page.getByRole('dialog',{name:'Gifts'}),send=tray.locator('.fv-gift-send');
     await tray.getByText('Preview unavailable').waitFor();
+    assert.doesNotMatch(await tray.innerText(),/QA preview|CEO gift test|test coins|CEO test accounts/i);
+    assert.equal(await tray.locator('select').count(),role==='cohost'?1:0,'only multiple eligible recipients need a selector');
+    const trayBox=await tray.boundingBox();
+    assert.ok(trayBox.height>=height*.52&&trayBox.height<=height*.66,'restore the previous 65dvh tray proportion without overflow');
     assert.ok(await tray.getByRole('button',{name:/Broken/}).isDisabled());
     assert.equal(await tray.getByText('Rose',{exact:true}).count(),0);
     assert.equal(await send.count(),0);
@@ -44,6 +48,7 @@ test('the gift shortcut use animations only; custom quantity, media and permissi
       assert.ok(await row.isVisible());
     };
     await aligned();
+    assert.match(await send.innerText(),/^Send/);
     await quantity.fill('11'); // Total balance 55, only 50 promo.
     assert.ok(await send.isDisabled());
     await quantity.fill('0');assert.ok(await send.isDisabled());

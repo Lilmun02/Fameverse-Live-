@@ -37,7 +37,7 @@ export function LiveGifts({client,data,room,user,participants,activeId,activity,
   const allowed=canSend?giftRecipients(room,user,activeId,participants):[];
   const recipient=allowed.includes(target)?target:allowed[0];
   const spendable=staffGiftSpendable(promo);
-  const name=id=>id===user.id?'My live · QA preview':id===room.host.id?room.host.name:participants.find(p=>p.userId===id)?.name||'Co-host';
+  const name=id=>id===user.id?'My live':id===room.host.id?room.host.name:participants.find(p=>p.userId===id)?.name||'Co-host';
   const trayCatalog=normalGiftTray(catalog);
   const categories=['All',...new Set(trayCatalog.map(g=>g.category))];
   useEffect(()=>{scrollArea.current?.scrollTo(0,0);},[category]);
@@ -164,8 +164,7 @@ export function LiveGifts({client,data,room,user,participants,activeId,activity,
         <span className="fv-tray-balance" aria-label="Fame Coin balance"><i aria-hidden="true">F</i>{balance===null?'Unavailable':balance.toLocaleString()}</span><button type="button" aria-label="Close gifts" onClick={()=>setOpen(null)}>×</button></header>
       {categories.length>1&&<div className="fv-gift-tabs" aria-label="Gift categories">{categories.map(c=><button key={c} type="button" disabled={busy} aria-pressed={category===c} onClick={()=>{setCategory(c);setSelected(null);setQuantity('1');}}>{c==='All'?c:c.charAt(0).toUpperCase()+c.slice(1)}</button>)}</div>}
       <div className="fv-gift-scroll" aria-label="Gift selection" ref={scrollArea}>
-      {!canSend?<p>Gift sending is available to CEO test accounts only.</p>:allowed.length===0?<p>No eligible recipient in this room.</p>:<label>Send to <select value={recipient||''} disabled={busy} onChange={e=>setTarget(e.target.value)}>{allowed.map(id=><option value={id} key={id}>{name(id)}</option>)}</select></label>}
-      {canSend&&<p>CEO gift test · promotional coins only.{recipient===user.id?' No creator earnings.':''}<br/>Test coins: {promo===null?'Unavailable':promo.toLocaleString()}</p>}
+      {allowed.length>1&&<label>Send to <select value={recipient||''} disabled={busy} onChange={e=>setTarget(e.target.value)}>{allowed.map(id=><option value={id} key={id}>{name(id)}</option>)}</select></label>}
       {catalogFailed?<button type="button" onClick={()=>setRevision(n=>n+1)}>Retry loading gifts</button>:
         catalog===null?<p role="status">Loading gifts…</p>:<div className="fv-gift-grid">{visible.length===0&&<p role="status">No registered gifts in this category.</p>}{visible.map(g=><button type="button" key={g.key} data-approved-pack={g.pack?.id} disabled={busy||!readyMedia.has(g.key)||failedMedia.has(g.key)} aria-pressed={gift?.key===g.key} onClick={()=>{setSelected(g.key);setQuantity('1');}}><GiftThumbnail gift={g} onFailure={mediaFailed} onReady={mediaReady}/><b>{g.label}</b><small>{g.cost.toLocaleString()} coins</small></button>)}</div>}
       </div>
@@ -173,12 +172,12 @@ export function LiveGifts({client,data,room,user,participants,activeId,activity,
       {error&&<p role="alert">{error}</p>}
       {canSend&&gift&&<>
         {!gift.registered&&<p role="status">Awaiting registration</p>}
-        {gift.registered&&total!==null&&spendable!==null&&spendable<total&&<p role="status">Not enough test coins.</p>}
+        {gift.registered&&total!==null&&spendable!==null&&spendable<total&&<p role="status">Not enough coins.</p>}
         {total===null&&<p role="status">Enter 1–{MAX_GIFT_QUANTITY.toLocaleString()} gifts.</p>}
         <div className="fv-gift-action-row">
           <div className="fv-selected-gift" aria-label="Selected gift"><strong>{gift.label}</strong><small>{gift.cost.toLocaleString()} coins each</small></div>
           <label className="fv-gift-quantity">Custom amount<input aria-label="Gift quantity" inputMode="numeric" enterKeyHint="done" onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();e.currentTarget.blur();}}} type="number" min="1" max={MAX_GIFT_QUANTITY} step="1" value={quantity} disabled={busy} onChange={e=>setQuantity(e.target.value)}/></label>
-          <button className="fv-gift-send" aria-label={busy?'Sending…':(recipient===user.id?'Test ':'Send ')+gift.label+' · '+(total===null?'—':total.toLocaleString())+' coins'} disabled={busy||!gift.registered||!recipient||spendable===null||total===null||spendable<total} onClick={send}><strong>{busy?'Sending…':recipient===user.id?'Test':'Send'}</strong><small>{total===null?'—':total.toLocaleString()} coins</small></button>
+          <button className="fv-gift-send" aria-label={busy?'Sending…':'Send '+gift.label+' · '+(total===null?'—':total.toLocaleString())+' coins'} disabled={busy||!gift.registered||!recipient||spendable===null||total===null||spendable<total} onClick={send}><strong>{busy?'Sending…':'Send'}</strong><small>{total===null?'—':total.toLocaleString()} coins</small></button>
         </div>
       </>}
       </footer>}
