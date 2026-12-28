@@ -21,7 +21,6 @@ export function LiveComments({client,data,room,user,activity,receive,profileRequ
   const miniHostFollow=mini?.profile?.id===room.host.id?roomFollow:null;
   const miniFollowing=miniHostFollow&&miniHostFollow.revision!==mini?.followRevision
     ?miniHostFollow.following===true:mini?.profile?.following===true;
-  const miniFriends=miniFollowing&&mini?.profile?.followsBack===true;
   function closeMini(){miniRequest.current?.abort();miniRequest.current=null;setMini(null);}
   useLayoutEffect(()=>{if(profileBlocked)closeMini();},[profileBlocked]);
   async function openMini(id){
@@ -92,7 +91,7 @@ export function LiveComments({client,data,room,user,activity,receive,profileRequ
     {mini&&list.current?.closest('.fv-live-canvas')&&createPortal(<div className="fv-live-mini-profile" role="dialog" aria-label="Mini profile">
       {mini.loading&&<p role="status">Loading profile…</p>}
       {mini.profile&&<><div className="fv-mini-profile-identity"><MiniAvatar key={JSON.stringify([mini.profile.id,mini.profile.avatar])} profile={mini.profile}/><div className="fv-mini-copy"><strong>{mini.profile.name}</strong><div className="fv-mini-badges">{mini.profile.recognition?.owner?<span aria-label="Owner badge">Owner</span>:mini.profile.recognition?.verified?<span aria-label="Verified badge">Verified</span>:null}{mini.profile.recognition?.pioneer&&<span aria-label="Verse Pioneer badge">Verse Pioneer</span>}{mini.profile.recognition?.appreciation&&<span aria-label="Appreciation badge">Appreciation</span>}{Number.isSafeInteger(mini.profile.gifterLevel)&&mini.profile.gifterLevel>=0&&<span className="fv-gifter-badge" aria-label={'Gifter level '+mini.profile.gifterLevel}>Lv. {mini.profile.gifterLevel}</span>}</div>{mini.profile.bio&&!['admin - owner','admin-owner'].includes(mini.profile.bio.trim().toLowerCase())&&<p>{mini.profile.bio}</p>}</div></div>
-        {mini.profile.id!==user.id&&!miniFriends&&mini.profile.canFollow&&<button type="button" disabled={mini.busy||miniFollowing||Boolean(miniHostFollow?.busy)} onClick={followFromMiniProfile}>Follow</button>}</>}
+        {mini.profile.id!==user.id&&mini.profile.canFollow&&<button type="button" disabled={mini.busy||miniFollowing||Boolean(miniHostFollow?.busy)} onClick={followFromMiniProfile}>Follow</button>}</>}
       {mini.error&&<p role="alert">{mini.error}</p>}
       {mini.error&&!mini.profile&&<button type="button" onClick={()=>openMini(mini.id)}>Retry</button>}
       <button type="button" onClick={closeMini}>Close</button>
