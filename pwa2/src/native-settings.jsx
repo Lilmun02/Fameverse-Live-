@@ -8,6 +8,7 @@ import {OwnerWithdrawal} from './owner-withdrawal.jsx';
 import {nonnegativeInteger} from './recovered/walletSummary.js';
 import {payoutAction} from './us-payout-client.mjs';
 import {createAlertPreferences} from './alert-preferences.mjs';
+import {boundedSettingsRead} from './settings-read.mjs';
 
 function useSection(load) {
   const [revision,setRevision]=useState(0);
@@ -15,7 +16,7 @@ function useSection(load) {
   useEffect(()=>{
     const controller=new AbortController();
     setState({loading:true});
-    load(controller.signal).then(value=>{
+    boundedSettingsRead(load,controller.signal).then(value=>{
       if(!controller.signal.aborted)setState({value});
     },()=>{
       if(!controller.signal.aborted)setState({error:true});
@@ -70,7 +71,7 @@ function NotificationSettings({client,user}){
 }
 function SettingsIdentity({data,user}){
   const [profile,setProfile]=useState(null);
-  useEffect(()=>{const controller=new AbortController();data.profile(user.id,controller.signal).then(value=>{if(!controller.signal.aborted&&value?.id===user.id)setProfile(value);},()=>{});return()=>controller.abort();},[data,user.id]);
+  useEffect(()=>{const controller=new AbortController();boundedSettingsRead(signal=>data.profile(user.id,signal),controller.signal).then(value=>{if(!controller.signal.aborted&&value?.id===user.id)setProfile(value);},()=>{});return()=>controller.abort();},[data,user.id]);
   return profile&&<div className="fv-settings-identity"><span className="community-avatar">{profile.avatar?<img src={profile.avatar} alt=""/>:profile.name.slice(0,1).toUpperCase()}</span><div><strong>{profile.name}</strong><small>{profile.username?'@'+profile.username:''}</small></div></div>;
 }
 
@@ -82,7 +83,7 @@ function Permissions(){
     let active=true;
     const watches=[];
     for(const name of ['camera','microphone']){
-      Promise.resolve().then(()=>navigator.permissions.query({name})).then(result=>{
+      boundedSettingsRead(()=>navigator.permissions.query({name})).then(result=>{
         if(!active)return;
         const update=()=>setStatus(s=>({...s,[name]:result.state}));
         update();result.addEventListener('change',update);

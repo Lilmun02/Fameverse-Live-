@@ -1,16 +1,17 @@
 import React,{useEffect,useState} from 'react';
 import {nonnegativeInteger} from './walletSummary.js';
+import {boundedSettingsRead} from '../settings-read.mjs';
 import './wallet-card.css';
 
 export async function readWalletHistory(client,userId,kind,signal){
   async function verify(){
-    const {data,error}=await client.auth.getSession();
+    const {data,error}=await boundedSettingsRead(()=>client.auth.getSession(),signal);
     if(error||signal.aborted||data?.session?.user?.id!==userId||!data.session.access_token)throw Error('Account changed');
     return data.session.access_token;
   }
   const token=await verify();
   const read=async query=>{
-    const response=await query.abortSignal(signal);
+    const response=await boundedSettingsRead(child=>query.abortSignal(child),signal);
     if(response.error||await verify()!==token||!Array.isArray(response.data))throw Error('History unavailable');
     return response.data;
   };

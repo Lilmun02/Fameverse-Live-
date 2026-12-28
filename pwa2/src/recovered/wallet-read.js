@@ -1,9 +1,10 @@
 import { walletSummary } from './walletSummary.js'
+import {boundedSettingsRead} from '../settings-read.mjs'
 
 export async function loadWalletOverview(supabase,userId,{onProgress,signal}={}) {
   async function verify() {
     if(signal?.aborted)throw Error('Wallet request cancelled')
-    const {data,error} = await supabase.auth.getUser()
+    const {data,error} = await boundedSettingsRead(()=>supabase.auth.getUser(),signal)
     if (error || signal?.aborted || !userId || data?.user?.id !== userId) throw Error('Account changed')
   }
   await verify()
@@ -24,7 +25,7 @@ export async function loadWalletOverview(supabase,userId,{onProgress,signal}={})
   let finished=false
   try {
     await Promise.all(reads.map(async(read,index)=>{
-      try{results[index]=await read}catch{results[index]=null}
+      try{results[index]=await boundedSettingsRead(child=>typeof read.abortSignal==='function'?read.abortSignal(child):read,signal)}catch{results[index]=null}
       // Funding remains the mandatory balance proof. Optional reads can update
       // the verified overview without holding up already confirmed fields.
       if(onProgress&&!finished&&results[0]!==undefined){

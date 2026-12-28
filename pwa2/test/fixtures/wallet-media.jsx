@@ -22,7 +22,7 @@ const client={
   auth:{getSession:async()=>({data:{session:{user,access_token:user.id}}})},
   from:query,
   rpc:()=>({abortSignal:async signal=>{
-    if(route.has('pending-earnings'))await new Promise(resolve=>signal.addEventListener('abort',resolve,{once:true}));
+    if(route.has('pending-earnings')&&!window.fixtureEarningsReady)await new Promise(resolve=>signal.addEventListener('abort',resolve,{once:true}));
     return {data:[{withdrawable_cents:route.has('owner')?'0':2700,reserved_cents:route.has('owner')?'2500':0,pending_cents:0,paid_cents:0}]};
   }}),
 };

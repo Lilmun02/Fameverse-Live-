@@ -3,6 +3,7 @@ import './policy-review.css'
 import { auth as supabase } from './auth.js'
 import { policyDocuments } from './policy-documents.js'
 import {launchPolicySections} from './launch-policy-review.js'
+import {boundedSettingsRead} from './settings-read.mjs'
 const version = '2026-10'
 
 // Native parity: FameversePolicyScreen ("Safety & legal") + consent status, Build 48.
@@ -52,10 +53,10 @@ export default function PolicyReview({ userId, onBack, onDecisionVerified, backL
   },[doc])
 
   useEffect(() => {
-    let active = true
+    const controller=new AbortController()
     setRecord(null); setError(''); setAgree(false)
-    read().then((row) => { if (active) setRecord(row) }).catch(() => { if (active) setError('Could not verify policy status.') })
-    return () => { active = false }
+    boundedSettingsRead(read,controller.signal).then(row=>{if(!controller.signal.aborted)setRecord(row)}).catch(()=>{if(!controller.signal.aborted)setError('Could not verify policy status.')})
+    return ()=>controller.abort()
   }, [userId, retry])
 
   async function save(decision) {
@@ -68,7 +69,7 @@ export default function PolicyReview({ userId, onBack, onDecisionVerified, backL
         { onConflict: 'user_id,policy_version', ignoreDuplicates: decision === 'unsigned' },
       )
       if (saveError) throw saveError
-      const verified = await read()
+      const verified = await boundedSettingsRead(read)
       if (verified.decision !== decision) throw Error('unconfirmed')
       setRecord(verified); setAgree(false)
       // Only refresh the Inbox after the backend has confirmed the decision.

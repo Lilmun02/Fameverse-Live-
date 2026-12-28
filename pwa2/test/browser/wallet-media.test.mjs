@@ -246,3 +246,25 @@ test('verified Wallet funding and earnings display while exchange history is pen
   await page.getByTestId('wallet-purchased').getByText('40',{exact:true}).waitFor({timeout:2000});
   await context.close();
 });
+
+test('a stalled earnings read terminates independently and existing refresh recovers without losing coins',async t=>{
+  const server=await createServer({configFile:false,logLevel:'error',server:{host:'127.0.0.1',port:0},resolve:{alias:[{find:/^\.\.\/auth\.js$/,replacement:mock}]}});
+  await server.listen();t.after(()=>server.close());
+  const origin=new URL(server.resolvedUrls.local[0]).origin;
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox']});t.after(()=>browser.close());
+  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});
+  await page.route('**/*',r=>new URL(r.request().url()).origin!==origin?r.abort():new URL(r.request().url()).pathname==='/api/us-payout'?r.fulfill({json:{enabled:false}}):r.continue());
+  await page.clock.install();
+  await page.goto(origin+fixture+'?settings&pending-earnings');
+  await page.locator('.pw-coins').getByText('55 coins',{exact:true}).waitFor();
+  await page.locator('.pw-earnings').getByText('Loading…',{exact:true}).waitFor();
+  await page.clock.fastForward(16000);
+  await page.locator('.pw-earnings').getByText('Unavailable',{exact:true}).waitFor({timeout:1500});
+  assert.equal(await page.locator('.pw-coins').getByText('55 coins',{exact:true}).count(),1);
+  await page.locator('.pw-earnings').click();
+  await page.evaluate(()=>window.fixtureEarningsReady=true);
+  await page.getByRole('button',{name:'Refresh balance'}).click();
+  await page.getByRole('status').getByText('$27.00',{exact:true}).waitFor();
+  await page.getByRole('button',{name:'‹ Settings'}).click();
+  await page.locator('.pw-earnings').getByText('$27.00',{exact:true}).waitFor();
+});
