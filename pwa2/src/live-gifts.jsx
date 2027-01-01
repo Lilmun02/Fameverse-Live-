@@ -1,3 +1,4 @@
+import {presentConfirmedGift} from './confirmed-gift.mjs';
 import {normalGiftTray,playbackMedia} from './gift-pack.mjs';
 import {GiftPackPlayback} from './gift-pack-playback.jsx';
 import React,{useEffect,useRef,useState} from 'react';
@@ -115,11 +116,15 @@ export function LiveGifts({client,data,room,user,participants,activeId,activity,
       // A profile lookup or a dropped channel ack must never hold the tray
       // open or turn an accepted transaction into a second send attempt.
       setBalance(result.balance);setPromo(null);setOpen(null);
-      const profile=await data.profile(user.id,c.signal).catch(()=>null);
-      if(c.signal.aborted)return;
-      const id=crypto.randomUUID(),sender=profile?.name||'Viewer';
-      enqueue({id,gift,sender,quantity:amount});
-      void activity.current?.channel.send({type:'broadcast',event:'gift',payload:{id,sender,senderId:user.id,gifterLevel:result.level,giftId:gift.id,quantity:amount,totalCoins:total,recipientId:recipient,qaHostPreview:recipient===user.id}}).catch(()=>{});
+      const channel=activity.current?.channel;
+      await presentConfirmedGift({
+        signal:c.signal,profile:()=>data.profile(user.id,c.signal),
+        fallback:host?room.host.name:participants.find(p=>p.userId===user.id)?.name,
+        event:{id:crypto.randomUUID(),senderId:user.id,gifterLevel:result.level,giftId:gift.id,
+          quantity:amount,totalCoins:total,recipientId:recipient,qaHostPreview:recipient===user.id},
+        enqueue:({id,sender,quantity})=>enqueue({id,gift,sender,quantity}),
+        broadcast:payload=>channel?.send({type:'broadcast',event:'gift',payload})
+      }).catch(()=>{if(!c.signal.aborted)setError('Gift sent. Playback unavailable.');});
     }catch{if(!c.signal.aborted){setError('Gift not confirmed. Check your wallet before retrying.');setBalance(null);setPromo(null);}}
     finally{pending.current=false;if(!c.signal.aborted)setBusy(false);}
   }
